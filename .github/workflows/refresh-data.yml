@@ -42,6 +42,7 @@ jobs:
         env:
           # Add any API keys here if needed
           FINNHUB_API_KEY: ${{ secrets.FINNHUB_API_KEY }}
+          FINTEL_FRED_KEY: ${{ secrets.FINTEL_FRED_KEY }}
 
       - name: Check generated data
         run: |

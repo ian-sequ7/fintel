@@ -3,6 +3,7 @@ import Layout from "../layouts/Layout.astro";
 import Card from "../components/primitives/Card.astro";
 import IndicatorCard from "../components/composed/IndicatorCard.astro";
 import RiskCard from "../components/composed/RiskCard.astro";
+import MacroAlarmPanel from "../components/composed/MacroAlarmPanel.astro";
 import { getMacroData } from "../data/report";
 
 const macro = getMacroData();
@@ -88,6 +89,9 @@ const lowRiskCount = macro.risks.filter((r) => r.severity === "low").length;
       Key economic indicators and market headwinds
     </p>
   </div>
+
+  <!-- 0. Macro alarm (rule C) -->
+  <MacroAlarmPanel alarm={macro.ruleC} />
 
   <!-- 1. Risk overview header -->
   <section class="mb-8">

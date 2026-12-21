@@ -10,6 +10,7 @@ Uses CSV endpoint (no API key required).
 """
 
 import csv
+import urllib.parse
 import urllib.request
 import urllib.error
 from dataclasses import dataclass
@@ -26,6 +27,7 @@ from .base import BaseAdapter
 @dataclass
 class MacroIndicator:
     """Typed macro indicator data."""
+
     series_id: str
     name: str
     value: float
@@ -40,63 +42,49 @@ MACRO_SERIES = {
     "PAYEMS": ("Nonfarm Payrolls", "Thousands"),
     "ICSA": ("Initial Jobless Claims", "Count"),
     "JTSJOR": ("Job Openings Rate", "%"),
-
     # Inflation (3) - Note: Index values have YoY change calculated separately
     "CPIAUCSL": ("CPI (Inflation)", "Index"),
     "PCEPI": ("PCE Price Index", "Index"),
     "T5YIE": ("5-Year Inflation Expectations", "%"),
-
     # GDP & Production (2)
     "GDP": ("Gross Domestic Product", "Billions USD"),
     "INDPRO": ("Industrial Production", "Index"),
-
     # Interest Rates & Yield Curve (5)
     "FEDFUNDS": ("Federal Funds Rate", "%"),
     "DGS10": ("10-Year Treasury Yield", "%"),
     "DGS2": ("2-Year Treasury Yield", "%"),
     "T10Y2Y": ("10Y-2Y Treasury Spread", "%"),
     "T10Y3M": ("10Y-3M Treasury Spread", "%"),
-
     # Credit & Risk Spreads (4)
     "BAMLH0A0HYM2": ("High Yield Spread", "%"),
     "BAMLC0A4CBBB": ("BBB Corporate Spread", "%"),
-    "TEDRATE": ("TED Spread", "%"),
+    # TEDRATE removed 2026-12-21: discontinued by FRED (last obs 2022-01-21).
     "VIXCLS": ("VIX Volatility Index", "Index"),
-
     # Financial Stress (1)
     "STLFSI4": ("St. Louis Fed Financial Stress Index", "Index"),
-
     # Recession Indicators (2)
     "SAHMREALTIME": ("Sahm Rule Recession Indicator", "Percentage Points"),
     "RECPROUSM156N": ("Recession Probability", "%"),
-
     # Consumer (2)
     "UMCSENT": ("Consumer Sentiment", "Index"),
     "RSXFS": ("Retail Sales", "Millions USD"),
-
     # Consumer Credit Health (1)
     "DRCCLACBS": ("Credit Card Delinquency Rate", "%"),
-
     # Housing (4)
     "HOUST": ("Housing Starts", "Thousands"),
     "MORTGAGE30US": ("30-Year Mortgage Rate", "%"),
     "CSUSHPINSA": ("Case-Shiller Home Price Index", "Index"),
     "DRSFRMACBS": ("Mortgage Delinquency Rate", "%"),
-
     # Market Valuation (1)
     "WILL5000PR": ("Wilshire 5000 Price Index", "Index"),
-
     # Commodities (2)
     "DCOILWTICO": ("WTI Crude Oil Price", "USD/Barrel"),
     "GOLDAMGBD228NLBM": ("Gold Price", "USD/Oz"),
-
     # Debt & Credit (1)
     "BOGZ1FL073164003Q": ("Household Debt", "Billions USD"),
-
     # Global & Currency (2)
     "DTWEXBGS": ("Trade Weighted Dollar Index", "Index"),
     "BOPGSTB": ("Trade Balance", "Millions USD"),
-
     # Fed Balance Sheet (1)
     "WALCL": ("Fed Balance Sheet", "Millions USD"),
 }
@@ -145,22 +133,76 @@ class FredAdapter(BaseAdapter):
         return 0.95  # Official government data
 
     def _request_csv(self, series_id: str) -> list[tuple[str, str]]:
-        """Fetch CSV data for a series."""
-        settings = get_settings()
-        url = f"{self.BASE_URL}?id={series_id}"
-        headers = {"User-Agent": settings.user_agent}
-        req = urllib.request.Request(url, headers=headers)
+        """Fetch a series' full history as (date, value) pairs.
 
+        Uses the official JSON API when FINTEL_FRED_KEY is set; otherwise the
+        keyless CSV endpoint, which throttles bursts by returning HTML error
+        pages, so requests are paced and retried with backoff.
+        """
+        import json
+        import time
+        import urllib.parse
+
+        settings = get_settings()
+        attempts = max(1, settings.max_retries) + 1
+        delay = settings.rate_delays.get("fred", 0.2)
+        key = self._api_key()
+        last_err = "unknown"
+        for attempt in range(attempts):
+            if attempt:
+                time.sleep(settings.retry_delay_seconds * (2 ** (attempt - 1)))
+            try:
+                if key:
+                    q = urllib.parse.urlencode(
+                        {"series_id": series_id, "api_key": key, "file_type": "json"}
+                    )
+                    payload = json.loads(self._get(f"{self.API_URL}?{q}"))
+                    rows = [
+                        (o["date"], o["value"]) for o in payload.get("observations", [])
+                    ]
+                else:
+                    content = self._get(f"{self.BASE_URL}?id={series_id}")
+                    if content.lstrip().startswith("<"):
+                        last_err = f"HTML error page for {series_id} (throttled?)"
+                        continue
+                    reader = csv.reader(StringIO(content))
+                    next(reader, None)  # Skip header
+                    rows = [(r[0], r[1]) for r in reader if len(r) >= 2]
+                time.sleep(delay)
+                return [(d, v) for d, v in rows if v not in (".", "")]
+            except urllib.error.HTTPError as e:
+                # Never include the URL: it may contain the API key.
+                last_err = f"HTTP {e.code} for {series_id}"
+            except urllib.error.URLError as e:
+                last_err = f"Connection error for {series_id}: {e.reason}"
+            except (ValueError, KeyError) as e:
+                last_err = f"Bad payload for {series_id}: {type(e).__name__}"
+        raise FetchError(self.source_name, last_err)
+
+    API_URL = "https://api.stlouisfed.org/fred/series/observations"
+
+    def _api_key(self) -> str | None:
+        """FINTEL_FRED_KEY from config/env (never logged)."""
         try:
-            with urllib.request.urlopen(req, timeout=settings.request_timeout) as resp:
-                content = resp.read().decode("utf-8")
-                reader = csv.reader(StringIO(content))
-                next(reader)  # Skip header
-                return [(row[0], row[1]) for row in reader if len(row) >= 2 and row[1] != "."]
-        except urllib.error.HTTPError as e:
-            raise FetchError(self.source_name, f"HTTP {e.code} for {series_id}")
-        except urllib.error.URLError as e:
-            raise FetchError(self.source_name, f"Connection error: {e.reason}")
+            return get_settings().config.api_keys.fred or None
+        except Exception:
+            return None
+
+    def _get(self, url: str) -> str:
+        settings = get_settings()
+        req = urllib.request.Request(url, headers={"User-Agent": settings.user_agent})
+        with urllib.request.urlopen(req, timeout=settings.request_timeout) as resp:
+            return resp.read().decode("utf-8")
+
+    def get_history(self, series_id: str) -> list[tuple[datetime, float]]:
+        """Full history of one series as (date, value), oldest first."""
+        out = []
+        for d, v in self._request_csv(series_id):
+            try:
+                out.append((datetime.strptime(d, "%Y-%m-%d"), float(v)))
+            except ValueError:
+                continue
+        return out
 
     def _fetch_impl(self, **kwargs) -> list[Observation]:
         """Fetch macro indicators."""
@@ -226,14 +268,16 @@ class FredAdapter(BaseAdapter):
                 obs_data["index_value"] = value
                 obs_data["yoy_change"] = yoy_change
 
-            observations.append(Observation(
-                source=self.source_name,
-                timestamp=date,
-                category=Category.MACRO,
-                data=obs_data,
-                ticker=None,
-                reliability=self.reliability,
-            ))
+            observations.append(
+                Observation(
+                    source=self.source_name,
+                    timestamp=date,
+                    category=Category.MACRO,
+                    data=obs_data,
+                    ticker=None,
+                    reliability=self.reliability,
+                )
+            )
 
         if not observations:
             raise FetchError(self.source_name, "No macro data retrieved")

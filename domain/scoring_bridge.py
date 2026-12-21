@@ -7,22 +7,18 @@ the new enhanced scoring system (StockData, RegimeContext).
 This is the integration layer for Module 5.1 (Pipeline Updates).
 """
 
-from dataclasses import asdict
 from datetime import date
-from typing import Sequence
 
 from .analysis_types import StockMetrics, MacroContext
 from .score_aggregator import (
     StockData,
     EnhancedScore,
-    score_stock,
     score_stocks,
     select_picks,
 )
 from .regime import (
     RegimeContext,
     detect_market_regime,
-    get_regime_weights,
     MarketRegime,
 )
 from .risk import RiskFilters, PortfolioConstraints
@@ -299,7 +295,9 @@ def enhanced_score_to_legacy_format(
         "thesis": thesis,
         "risks": risks,
         "entry_price": metrics.price,
-        "target_price": metrics.price * (1 + score.score / 100 * 0.3) if metrics.price and score.conviction > 5 else None,
+        "target_price": metrics.price * (1 + score.score / 100 * 0.3)
+        if metrics.price and score.conviction > 5
+        else None,
         "stop_loss": stop_loss,
         "position_size": score.position_size,
         "regime": score.regime.value,
@@ -399,6 +397,7 @@ def _generate_risks_from_factors(score: EnhancedScore) -> list[str]:
 
 # Utility functions for pipeline integration
 
+
 def get_regime_summary(regime_context: RegimeContext) -> dict:
     """Get regime summary for report/logging."""
     return {
@@ -416,7 +415,9 @@ def get_regime_summary(regime_context: RegimeContext) -> dict:
 def get_scoring_stats(scores: list[EnhancedScore]) -> dict:
     """Get summary statistics for scored stocks."""
     if not scores:
-        return {"total": 0}
+        # Keep the same keys as the non-empty case so callers can log stats
+        # even when every adapter failed (pipeline must not crash).
+        return {"total": 0, "passing_filters": 0, "filtered_out": 0, "by_timeframe": {}}
 
     passing = [s for s in scores if s.passes_filters]
     by_timeframe = {

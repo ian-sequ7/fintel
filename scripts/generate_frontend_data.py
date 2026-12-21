@@ -20,6 +20,8 @@ sys.path.insert(0, str(project_root))
 from dotenv import load_dotenv
 load_dotenv(project_root / ".env")
 
+from orchestration.macro_alarm import build_macro_alarm  # noqa: E402
+
 # Force reload settings to pick up .env vars (clears @lru_cache)
 from config import reload_settings
 reload_settings()
@@ -1058,6 +1060,8 @@ def generate_report_json(result, config: PipelineConfig, stock_details: dict, sp
             "risks": risks,
             "marketSentiment": market_trend,
             "lastUpdated": now,
+            # Macro alarm (rule C): never raises, returns status UNKNOWN on failure
+            "ruleC": build_macro_alarm(),
         },
         "news": {
             "market": market_news,
