@@ -3,7 +3,7 @@
  * Provides functions to load and query report data.
  */
 
-import type {
+import type { PolicyScreen,
   FinancialReport,
   StockPick,
   StockDetail,
@@ -226,6 +226,10 @@ export function getPriceHistory(ticker: string): PricePoint[] {
 /**
  * Get all macro data (indicators and risks).
  */
+export function getPolicyScreen(): PolicyScreen | undefined {
+  return getReportSync().policyScreen;
+}
+
 export function getMacroData(): MacroContext {
   const report = getReportSync();
   return report.macro;

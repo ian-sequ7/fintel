@@ -1,0 +1,124 @@
+---
+/**
+ * Policy screen: IPS rule 9 data checks (D1-D3) and entry gates (G1-G6) on the S&P 500.
+ * Personal checks (D4 overlap, D5 sector cap, G7 fit) depend on private holdings
+ * and are never part of this public page.
+ */
+import Layout from "../layouts/Layout.astro";
+import { getPolicyScreen } from "../data/report";
+import type { PolicyRow, PolicyCheck } from "../data/types";
+
+const screen = getPolicyScreen();
+const rows: PolicyRow[] = screen?.rows ?? [];
+const groups: { key: PolicyRow["verdict"]; title: string; blurb: string }[] = [
+  { key: "PASS", title: "Pass", blurb: "Clears D1-D3 and G1-G6. Still needs your personal checks (overlap, sector cap, fit) and a thesis file before any buy." },
+  { key: "INCOMPLETE", title: "Needs judgment", blurb: "Data missing or a gate doesn't apply (banks, insurers, foreign filers). Never treated as a pass." },
+  { key: "FAIL", title: "Fail", blurb: "Fails a data check, a required gate (G1, G2, G4), or fewer than 2 of G3/G5/G6." },
+];
+
+function _badge(r: string): string {
+  if (r === "PASS") return "text-success";
+  if (r === "FAIL") return "text-danger";
+  return "text-warning";
+}
+function _cap(v?: number | null): string {
+  if (!v) return "—";
+  return v >= 1e12 ? `$${(v / 1e12).toFixed(2)}T` : `$${(v / 1e9).toFixed(0)}B`;
+}
+function _short(c: PolicyCheck): string {
+  return c.result === "PASS" ? "✓" : c.result === "FAIL" ? "✗" : c.result === "N/A" ? "–" : "?";
+}
+const CODES = ["D1", "D2", "D3", "G1", "G2", "G3", "G4", "G5", "G6"];
+const st = screen?.stage1 ?? {};
+---
+
+<Layout title="Policy Screen" description="S&P 500 screened with my investment policy rules: size, history, drawdown, growth, profitability, quality, valuation, balance sheet and earnings record.">
+  <div class="mb-6">
+    <h1 class="text-2xl font-bold text-text-primary">Policy Screen</h1>
+    <p class="text-text-secondary">
+      My buy rules applied to the S&P 500. Numbers come from SEC filings (fundamentals), Yahoo (prices, estimates) and Tiingo (price cross-check). A pass is a candidate, not a buy.
+    </p>
+  </div>
+
+  {!screen || screen.error ? (
+    <div class="rounded-lg border border-border p-6 text-text-secondary">
+      Policy screen unavailable in this data refresh{screen?.error ? `: ${screen.error}` : ""}.
+    </div>
+  ) : (
+    <>
+      <section class="mb-6 grid grid-cols-2 md:grid-cols-4 gap-3 text-sm">
+        <div class="rounded-lg border border-border p-3"><div class="text-text-secondary">Screened</div><div class="text-xl font-semibold">{st.universe ?? "—"} → {st.stage2 ?? rows.length}</div><div class="text-xs text-text-secondary">S&P list → full check (≥$10B, growth ≥15% on Yahoo or SEC)</div></div>
+        <div class="rounded-lg border border-border p-3"><div class="text-text-secondary">Pass</div><div class="text-xl font-semibold text-success">{screen.counts.PASS ?? 0}</div></div>
+        <div class="rounded-lg border border-border p-3"><div class="text-text-secondary">Needs judgment</div><div class="text-xl font-semibold text-warning">{screen.counts.INCOMPLETE ?? 0}</div></div>
+        <div class="rounded-lg border border-border p-3"><div class="text-text-secondary">Fail</div><div class="text-xl font-semibold text-danger">{screen.counts.FAIL ?? 0}</div></div>
+      </section>
+
+      <details class="mb-8 rounded-lg border border-border p-4 text-sm">
+        <summary class="cursor-pointer font-medium text-text-primary">The rules (IPS rule 9)</summary>
+        <ul class="mt-3 space-y-1 text-text-secondary list-disc pl-5">
+          <li><b>D1</b> size ≥ $10B · <b>D2</b> ≥ 10 years of trading · <b>D3</b> worst 10-year drop no worse than −60%</li>
+          <li><b>G1</b> revenue growth ≥ 15% y/y, latest quarter (required)</li>
+          <li><b>G2</b> positive operating income and free cash flow, latest quarter (required)</li>
+          <li><b>G3</b> stock comp &lt; 10% of revenue, or FCF covers it</li>
+          <li><b>G4</b> PEG ≤ 1.5 on the fiscal year covering the next 12 months (required)</li>
+          <li><b>G5</b> net cash, or net debt ≤ 2.5× EBITDA</li>
+          <li><b>G6</b> beat or met EPS estimates in ≥ 6 of the last 8 quarters</li>
+          <li>Pass = D1-D3, G1, G2, G4, and at least 2 of G3/G5/G6. Personal checks (D4 overlap, D5 sector cap, G7 fit) run privately.</li>
+          <li>Labels: SEC = filed figures (verified source); Yahoo = reported by a data vendor; COMPUTED = derived here.</li>
+        </ul>
+      </details>
+
+      {groups.map((g) => {
+        const list = rows.filter((r) => r.verdict === g.key);
+        return list.length === 0 ? null : (
+          <section class="mb-10">
+            <h2 class:list={["text-xl font-semibold mb-1", _badge(g.key)]}>{g.title} ({list.length})</h2>
+            <p class="text-sm text-text-secondary mb-3">{g.blurb}</p>
+            <div class="overflow-x-auto">
+              <table class="w-full text-sm">
+                <thead>
+                  <tr class="text-left text-text-secondary border-b border-border">
+                    <th class="py-2 pr-3 font-medium">Ticker</th>
+                    <th class="py-2 pr-3 font-medium hidden md:table-cell">Sector</th>
+                    <th class="py-2 pr-3 font-medium hidden md:table-cell">Size</th>
+                    {CODES.map((c) => <th class="py-2 px-1 font-medium text-center">{c}</th>)}
+                    <th class="py-2 pl-2 font-medium">Why</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {list.map((r) => {
+                    const by = Object.fromEntries(r.checks.map((c) => [c.code, c]));
+                    return (
+                      <tr class="border-b border-border/50 align-top">
+                        <td class="py-2 pr-3 font-mono font-semibold">
+                          <details>
+                            <summary class="cursor-pointer">{r.ticker}</summary>
+                            <div class="mt-2 w-[min(80vw,640px)] space-y-1 font-sans font-normal text-xs text-text-secondary">
+                              {r.checks.map((c) => (
+                                <div><span class:list={["font-semibold", _badge(c.result)]}>{c.code} {c.result}</span> · {c.value} <span class="opacity-70">[{c.source}{c.as_of ? `, ${c.as_of}` : ""}]</span></div>
+                              ))}
+                              {[...(r.notes ?? []), ...(r.errors ?? [])].map((n) => <div class="opacity-70">note: {n}</div>)}
+                            </div>
+                          </details>
+                        </td>
+                        <td class="py-2 pr-3 hidden md:table-cell text-text-secondary">{r.sector ?? "—"}</td>
+                        <td class="py-2 pr-3 hidden md:table-cell text-text-secondary">{_cap(r.marketCap)}</td>
+                        {CODES.map((c) => (
+                          <td class:list={["py-2 px-1 text-center", by[c] ? _badge(by[c].result) : "text-text-secondary"]} title={by[c] ? `${by[c].name}: ${by[c].value}` : ""}>
+                            {by[c] ? _short(by[c]) : "·"}
+                          </td>
+                        ))}
+                        <td class="py-2 pl-2 text-text-secondary">{r.reason}</td>
+                      </tr>
+                    );
+                  })}
+                </tbody>
+              </table>
+            </div>
+          </section>
+        );
+      })}
+      <p class="text-xs text-text-secondary">Computed {screen.generatedAt}. Thresholds: config/policy.toml. Not investment advice.</p>
+    </>
+  )}
+</Layout>
