@@ -35,6 +35,7 @@ _last_request = 0.0
 REVENUE_TAGS = [
     "Revenues",
     "RevenueFromContractWithCustomerExcludingAssessedTax",
+    "RevenueFromContractWithCustomerIncludingAssessedTax",  # CRWD, VLO
     "RevenuesNetOfInterestExpense",
     "SalesRevenueNet",
 ]
@@ -258,7 +259,7 @@ def extract(ticker: str, cik: int | None, facts: dict) -> Fundamentals:
     f = Fundamentals(ticker, cik, "SEC XBRL")
     merged = quarterly(gaap, REVENUE_TAGS)
     if not merged:
-        f.source = "UNVERIFIED: no quarterly us-gaap revenue (foreign or semiannual filer?)"
+        f.source = "UNVERIFIED: no recognized quarterly revenue tag (foreign filer, bank, or unusual tag)"
         return f
     # Prefer ONE tag for both the latest and the year-ago quarter (no apples-to-oranges);
     # fall back to the merged series only if no single tag has both.
@@ -371,7 +372,7 @@ def frames_revenue_growth(today: dt.date | None = None) -> tuple[dict[int, float
     now, prev = f"CY{y}Q{q}", f"CY{y - 1}Q{q}"
     cur: dict[int, float] = {}
     old: dict[int, float] = {}
-    for tag in REVENUE_TAGS[:2]:
+    for tag in REVENUE_TAGS[:3]:
         for period, store in ((now, cur), (prev, old)):
             try:
                 data = _cached(f"frame_{tag}_{period}.json", FRAMES_URL.format(tag=tag, period=period), 24)
