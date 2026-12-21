@@ -1,0 +1,29 @@
+# Macro alarm ("rule C") thresholds. Judgment-based, not backtested.
+# Rule C fires (status REVIEW) when >= core_signals_needed of the core signals
+# fire, OR the broad market falls more than market_drawdown below its 52-week high.
+# A fired rule means: run a written review. It never trades automatically.
+
+[rule_c]
+core_signals_needed = 2
+market_ticker = "VTI"
+market_drawdown = 0.20          # 20% below the 52-week high
+
+[curve]                         # FRED T10Y3M (10y minus 3m Treasury)
+series = "T10Y3M"
+min_inversion_months = 3        # inversion episode = >= 3 consecutive monthly averages < 0
+resteepen_window_months = 24    # fires if positive now and the episode ended within this window
+min_inversion_depth = 0.25      # deepest monthly mean must be <= -this. 0 = any depth (rule as drafted).
+                                # PENDING USER DECISION: 0.25 would ignore the shallow Jun-Aug 2025 dip (-0.02..-0.04).
+
+[credit]                        # FRED BAMLH0A0HYM2 (ICE BofA US High Yield OAS, %)
+series = "BAMLH0A0HYM2"
+fire_above = 6.0
+warn_above = 5.0                # early warning only (no trade)
+
+[labor]                         # FRED SAHMREALTIME (percentage points)
+series = "SAHMREALTIME"
+fire_at_or_above = 0.50
+
+[rates]                         # FRED DGS10 (10-year Treasury, %)
+series = "DGS10"
+warn_above = 5.5                # early warning only (no trade)

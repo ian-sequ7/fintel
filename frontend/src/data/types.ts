@@ -148,11 +148,35 @@ export interface MacroRisk {
   potentialImpact?: string;
 }
 
+export interface MacroAlarmSignal {
+  key: string;
+  name: string;
+  value: number | null;
+  threshold: string;
+  fired: boolean;
+  as_of: string | null;
+  note?: string;
+}
+
+/** Macro alarm ("rule C"). Info only: a fired rule means "do a written review", never a trade. */
+export interface MacroAlarm {
+  status: "OK" | "WATCH" | "REVIEW" | "INCOMPLETE" | "UNKNOWN";
+  rule_c_fired: boolean;
+  core_fired?: number;
+  core_needed?: number;
+  signals: MacroAlarmSignal[];
+  warnings: MacroAlarmSignal[];
+  missing: string[];
+  errors?: string[];
+  generatedAt: string;
+}
+
 export interface MacroContext {
   indicators: MacroIndicator[];
   risks: MacroRisk[];
   marketSentiment: Trend;
   lastUpdated: string;
+  ruleC?: MacroAlarm;
 }
 
 // =============================================================================

@@ -1,0 +1,110 @@
+---
+/**
+ * Macro alarm ("rule C") panel. Information only: REVIEW means
+ * "write a review", never an automatic trade.
+ */
+import type { MacroAlarm, MacroAlarmSignal } from "../../data/types";
+
+interface Props {
+  alarm?: MacroAlarm;
+}
+
+const { alarm } = Astro.props;
+
+const STYLES: Record<string, { box: string; text: string; label: string; blurb: string }> = {
+  OK: {
+    box: "bg-success/15 border-success/30",
+    text: "text-success",
+    label: "OK",
+    blurb: "No alarm signals. Stick to the plan.",
+  },
+  WATCH: {
+    box: "bg-warning/15 border-warning/30",
+    text: "text-warning",
+    label: "WATCH",
+    blurb: "One signal or early warning is on. Nothing to do yet. Check again at the next quarterly review.",
+  },
+  REVIEW: {
+    box: "bg-danger/15 border-danger/30",
+    text: "text-danger",
+    label: "REVIEW",
+    blurb: "Rule C fired. Write a review before changing anything. Never sell automatically.",
+  },
+  INCOMPLETE: {
+    box: "bg-warning/15 border-warning/30",
+    text: "text-warning",
+    label: "INCOMPLETE",
+    blurb: "Some inputs are missing, so OK can't be confirmed.",
+  },
+  UNKNOWN: {
+    box: "bg-bg-elevated border-border",
+    text: "text-text-secondary",
+    label: "UNKNOWN",
+    blurb: "The alarm couldn't be computed in this data refresh.",
+  },
+};
+
+const s = STYLES[alarm?.status ?? "UNKNOWN"] ?? STYLES.UNKNOWN;
+
+function _fmt(sig: MacroAlarmSignal): string {
+  if (sig.value === null || sig.value === undefined) return "no data";
+  return sig.key === "market" ? `${sig.value}%` : String(sig.value);
+}
+---
+
+<section class="mb-8" id="macro-alarm">
+  <h2 class="text-xl font-semibold text-text-primary mb-4">Macro Alarm (rule C)</h2>
+  <div class:list={["rounded-lg border p-5", s.box]}>
+    <div class="flex flex-wrap items-baseline gap-3 mb-2">
+      <span class:list={["text-2xl font-bold", s.text]}>{s.label}</span>
+      {alarm?.core_needed !== undefined && (
+        <span class="text-sm text-text-secondary">
+          {alarm.core_fired ?? 0} of 3 core signals on (needs {alarm.core_needed}), or a market fall of more than 20%
+        </span>
+      )}
+    </div>
+    <p class="text-text-secondary mb-4">{s.blurb}</p>
+
+    {alarm && alarm.signals.length > 0 && (
+      <div class="overflow-x-auto">
+        <table class="w-full text-sm">
+          <thead>
+            <tr class="text-left text-text-secondary border-b border-border">
+              <th class="py-2 pr-3 font-medium">Signal</th>
+              <th class="py-2 pr-3 font-medium">Now</th>
+              <th class="py-2 pr-3 font-medium">Fires when</th>
+              <th class="py-2 pr-3 font-medium">As of</th>
+              <th class="py-2 font-medium">State</th>
+            </tr>
+          </thead>
+          <tbody>
+            {[...alarm.signals, ...alarm.warnings].map((sig) => (
+              <tr class="border-b border-border/50 align-top">
+                <td class="py-2 pr-3 text-text-primary">
+                  {sig.name}
+                  {sig.note && <div class="text-xs text-text-secondary">{sig.note}</div>}
+                </td>
+                <td class="py-2 pr-3 font-mono">{_fmt(sig)}</td>
+                <td class="py-2 pr-3 text-text-secondary">{sig.threshold}</td>
+                <td class="py-2 pr-3 text-text-secondary">{sig.as_of ?? "—"}</td>
+                <td class="py-2">
+                  <span class:list={[sig.fired ? "text-warning font-semibold" : "text-text-secondary"]}>
+                    {sig.fired ? "ON" : "off"}
+                  </span>
+                </td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
+    )}
+
+    {alarm && (alarm.missing.length > 0 || (alarm.errors ?? []).length > 0) && (
+      <p class="text-xs text-text-secondary mt-3">
+        Missing: {alarm.missing.join(", ") || "none"}.
+        {(alarm.errors ?? []).length > 0 && ` Errors: ${(alarm.errors ?? []).join("; ")}`}
+      </p>
+    )}
+    {alarm && <p class="text-xs text-text-secondary mt-2">Computed {alarm.generatedAt}. Thresholds: config/macro_rules.toml.</p>}
+  </div>
+</section>
