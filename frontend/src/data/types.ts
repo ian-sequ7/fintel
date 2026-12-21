@@ -511,6 +511,12 @@ export interface PolicyRow {
   errors?: string[];
   sector?: string | null;
   marketCap?: number | null;
+  // Long-term rank: PASS rows only, ranked against each other (1 = best). Never changes the verdict.
+  rank?: number;
+  rankScore?: number;
+  rankMetrics?: Record<string, number | null>;
+  rankSource?: string;
+  rankNotes?: string[];
 }
 
 export interface PolicyScreen {

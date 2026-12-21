@@ -17,6 +17,7 @@ from datetime import datetime
 from adapters import tiingo
 from adapters.sec_facts import get_fundamentals
 from domain.policy_screen import ScreenInputs, load_config, screen
+from orchestration.longterm_rank import attach_ranks
 
 log = logging.getLogger(__name__)
 
@@ -200,8 +201,15 @@ def run_screen(tickers: list[str], cfg: dict | None = None, stage1: dict | None 
                 rows[i] = screen_ticker(rows[i]["ticker"], cfg, cross_check=True)
             except Exception as e:
                 rows[i].setdefault("errors", []).append(f"Tiingo re-check failed: {type(e).__name__}")
+    attach_ranks(rows)
     order = {"PASS": 0, "INCOMPLETE": 1, "FAIL": 2}
-    rows.sort(key=lambda r: (order.get(r["verdict"], 3), -(r.get("marketCap") or 0)))
+    rows.sort(
+        key=lambda r: (
+            order.get(r["verdict"], 3),
+            r.get("rank", 10**6),
+            -(r.get("marketCap") or 0),
+        )
+    )
     return {
         "generatedAt": datetime.now().isoformat(timespec="seconds"),
         "rules": "IPS v0.8 rule 9: D1-D3 data checks, G1-G6 gates. D4, D5, G7 are personal and run locally only.",

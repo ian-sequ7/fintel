@@ -28,6 +28,16 @@ function _cap(v?: number | null): string {
 function _short(c: PolicyCheck): string {
   return c.result === "PASS" ? "✓" : c.result === "FAIL" ? "✗" : c.result === "N/A" ? "–" : "?";
 }
+const RANK_LABELS: Record<string, string> = {
+  "roic_proxy_%": "ROIC proxy %", "opm_avg_%": "Op margin avg %", "fcf_conversion": "FCF / net income",
+  "fcf_margin_avg_%": "FCF margin avg %", "rev_decline_yrs": "Revenue-decline yrs", "opm_min_%": "Worst op margin %",
+  "maxdd_10y_%": "Worst 10y drop %", "rev_cagr_5y_%": "Revenue CAGR 5y %", "fcf_yield_%": "FCF yield %",
+  "fwd_pe": "Forward P/E", "shares_chg_4y_%": "Share count chg 4y %",
+};
+function _rankTip(r: PolicyRow): string {
+  const m = Object.entries(r.rankMetrics ?? {}).map(([k, v]) => `${RANK_LABELS[k] ?? k}: ${v ?? "n/a"}`).join("\n");
+  return `Score ${r.rankScore} of 100, relative to the other passing names (missing data counts as neutral).\n${m}${r.rankSource?.startsWith("UNVERIFIED") ? `\n${r.rankSource}` : ""}`;
+}
 const CODES = ["D1", "D2", "D3", "G1", "G2", "G3", "G4", "G5", "G6"];
 const st = screen?.stage1 ?? {};
 ---
@@ -82,6 +92,7 @@ const st = screen?.stage1 ?? {};
                     <th class="py-2 pr-3 font-medium hidden md:table-cell">Sector</th>
                     <th class="py-2 pr-3 font-medium hidden md:table-cell">Size</th>
                     {CODES.map((c) => <th class="py-2 px-1 font-medium text-center">{c}</th>)}
+                    {g.key === "PASS" && <th class="py-2 px-2 font-medium" title="Long-term rank among the passing names: quality 40, durability 30, valuation 15, growth 10, shareholder 5. Does not change pass/fail.">Rank</th>}
                     <th class="py-2 pl-2 font-medium">Why</th>
                   </tr>
                 </thead>
@@ -108,6 +119,7 @@ const st = screen?.stage1 ?? {};
                             {by[c] ? _short(by[c]) : "·"}
                           </td>
                         ))}
+                        {g.key === "PASS" && <td class="py-2 px-2 whitespace-nowrap" title={r.rank ? _rankTip(r) : ""}>{r.rank ? <>#{r.rank} <span class="text-text-secondary">({r.rankScore})</span></> : "—"}</td>}
                         <td class="py-2 pl-2 text-text-secondary">{r.reason}</td>
                       </tr>
                     );

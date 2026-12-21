@@ -387,3 +387,169 @@ def frames_revenue_growth(today: dt.date | None = None) -> tuple[dict[int, float
 def ticker_cik_map() -> dict[str, int]:
     data = _cached("company_tickers.json", TICKERS_URL, 24 * 7)
     return {row["ticker"].upper(): int(row["cik_str"]) for row in data.values()}
+
+
+# ---------------------------------------------------------------------------
+# Annual (10-K) metrics for the long-term rank (domain/longterm_rank.py)
+# ---------------------------------------------------------------------------
+
+EQUITY_TAGS = ["StockholdersEquity", "StockholdersEquityIncludingPortionAttributableToNoncontrollingInterest"]
+NET_INCOME_TAGS = ["NetIncomeLoss", "ProfitLoss"]
+DILUTED_SHARES_TAGS = ["WeightedAverageNumberOfDilutedSharesOutstanding"]
+AFTER_TAX_FACTOR = 0.79  # ROIC proxy = operating income x 0.79 / (equity + long-term debt)
+# CIKs whose pre-merger filer history must be merged in (BlackRock re-registered in 2024).
+PREDECESSOR_CIKS = {2012383: [1364742]}
+
+# (value, filed) per fiscal period key "YYYY-MM"
+AnnualSeries = dict[str, tuple[float, str]]
+
+
+def _annual(gaap: dict, tags: list[str], instant: bool = False, unit: str = "USD") -> AnnualSeries:
+    """10-K facts only. Flows must span 350-380 days. Latest filed wins across all tags."""
+    out: AnnualSeries = {}
+    for _, r in _rows(gaap, tags, unit):
+        if r.get("form") != "10-K":
+            continue
+        if instant:
+            if "start" in r:
+                continue
+        elif "start" not in r or not 350 <= _days(r) <= 380:
+            continue
+        k = r["end"][:7]
+        filed = r.get("filed", "")
+        if k not in out or filed > out[k][1]:
+            out[k] = (float(r["val"]), filed)
+    return dict(sorted(out.items()))
+
+
+def _annual_capex(gaap: dict) -> AnnualSeries:
+    """Capex per fiscal year. The tag filed most recently is preferred; older tags
+    only fill years it lacks (LLY moved to ...OtherPropertyPlantAndEquipment)."""
+    per_tag = [(t, _annual(gaap, [t])) for t in CAPEX_TAGS]
+    per_tag = [(t, s) for t, s in per_tag if s]
+    per_tag.sort(key=lambda ts: max(ts[1]), reverse=True)  # stable: list order breaks ties
+    out: AnnualSeries = {}
+    for _, s in per_tag:
+        for k, v in s.items():
+            out.setdefault(k, v)
+    return dict(sorted(out.items()))
+
+
+def merge_gaap(*facts: dict) -> dict:
+    """Concatenate us-gaap rows from several companyfacts payloads (predecessor CIKs)."""
+    merged: dict = {}
+    for f in facts:
+        for tag, body in f.get("facts", {}).get("us-gaap", {}).items():
+            units = merged.setdefault(tag, {"units": {}})["units"]
+            for unit, rows in body.get("units", {}).items():
+                units.setdefault(unit, []).extend(rows)
+    return merged
+
+
+def split_factor(old_filed: str, new_filed: str, splits: list[tuple[str, float]]) -> float:
+    """Product of split ratios dated in (old_filed, new_filed]: converts a share count
+    reported before those splits to the post-split basis of the later filing."""
+    f = 1.0
+    for d, ratio in splits:
+        if old_filed < d <= new_filed:
+            f *= ratio
+    return f
+
+
+def _shares_change_pct(
+    shares: AnnualSeries, years_back: int, splits: list[tuple[str, float]]
+) -> float | None:
+    keys = sorted(shares)
+    if len(keys) <= years_back:
+        return None
+    (new, new_f), (old, old_f) = shares[keys[-1]], shares[keys[-1 - years_back]]
+    old *= split_factor(old_f, new_f, splits)
+    return round(100 * (new / old - 1), 1) if old else None
+
+
+def annual_metrics(
+    gaap: dict, splits: list[tuple[str, float]] | None = None
+) -> tuple[dict[str, float | int | None], list[str]]:
+    """Fundamental inputs of the long-term rank from 10-K facts, as (metrics, notes).
+
+    Mirrors the Dec 2026 reference script: last 9 fiscal years of revenue anchor every
+    average; ROIC proxy uses the latest equity, long-term debt and operating income.
+    `splits` = [(ISO date, ratio)] so a 4-year share-count change survives a stock split
+    that happened after the old year was last filed (companyfacts is not restated that far back).
+    """
+    notes: list[str] = []
+    rev = dict(list(_annual(gaap, REVENUE_TAGS).items())[-9:])
+    metrics: dict[str, float | int | None] = {
+        k: None
+        for k in (
+            "rev_cagr_5y_%", "rev_decline_yrs", "opm_avg_%", "opm_min_%", "fcf_margin_avg_%",
+            "fcf_conversion", "roic_proxy_%", "shares_chg_4y_%",
+        )
+    }  # fmt: skip
+    if len(rev) < 2:
+        notes.append("fewer than 2 annual revenue periods")
+        return metrics, notes
+    ys = list(rev)
+    r = [rev[y][0] for y in ys]
+    n = len(r)
+    first = r[-6] if n >= 6 else r[0]
+    span = 5 if n >= 6 else n - 1
+    if first > 0 and r[-1] > 0:
+        metrics["rev_cagr_5y_%"] = round(100 * ((r[-1] / first) ** (1 / span) - 1), 1)
+    metrics["rev_decline_yrs"] = sum(1 for a, b in zip(r, r[1:]) if a and b / a - 1 < 0)
+
+    oi = _annual(gaap, OPERATING_INCOME_TAGS)
+    pre = _annual(gaap, PRETAX_TAGS)
+    if any(y not in oi for y in ys) and pre:
+        filled = [y for y in ys if y not in oi and y in pre]
+        if filled:
+            notes.append(f"operating income = pre-tax income for {len(filled)} year(s)")
+        oi = {**{y: pre[y] for y in filled}, **oi}
+        oi = dict(sorted(oi.items()))
+    opm = [oi[y][0] / rev[y][0] for y in ys if y in oi]
+    if opm:
+        metrics["opm_avg_%"] = round(100 * sum(opm) / len(opm), 1)
+        metrics["opm_min_%"] = round(100 * min(opm), 1)
+
+    ocf, capex, ni = _annual(gaap, OCF_TAGS), _annual_capex(gaap), _annual(gaap, NET_INCOME_TAGS)
+    fcf = {y: ocf[y][0] - capex.get(y, (0.0, ""))[0] for y in ys if y in ocf}
+    if fcf:
+        metrics["fcf_margin_avg_%"] = round(100 * sum(fcf[y] / rev[y][0] for y in fcf) / len(fcf), 1)
+        ni_sum = sum(ni[y][0] for y in fcf if y in ni)
+        metrics["fcf_conversion"] = round(sum(fcf.values()) / ni_sum, 2) if ni_sum > 0 else 0.0
+        missing = [y for y in fcf if y not in capex]
+        if missing:
+            notes.append(f"no capex fact for {len(missing)} year(s); treated as 0")
+
+    equity = _annual(gaap, EQUITY_TAGS, instant=True)
+    debt = _annual(gaap, DEBT_NONCURRENT_TAGS, instant=True)
+    if equity and oi:
+        cap = list(equity.values())[-1][0] + (list(debt.values())[-1][0] if debt else 0.0)
+        if cap > 0:
+            metrics["roic_proxy_%"] = round(100 * list(oi.values())[-1][0] * AFTER_TAX_FACTOR / cap, 1)
+    shares = _annual(gaap, DILUTED_SHARES_TAGS, unit="shares")
+    metrics["shares_chg_4y_%"] = _shares_change_pct(shares, 4, splits or [])
+    if metrics["shares_chg_4y_%"] is None:
+        notes.append("fewer than 5 annual diluted-share counts")
+    notes.append(f"fiscal years {ys[0]}..{ys[-1]} ({n})")
+    return metrics, notes
+
+
+def get_annual_metrics(
+    ticker: str, splits: list[tuple[str, float]] | None = None
+) -> tuple[dict[str, float | int | None], list[str], str]:
+    """(metrics, notes, source). Foreign filers (no us-gaap) return source 'UNVERIFIED: ...'."""
+    try:
+        cik = ticker_to_cik(ticker)
+        if cik is None:
+            return {}, [], "UNVERIFIED: ticker not in SEC list"
+        facts = [company_facts(c) for c in [cik, *PREDECESSOR_CIKS.get(cik, [])]]
+    except SecError as e:
+        return {}, [], f"UNVERIFIED: {e}"
+    gaap = merge_gaap(*facts)
+    if not gaap:
+        return {}, [], "UNVERIFIED: no us-gaap facts (foreign filer?)"
+    metrics, notes = annual_metrics(gaap, splits)
+    if metrics["rev_cagr_5y_%"] is None and metrics["opm_avg_%"] is None:
+        return metrics, notes, "UNVERIFIED: no 10-K annual facts (foreign filer?)"
+    return metrics, notes, "SEC XBRL 10-K"
