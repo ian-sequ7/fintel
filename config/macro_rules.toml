@@ -12,7 +12,7 @@ market_drawdown = 0.20          # 20% below the 52-week high
 series = "T10Y3M"
 min_inversion_months = 3        # inversion episode = >= 3 consecutive monthly averages < 0
 resteepen_window_months = 24    # fires if positive now and the episode ended within this window
-min_inversion_depth = 0.0       # deepest monthly mean must be <= -this. 0 = any depth (rule as drafted).
+min_inversion_depth = 0.25      # deepest monthly mean must be <= -this. 0 = any depth (rule as drafted).
                                 # PENDING USER DECISION: 0.25 would ignore the shallow Jun-Aug 2025 dip (-0.02..-0.04).
 
 [credit]                        # FRED BAMLH0A0HYM2 (ICE BofA US High Yield OAS, %)
