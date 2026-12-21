@@ -1,0 +1,31 @@
+# Policy screen thresholds (IPS v0.8, rule 9). Round, conventional numbers set
+# before 2027 earnings. They are risk/quality limits, not return predictors.
+# Personal checks (D4 overlap, D5 sector cap, G7 fit) need the private
+# portfolio file and are NEVER computed in CI or written to the public report.
+
+[data]
+min_market_cap = 10e9          # D1
+min_history_years = 9.9        # D2 (10 years, small tolerance for start-date alignment)
+max_drawdown_10y = -0.60       # D3 worst peak-to-trough over the last 10 years
+cross_check_gap_pts = 3.0      # flag if Yahoo and Tiingo drawdowns differ by more than this
+
+[gates]
+min_revenue_growth = 0.15      # G1 latest quarter y/y, reported currency
+max_sbc_to_revenue = 0.10      # G3 (or FCF - SBC >= 0)
+max_peg = 1.5                  # G4 forward P/E / expected EPS growth, on the fiscal year covering the next 12 months
+peg_switch_days = 183          # if the current FY ends within this many days, use next FY
+peg_growth_warning = 0.50      # flag growth above this: likely a base effect, PEG may mislead
+max_net_debt_to_ebitda = 2.5   # G5 "modest debt" when not net cash (the rule text sets no number; 2.5x is a common "moderate leverage" line)
+g2_fcf_basis = "quarter"       # G2 FCF on the latest quarter (TTM shown as context)
+min_beats_of_8 = 6             # G6 beat or met EPS estimate in >= 6 of last 8 quarters
+required = ["G1", "G2", "G4"]  # G7 is also required but personal (local only)
+optional = ["G3", "G5", "G6"]
+min_optional = 2
+
+[universe]
+# Stage 1 (cheap, data the pipeline already has): market cap and Yahoo revenue growth.
+# Same bar as G1, but a name survives if EITHER Yahoo or SEC frames shows it (lenient).
+prefilter_min_revenue_growth = 0.15
+max_stage2 = 200               # cap on names that get SEC + Yahoo detail per run (~1.8 s each)
+max_tiingo_cross_checks = 25   # Tiingo free plan is small: only names that PASS get a second price source
+na_industry_prefixes = ["Banks", "Insurance"]  # FCF/SBC/debt gates not meaningful -> N/A (asset managers like BLK are scored normally)

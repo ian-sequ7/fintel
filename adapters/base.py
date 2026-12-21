@@ -241,6 +241,12 @@ class BaseAdapter(ABC):
         retry_delay = settings.retry_delay_seconds
 
         req_headers = {"User-Agent": settings.user_agent}
+        if "sec.gov" in url:
+            import os
+
+            contact = os.environ.get("FINTEL_SEC_CONTACT", "").strip()
+            if "@" in contact:  # SEC fair-access: identify with a real contact
+                req_headers["User-Agent"] = contact
         if headers:
             req_headers.update(headers)
 

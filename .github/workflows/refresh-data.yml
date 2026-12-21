@@ -41,8 +41,10 @@ jobs:
           PYTHONPATH=. python scripts/generate_frontend_data.py
         env:
           # Add any API keys here if needed
-          FINNHUB_API_KEY: ${{ secrets.FINNHUB_API_KEY }}
+          FINTEL_FINNHUB_KEY: ${{ secrets.FINTEL_FINNHUB_KEY }}
           FINTEL_FRED_KEY: ${{ secrets.FINTEL_FRED_KEY }}
+          FINTEL_TIINGO_KEY: ${{ secrets.FINTEL_TIINGO_KEY }}
+          FINTEL_SEC_CONTACT: ${{ secrets.FINTEL_SEC_CONTACT }}
 
       - name: Check generated data
         run: |
