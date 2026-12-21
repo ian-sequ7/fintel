@@ -517,6 +517,17 @@ export interface PolicyRow {
   rankMetrics?: Record<string, number | null>;
   rankSource?: string;
   rankNotes?: string[];
+  context?: PolicyContext;
+}
+
+// Context only (IPS rule 12): never part of the verdict or the rank. Null = source failed.
+export interface PolicyContext {
+  insiderBuys90d: number | null; // open-market purchases (Form 4 code P)
+  insiderBuyValue90d: number | null; // shares x price, for buys that have a price
+  insiderSellsS90d: number | null; // open-market sales (code S)
+  source: string;
+  asOf: string;
+  error?: string;
 }
 
 export interface PolicyScreen {

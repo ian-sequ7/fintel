@@ -17,6 +17,7 @@ from datetime import datetime
 from adapters import tiingo
 from adapters.sec_facts import get_fundamentals
 from domain.policy_screen import ScreenInputs, load_config, screen
+from orchestration.insider_context import attach_context
 from orchestration.longterm_rank import attach_ranks
 
 log = logging.getLogger(__name__)
@@ -202,6 +203,7 @@ def run_screen(tickers: list[str], cfg: dict | None = None, stage1: dict | None 
             except Exception as e:
                 rows[i].setdefault("errors", []).append(f"Tiingo re-check failed: {type(e).__name__}")
     attach_ranks(rows)
+    attach_context(rows)
     order = {"PASS": 0, "INCOMPLETE": 1, "FAIL": 2}
     rows.sort(
         key=lambda r: (
