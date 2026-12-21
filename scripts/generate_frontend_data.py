@@ -21,6 +21,7 @@ from dotenv import load_dotenv
 load_dotenv(project_root / ".env")
 
 from orchestration.macro_alarm import build_macro_alarm  # noqa: E402
+from orchestration.policy_screen import build_policy_screen  # noqa: E402
 
 # Force reload settings to pick up .env vars (clears @lru_cache)
 from config import reload_settings
@@ -1055,6 +1056,8 @@ def generate_report_json(result, config: PipelineConfig, stock_details: dict, sp
         "stockDetails": stock_details_export,
         # All S&P 500 stocks with just prices (for heatmap)
         "allStocks": list(sp500_prices.values()) if sp500_prices else [],
+        # Policy screen (IPS rule 9: D1-D3, G1-G6). Personal checks never included.
+        "policyScreen": build_policy_screen(list(sp500_prices.values()) if sp500_prices else []),
         "macro": {
             "indicators": macro_indicators,
             "risks": risks,

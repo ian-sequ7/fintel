@@ -486,8 +486,41 @@ export interface FinancialReport {
   // Backtest/Performance Results
   backtest?: BacktestContext;
 
+  // Policy screen (IPS rule 9). Personal checks D4/D5/G7 are never in this public data.
+  policyScreen?: PolicyScreen;
+
   // Summary metrics
   summary: ReportSummary;
+}
+
+export interface PolicyCheck {
+  code: string; // D1-D3, G1-G6
+  name: string;
+  result: "PASS" | "FAIL" | "N/A" | "UNKNOWN";
+  value: string;
+  source: string;
+  as_of: string | null;
+}
+
+export interface PolicyRow {
+  ticker: string;
+  verdict: "PASS" | "FAIL" | "INCOMPLETE";
+  reason: string;
+  checks: PolicyCheck[];
+  notes: string[];
+  errors?: string[];
+  sector?: string | null;
+  marketCap?: number | null;
+}
+
+export interface PolicyScreen {
+  generatedAt: string;
+  rules?: string;
+  thresholds?: Record<string, number | string>;
+  stage1?: Record<string, number | string>;
+  counts: Partial<Record<"PASS" | "INCOMPLETE" | "FAIL", number>>;
+  rows: PolicyRow[];
+  error?: string;
 }
 
 export interface ReportSummary {

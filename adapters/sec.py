@@ -114,12 +114,13 @@ class SECAdapter(BaseAdapter):
 
         SEC requires User-Agent header with contact info.
         """
-        settings = get_settings()
-        # SEC requires User-Agent with contact info
-        user_agent = settings.user_agent
-        if "fintel" not in user_agent.lower():
-            # Ensure we have identifiable User-Agent for SEC
-            user_agent = "Fintel/1.0 (Investment Analysis Tool; admin@fintel.app)"
+        import os
+
+        # SEC fair-access rules want a real contact. Prefer FINTEL_SEC_CONTACT
+        # ("Name email"); the old fallback used a made-up address.
+        user_agent = os.environ.get("FINTEL_SEC_CONTACT", "").strip()
+        if "@" not in user_agent:
+            user_agent = get_settings().user_agent
 
         return {
             "User-Agent": user_agent,
