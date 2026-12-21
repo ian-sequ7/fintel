@@ -1,0 +1,36 @@
+# EXAMPLE ONLY. Every number and most tickers below are made up.
+#
+# Copy to config/portfolio.yaml (gitignored) or anywhere outside the repo, fill in your
+# real holdings, and point the environment variable at it:
+#
+#   export FINTEL_PRIVATE_PORTFOLIO=/path/to/portfolio.yaml
+#
+# Used only by scripts/personal_checks.py (D4 overlap, D5 sector cap, G7 fit).
+# Results go to data/private/ (gitignored). They are never written to report.json
+# or anything under frontend/, so they never reach the public site.
+
+total_value: 100000          # whole portfolio in dollars, including funds and cash you count
+single_stock_cap_pct: 15     # G7: a single stock may not exceed this % of total_value
+min_position_pct: 3          # G7: smallest position you would open, % of total_value
+
+# Optional rule parameters (defaults shown)
+max_stocks_per_sector: 2     # D5: holdings plus the candidate
+correlation_limit: 0.80      # D4: above this, a written reason is needed
+
+# kind: stock | fund. `sector` is required for stocks and should use the same
+# naming as Yahoo Finance's "sector" field (for example "Technology", "Healthcare").
+holdings:
+  - {ticker: AAA, value: 12000, kind: stock, sector: Technology}
+  - {ticker: BBB, value: 8000, kind: stock, sector: Technology}
+  - {ticker: CCC, value: 5000, kind: stock, sector: Healthcare}
+  - {ticker: VTI, value: 50000, kind: fund}
+  - {ticker: HACK, value: 10000, kind: fund}
+
+# Themes you hold as their own position (a stock plus a theme ETF, say).
+# A candidate fails the G7 theme check if its ticker is listed here, or if its Yahoo
+# industry equals one of `industries` (exact, case-insensitive). Nothing is guessed.
+# Funds listed here are also used for the D4 correlation check.
+themes:
+  - name: Example cybersecurity
+    tickers: [AAA, HACK]
+    industries: ["Software - Infrastructure"]

@@ -27,3 +27,8 @@ db/*.db
 
 # Local patches
 *.patch
+
+# Personal portfolio checks (never commit holdings)
+config/portfolio.yaml
+*.private.yaml
+data/private/
