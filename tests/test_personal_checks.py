@@ -29,10 +29,10 @@ def portfolio(**kw):
         "holdings": [
             {"ticker": "AAA", "value": 12_000, "kind": "stock", "sector": "Technology"},
             {"ticker": "BBB", "value": 8_000, "kind": "stock", "sector": "Healthcare"},
-            {"ticker": "VTI", "value": 50_000, "kind": "fund"},
-            {"ticker": "HACK", "value": 10_000, "kind": "fund"},
+            {"ticker": "FUNDA", "value": 50_000, "kind": "fund"},
+            {"ticker": "FUNDB", "value": 10_000, "kind": "fund"},
         ],
-        "themes": [{"name": "Cyber", "tickers": ["AAA", "HACK"], "industries": ["Software - Infrastructure"]}],
+        "themes": [{"name": "THEMEX", "tickers": ["AAA", "FUNDB"], "industries": ["Software - Infrastructure"]}],
     }
     raw.update(kw)
     return parse_portfolio(raw)
@@ -73,13 +73,13 @@ def test_returns_from_prices():
 
 
 def test_d4_peers_are_stocks_and_theme_funds_not_broad_funds():
-    assert d4_peers(portfolio(), "CCC") == ["AAA", "BBB", "HACK"]
+    assert d4_peers(portfolio(), "CCC") == ["AAA", "BBB", "FUNDB"]
     assert "AAA" not in d4_peers(portfolio(), "AAA")  # never compared with itself
 
 
 def test_d4_reason_needed_names_holding_and_value():
     base = series(1)
-    r = {"CCC": base, "AAA": {k: v + 0.0001 * i for i, (k, v) in enumerate(base.items())}, "BBB": series(2), "HACK": series(3)}
+    r = {"CCC": base, "AAA": {k: v + 0.0001 * i for i, (k, v) in enumerate(base.items())}, "BBB": series(2), "FUNDB": series(3)}
     out = d4_overlap(portfolio(), "CCC", r)
     assert out.result == REASON_NEEDED
     assert "AAA" in out.detail and "$12,000" in out.detail
@@ -87,25 +87,25 @@ def test_d4_reason_needed_names_holding_and_value():
 
 
 def test_d4_pass_when_uncorrelated():
-    r = {"CCC": series(10), "AAA": series(11), "BBB": series(12), "HACK": series(13)}
+    r = {"CCC": series(10), "AAA": series(11), "BBB": series(12), "FUNDB": series(13)}
     out = d4_overlap(portfolio(), "CCC", r)
     assert out.result == PASS and max(out.data["correlations"].values()) < 0.8
 
 
 def test_d4_threshold_is_strictly_greater():
     base = series(1)
-    r = {"CCC": base, "AAA": base, "BBB": series(2), "HACK": series(3)}
+    r = {"CCC": base, "AAA": base, "BBB": series(2), "FUNDB": series(3)}
     assert d4_overlap(portfolio(correlation_limit=1.0), "CCC", r).result == PASS  # corr 1.0 is not > 1.0
     assert d4_overlap(portfolio(correlation_limit=0.99), "CCC", r).result == REASON_NEEDED
 
 
 def test_d4_unknown_without_history_never_silent_pass():
     assert d4_overlap(portfolio(), "CCC", {}).result == UNKNOWN
-    short = {"CCC": series(1, n=10), "AAA": series(2, n=10), "BBB": series(3, n=10), "HACK": series(4, n=10)}
+    short = {"CCC": series(1, n=10), "AAA": series(2, n=10), "BBB": series(3, n=10), "FUNDB": series(4, n=10)}
     assert d4_overlap(portfolio(), "CCC", short).result == UNKNOWN
-    partial = {"CCC": series(1), "AAA": series(2), "BBB": series(3)}  # HACK missing
+    partial = {"CCC": series(1), "AAA": series(2), "BBB": series(3)}  # FUNDB missing
     out = d4_overlap(portfolio(), "CCC", partial)
-    assert out.result == UNKNOWN and "HACK" in out.detail
+    assert out.result == UNKNOWN and "FUNDB" in out.detail
 
 
 # ---- D5 --------------------------------------------------------------------
@@ -151,8 +151,8 @@ def test_d5_unknown_sector():
 SLEEVE_12K = [
     {"ticker": "AAA", "value": 7_000, "kind": "stock", "sector": "Technology"},
     {"ticker": "BBB", "value": 5_000, "kind": "stock", "sector": "Healthcare"},
-    {"ticker": "VTI", "value": 50_000, "kind": "fund"},
-    {"ticker": "HACK", "value": 10_000, "kind": "fund"},
+    {"ticker": "FUNDA", "value": 50_000, "kind": "fund"},
+    {"ticker": "FUNDB", "value": 10_000, "kind": "fund"},
 ]
 
 
@@ -187,13 +187,13 @@ def test_g7_over_cap_room_never_negative_in_text():
 
 
 def test_g7_theme_by_ticker_and_by_industry():
-    by_ticker = g7_fit(portfolio(holdings=SLEEVE_12K), Candidate("HACK", "Technology"))
-    assert by_ticker.result == FAIL and "Cyber" in by_ticker.detail
+    by_ticker = g7_fit(portfolio(holdings=SLEEVE_12K), Candidate("FUNDB", "Technology"))
+    assert by_ticker.result == FAIL and "THEMEX" in by_ticker.detail
     by_industry = g7_fit(portfolio(holdings=SLEEVE_12K), Candidate("CCC", "Technology", "software - infrastructure"))
-    assert by_industry.result == FAIL and by_industry.data["themes"] == ["Cyber"]
+    assert by_industry.result == FAIL and by_industry.data["themes"] == ["THEMEX"]
     assert g7_fit(portfolio(holdings=SLEEVE_12K), Candidate("CCC", "Technology", "Software - Application")).result == PASS
 
 
 def test_g7_no_guessing_without_industry_mapping():
-    p = portfolio(themes=[{"name": "Cyber", "tickers": ["AAA"]}], holdings=SLEEVE_12K)
+    p = portfolio(themes=[{"name": "THEMEX", "tickers": ["AAA"]}], holdings=SLEEVE_12K)
     assert g7_fit(p, Candidate("CCC", "Technology", "Software - Infrastructure")).result == PASS

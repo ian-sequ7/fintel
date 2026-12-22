@@ -4,7 +4,36 @@ import Card from "../components/primitives/Card.astro";
 import FilterBar from "../components/composed/FilterBar.astro";
 import SmartMoneyCard from "../components/composed/SmartMoneyCard.astro";
 import MetricCard from "../components/primitives/MetricCard.astro";
-import { getSmartMoneySignals, getSmartMoneySummary } from "../data/report";
+import Badge from "../components/primitives/Badge.astro";
+import { getSmartMoneySignals, getSmartMoneySummary, getSmartMoneyV2, quarterLabel } from "../data/report";
+
+// Flip to true to re-enable the 13F, congress, options and sentiment sections
+// once fund matching and the data sources are fixed.
+const SHOW_UNVERIFIED_SMART_MONEY = false;
+
+// Verified section: SEC 13F filings of tracked funds plus NANC (N-PORT).
+const SHOW_VERIFIED_13F = true;
+const sm = SHOW_VERIFIED_13F ? getSmartMoneyV2() : undefined;
+const showVerified = !!sm;
+
+const chipVariant = {
+  NEW: "info",
+  ADDED: "bullish",
+  TRIMMED: "caution",
+  SOLD_OUT: "bearish",
+} as const;
+const chipLabel = { NEW: "NEW", ADDED: "ADDED", TRIMMED: "TRIMMED", SOLD_OUT: "SOLD OUT" } as const;
+
+const funds = sm?.funds ?? [];
+const mostHeld = Object.entries(sm?.byTicker ?? {})
+  .filter(([, v]) => v.holders.length > 0)
+  .sort((a, b) => b[1].holders.length - a[1].holders.length || a[0].localeCompare(b[0]))
+  .slice(0, 25);
+const nanc = sm?.congress?.nanc ?? null;
+const kruz = sm?.congress?.kruz ?? null;
+const nancHoldings = [...(nanc?.holdings ?? [])].sort((a, b) => b.weightPct - a.weightPct).slice(0, 15);
+const allStale = funds.length > 0 && funds.every((f) => f.stale);
+const fmtPct = (v: number | null | undefined, d = 1) => (v == null ? "n/a" : `${v.toFixed(d)}%`);
 
 // Get filter from URL query param
 const url = Astro.url;
@@ -59,10 +88,183 @@ const sentimentBg = getSentimentBg(sentimentRatio);
   <div class="mb-6">
     <h1 class="text-2xl font-bold text-text-primary">Smart Money Radar</h1>
     <p class="text-text-secondary">
-      Track institutional activity: Congress trades, unusual options & hedge fund 13F filings
+      Smart-money context (limited while data sources are fixed)
     </p>
   </div>
 
+  <div class="mb-6 rounded-lg border border-warning/40 bg-warning/10 p-4" role="note">
+    <p class="font-semibold text-warning">
+      Context only. Smart-money data never drives a buy decision.{!showVerified && " Hedge-fund (13F) data is hidden until fund matching is fixed."}
+    </p>
+  </div>
+
+
+  {showVerified && sm && (
+    <section class="mb-8 space-y-6" data-testid="verified-13f">
+      <div>
+        <h2 class="text-xl font-bold text-text-primary">Tracked funds (SEC 13F)</h2>
+        <p class="text-sm text-text-secondary">
+          Latest quarter: {quarterLabel(sm.latestPeriod)} ({sm.latestPeriod}). 13F filings arrive up to 45 days after quarter end.
+        </p>
+        <p class="text-sm text-text-secondary">
+          {fmtPct(sm.coverage.mappedValuePct)} of reported value matched to tickers; {sm.coverage.unmappedRows} unmatched rows hidden.
+        </p>
+        {sm.errors.length > 0 && (
+          <p class="text-sm text-warning mt-1" data-testid="sm-errors">
+            Some sources failed ({sm.errors.length}); data below may be incomplete.
+          </p>
+        )}
+        {(sm.warnings ?? []).length > 0 && (
+          <details class="text-xs text-text-secondary mt-1" data-testid="sm-warnings">
+            <summary class="cursor-pointer">Data notes ({(sm.warnings ?? []).length})</summary>
+            <ul class="list-disc pl-5 mt-1">{(sm.warnings ?? []).map((w) => <li>{w}</li>)}</ul>
+          </details>
+        )}
+      </div>
+
+      {funds.length === 0 ? (
+        <Card><p class="text-text-secondary text-center py-6">No fund data available.</p></Card>
+      ) : (
+        <Fragment>
+          {allStale && (
+            <p class="text-sm text-warning">All tracked funds are stale; per-stock counts exclude them.</p>
+          )}
+
+          <Card title="Most held by tracked funds">
+            {mostHeld.length === 0 ? (
+              <p class="text-sm text-text-secondary">No ticker is held by a current (non-stale) tracked fund.</p>
+            ) : (
+              <div class="overflow-x-auto">
+                <table class="w-full text-sm">
+                  <thead>
+                    <tr class="text-left text-text-secondary border-b border-border">
+                      <th class="py-1 pr-3">Ticker</th>
+                      <th class="py-1 pr-3">Holders</th>
+                      <th class="py-1 pr-3">Added</th>
+                      <th class="py-1 pr-3">Trimmed</th>
+                      <th class="py-1">New</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {mostHeld.map(([t, v]) => (
+                      <tr class="border-b border-border/50">
+                        <td class="py-1 pr-3"><a href={`/stock/${t}`} class="text-accent hover:underline">{t}</a></td>
+                        <td class="py-1 pr-3" title={v.holders.join(", ")}>{v.holders.length}</td>
+                        <td class="py-1 pr-3">{v.added.length}</td>
+                        <td class="py-1 pr-3">{v.trimmed.length}</td>
+                        <td class="py-1">{v.new.length}</td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+            )}
+          </Card>
+
+          <div class="grid gap-4 lg:grid-cols-2">
+            {funds.map((f) => {
+              const top = [...f.positions]
+                .filter((p) => p.change !== "SOLD_OUT")
+                .sort((a, b) => b.weightPct - a.weightPct)
+                .slice(0, 10);
+              const changes = f.positions.filter((p) => p.change !== "UNCHANGED");
+              return (
+                <Card>
+                  <div class="flex flex-wrap items-center gap-2 mb-1">
+                    <h3 class="font-semibold text-text-primary">{f.name}</h3>
+                    {f.stale && <Badge text="STALE" variant="caution" />}
+                  </div>
+                  <p class="text-xs text-text-secondary mb-3">
+                    {f.manager} · period {f.period} ({quarterLabel(f.period)}) · filed {f.filed} · top 10 = {fmtPct(f.top10WeightPct)}
+                  </p>
+                  {f.stale && (
+                    <p class="text-xs text-warning mb-2">Stale: latest filing is older than the newest quarter; excluded from per-stock counts.</p>
+                  )}
+                  <table class="w-full text-sm mb-3">
+                    <tbody>
+                      {top.map((p) => (
+                        <tr class="border-b border-border/50">
+                          <td class="py-1 pr-2">
+                            <a href={`/stock/${p.ticker}`} class="text-accent hover:underline">{p.ticker}</a>
+                            <span class="text-xs text-text-secondary hidden sm:inline"> {p.name}</span>
+                          </td>
+                          <td class="py-1 pr-2 text-right">{fmtPct(p.weightPct)}</td>
+                          <td class="py-1 text-right">
+                            {p.change !== "UNCHANGED" && <Badge text={chipLabel[p.change]} variant={chipVariant[p.change]} />}
+                          </td>
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
+                  <h4 class="text-sm font-semibold text-text-primary mb-1">Changes this quarter</h4>
+                  {changes.length === 0 ? (
+                    <p class="text-xs text-text-secondary">No changes vs prior quarter{f.prevPeriod ? ` (${f.prevPeriod})` : ""}.</p>
+                  ) : (
+                    <ul class="text-sm space-y-1">
+                      {changes.map((p) => (
+                        <li class="flex flex-wrap items-center gap-2">
+                          <Badge text={chipLabel[p.change as keyof typeof chipLabel]} variant={chipVariant[p.change as keyof typeof chipVariant]} />
+                          <a href={`/stock/${p.ticker}`} class="text-accent hover:underline">{p.ticker}</a>
+                          {p.changePct != null && <span class="text-xs text-text-secondary">{p.changePct > 0 ? "+" : ""}{p.changePct.toFixed(0)}% shares</span>}
+                          {p.note && <span class="text-xs text-text-secondary">{p.note}</span>}
+                        </li>
+                      ))}
+                    </ul>
+                  )}
+                </Card>
+              );
+            })}
+          </div>
+        </Fragment>
+      )}
+
+      <Card title="Congress copycat ETFs">
+        <p class="font-semibold text-warning mb-2" data-testid="congress-note">{sm.congress.note}</p>
+        {nanc ? (
+          <Fragment>
+            <p class="text-xs text-text-secondary mb-2">NANC holdings as of {nanc.asOf} (filed {nanc.filed}). Top {nancHoldings.length} by weight.</p>
+            <div class="overflow-x-auto">
+              <table class="w-full text-sm">
+                <tbody>
+                  {nancHoldings.map((h) => (
+                    <tr class="border-b border-border/50">
+                      <td class="py-1 pr-3">
+                        {h.ticker ? <a href={`/stock/${h.ticker}`} class="text-accent hover:underline">{h.ticker}</a> : <span class="text-text-secondary">n/a</span>}
+                        <span class="text-xs text-text-secondary"> {h.name}</span>
+                      </td>
+                      <td class="py-1 text-right">{fmtPct(h.weightPct, 2)}</td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          </Fragment>
+        ) : (
+          <p class="text-sm text-text-secondary">NANC holdings not available.</p>
+        )}
+        {kruz ? (
+          <p class="text-xs text-text-secondary mt-3">KRUZ holdings as of {kruz.asOf}: {kruz.holdings.length} positions.</p>
+        ) : (
+          <p class="text-xs text-text-secondary mt-3">Republican-side copycat ETF (KRUZ) not available.</p>
+        )}
+      </Card>
+    </section>
+  )}
+
+  {!SHOW_UNVERIFIED_SMART_MONEY ? (
+    <Card>
+      <div class="text-center py-8">
+        <p class="text-text-secondary">
+          The 13F, Congress and unusual-options sections are hidden while their data is being fixed.
+        </p>
+        <p class="text-text-secondary text-sm mt-2">
+          Insider buying and selling context is shown on each stock's Policy Screen panel.
+        </p>
+        <a href="/policy" class="text-accent hover:underline text-sm mt-3 inline-block">Go to Policy Screen →</a>
+      </div>
+    </Card>
+  ) : (
+    <Fragment>
   <!-- Summary cards row -->
   <section class="mb-8">
     <div class="grid grid-cols-2 md:grid-cols-5 gap-4">
@@ -134,6 +336,9 @@ const sentimentBg = getSentimentBg(sentimentRatio);
         <SmartMoneyCard signal={signal} />
       ))}
     </div>
+  )}
+
+    </Fragment>
   )}
 
   <!-- Disclaimer -->

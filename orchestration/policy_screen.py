@@ -12,7 +12,7 @@ verdict is INCOMPLETE rather than a silent PASS.
 from __future__ import annotations
 
 import logging
-from datetime import datetime
+from datetime import datetime, timezone
 
 from adapters import tiingo
 from adapters.sec_facts import get_fundamentals
@@ -217,7 +217,7 @@ def run_screen(tickers: list[str], cfg: dict | None = None, stage1: dict | None 
         )
     )
     return {
-        "generatedAt": datetime.now().isoformat(timespec="seconds"),
+        "generatedAt": datetime.now(timezone.utc).isoformat(timespec="seconds"),
         "rules": "IPS v0.8 rule 9: D1-D3 data checks, G1-G6 gates. D4, D5, G7 are personal and run locally only.",
         "thresholds": {k: v for k, v in cfg["gates"].items() if not isinstance(v, list)}
         | {k: v for k, v in cfg["data"].items()},
@@ -238,4 +238,4 @@ def build_policy_screen(all_stocks: list[dict]) -> dict:
         return run_screen(tickers, cfg, stage1=stats)
     except Exception as e:
         log.warning("policy screen failed: %s", e)
-        return {"generatedAt": datetime.now().isoformat(timespec="seconds"), "error": str(e), "counts": {}, "rows": []}
+        return {"generatedAt": datetime.now(timezone.utc).isoformat(timespec="seconds"), "error": str(e), "counts": {}, "rows": []}

@@ -1,7 +1,7 @@
 ---
 import Layout from "../layouts/Layout.astro";
 import Card from "../components/primitives/Card.astro";
-import { getBriefingData, formatTimeUntil, formatEventTime, getLatestNews } from "../data/report";
+import { getBriefingData, formatTimeUntil, formatEventTime, getLatestNews, parseTimestamp } from "../data/report";
 
 const briefing = getBriefingData();
 const fallbackNews = getLatestNews(10);
@@ -608,7 +608,7 @@ function getImpactDot(impact: string): string {
   <!-- Generation timestamp -->
   {briefing && (
     <div class="mt-8 text-center text-xs text-text-secondary">
-      Generated {new Date(briefing.generatedAt).toLocaleString()}
+      Generated {parseTimestamp(briefing.generatedAt).toLocaleString()}
     </div>
   )}
 </Layout>
