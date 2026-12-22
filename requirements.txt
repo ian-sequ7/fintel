@@ -40,3 +40,4 @@ websockets==15.0.1
 yfinance==1.0
 python-dotenv>=1.0.0
 lxml==6.2.1
+PyYAML==6.0.5

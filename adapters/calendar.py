@@ -450,55 +450,45 @@ class CalendarAdapter(BaseAdapter):
         release_ids = release_ids or list(FRED_MAJOR_RELEASES.keys())
 
         events = []
-
-        for release_id in release_ids:
-            if release_id not in FRED_MAJOR_RELEASES:
-                continue
-
-            name, short_name, impact_str = FRED_MAJOR_RELEASES[release_id]
-
-            url = (
-                f"{self.FRED_API_URL}/release/dates"
-                f"?release_id={release_id}"
-                f"&realtime_start={from_date.isoformat()}"
-                f"&realtime_end={to_date.isoformat()}"
-                f"&api_key={api_key}"
-                f"&file_type=json"
-            )
-
+        # One call to releases/dates (all releases). The per-release endpoint
+        # (release/dates) does not return future dates, which left this calendar
+        # empty. include_release_dates_with_no_data=true is what exposes them.
+        url = (
+            f"{self.FRED_API_URL}/releases/dates"
+            f"?realtime_start={from_date.isoformat()}"
+            f"&realtime_end={to_date.isoformat()}"
+            f"&include_release_dates_with_no_data=true"
+            f"&sort_order=asc&limit=1000"
+            f"&api_key={api_key}"
+            f"&file_type=json"
+        )
+        try:
+            data = self._http_get_json(url)
+        except FetchError as e:
+            logger.warning(f"Failed to fetch FRED release dates: {type(e).__name__}")
+            data = None
+        wanted = set(release_ids) & set(FRED_MAJOR_RELEASES)
+        for rd in (data or {}).get("release_dates", []):
             try:
-                data = self._http_get_json(url)
-            except FetchError as e:
-                logger.debug(f"Failed to fetch FRED release {release_id}: {e}")
-                continue
-
-            if not data or "release_dates" not in data:
-                continue
-
-            for rd in data["release_dates"]:
-                try:
-                    release_date_str = rd.get("date", "")
-                    release_date = datetime.strptime(release_date_str, "%Y-%m-%d")
-
-                    # Only include future releases
-                    if release_date.date() < date.today():
-                        continue
-
-                    impact = EventImpact.HIGH if impact_str == "high" else EventImpact.MEDIUM
-
-                    events.append(EconomicEvent(
-                        event=name,
-                        country="US",
-                        time=release_date.replace(hour=8, minute=30),  # Default 8:30 AM ET
-                        impact=impact,
-                        actual=None,
-                        forecast=None,
-                        previous=None,
-                        unit="",
-                    ))
-                except (KeyError, ValueError) as e:
-                    logger.debug(f"Skipping malformed FRED release date: {e}")
+                rid = int(rd.get("release_id"))
+                if rid not in wanted:
                     continue
+                release_date = datetime.strptime(rd.get("date", ""), "%Y-%m-%d")
+                if release_date.date() < date.today():
+                    continue
+                name, _short, impact_str = FRED_MAJOR_RELEASES[rid]
+                events.append(EconomicEvent(
+                    event=name,
+                    country="US",
+                    time=release_date.replace(hour=8, minute=30),  # Default 8:30 AM ET
+                    impact=EventImpact.HIGH if impact_str == "high" else EventImpact.MEDIUM,
+                    actual=None,
+                    forecast=None,
+                    previous=None,
+                    unit="",
+                ))
+            except (KeyError, ValueError, TypeError) as e:
+                logger.debug(f"Skipping malformed FRED release date: {e}")
 
         # Sort by date
         events.sort(key=lambda e: e.time)
@@ -615,7 +605,7 @@ class CalendarAdapter(BaseAdapter):
                 except (FetchError, DataError) as e:
                     logger.warning(
                         f"Economic calendar unavailable: {e}. "
-                        "FRED API key not configured and Finnhub premium not available. "
+                        "FRED returned no major releases in this window and Finnhub's economic calendar is premium-only. "
                         "Set FINTEL_FRED_KEY in .env to enable economic calendar. "
                         "Note: Only major releases tracked (NFP, CPI, GDP, PCE, Retail, Housing, PMI). "
                         "Events like CB Employment Trends, Fed speeches, and Treasury auctions "

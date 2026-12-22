@@ -6,7 +6,7 @@
  */
 import Layout from "../layouts/Layout.astro";
 import { getPolicyScreen } from "../data/report";
-import type { PolicyRow, PolicyCheck } from "../data/types";
+import type { PolicyRow, PolicyCheck, PolicyContext } from "../data/types";
 
 const screen = getPolicyScreen();
 const rows: PolicyRow[] = screen?.rows ?? [];
@@ -27,6 +27,30 @@ function _cap(v?: number | null): string {
 }
 function _short(c: PolicyCheck): string {
   return c.result === "PASS" ? "✓" : c.result === "FAIL" ? "✗" : c.result === "N/A" ? "–" : "?";
+}
+const RANK_LABELS: Record<string, string> = {
+  "roic_proxy_%": "ROIC proxy %", "opm_avg_%": "Op margin avg %", "fcf_conversion": "FCF / net income",
+  "fcf_margin_avg_%": "FCF margin avg %", "rev_decline_yrs": "Revenue-decline yrs", "opm_min_%": "Worst op margin %",
+  "maxdd_10y_%": "Worst 10y drop %", "rev_cagr_5y_%": "Revenue CAGR 5y %", "fcf_yield_%": "FCF yield %",
+  "fwd_pe": "Forward P/E", "shares_chg_4y_%": "Share count chg 4y %",
+};
+function _rankTip(r: PolicyRow): string {
+  const m = Object.entries(r.rankMetrics ?? {}).map(([k, v]) => `${RANK_LABELS[k] ?? k}: ${v ?? "n/a"}`).join("\n");
+  return `Score ${r.rankScore} of 100, relative to the other passing names (missing data counts as neutral).\n${m}${r.rankSource?.startsWith("UNVERIFIED") ? `\n${r.rankSource}` : ""}`;
+}
+const CONTEXT_NOTE = "Context only: does not affect pass/fail or rank.";
+function _money(v?: number | null): string {
+  if (v == null) return "";
+  return v >= 1e6 ? `$${(v / 1e6).toFixed(1)}M` : v >= 1e3 ? `$${(v / 1e3).toFixed(0)}K` : `$${v.toFixed(0)}`;
+}
+function _buys(c?: PolicyContext): string {
+  if (!c || c.insiderBuys90d == null) return "—";
+  if (c.insiderBuys90d === 0) return "0";
+  return `${c.insiderBuys90d}${c.insiderBuyValue90d != null ? ` (${_money(c.insiderBuyValue90d)})` : ""}`;
+}
+function _ctxTip(c?: PolicyContext): string {
+  if (!c) return "";
+  return c.error ? `Unavailable: ${c.error}` : `${c.source}, as of ${c.asOf}. ${CONTEXT_NOTE}`;
 }
 const CODES = ["D1", "D2", "D3", "G1", "G2", "G3", "G4", "G5", "G6"];
 const st = screen?.stage1 ?? {};
@@ -64,6 +88,7 @@ const st = screen?.stage1 ?? {};
           <li><b>G5</b> net cash, or net debt ≤ 2.5× EBITDA</li>
           <li><b>G6</b> beat or met EPS estimates in ≥ 6 of the last 8 quarters</li>
           <li>Pass = D1-D3, G1, G2, G4, and at least 2 of G3/G5/G6. Personal checks (D4 overlap, D5 sector cap, G7 fit) run privately.</li>
+          <li>Insider buys/sells and the rank are context for you. Insider columns count only open-market purchases (code P) and sales (code S) from SEC Form 4 via Finnhub; they never change pass/fail or rank.</li>
           <li>Labels: SEC = filed figures (verified source); Yahoo = reported by a data vendor; COMPUTED = derived here.</li>
         </ul>
       </details>
@@ -82,6 +107,9 @@ const st = screen?.stage1 ?? {};
                     <th class="py-2 pr-3 font-medium hidden md:table-cell">Sector</th>
                     <th class="py-2 pr-3 font-medium hidden md:table-cell">Size</th>
                     {CODES.map((c) => <th class="py-2 px-1 font-medium text-center">{c}</th>)}
+                    {g.key === "PASS" && <th class="py-2 px-2 font-medium" title="Long-term rank among the passing names: quality 40, durability 30, valuation 15, growth 10, shareholder 5. Does not change pass/fail.">Rank</th>}
+                    {g.key !== "FAIL" && <th class="py-2 px-2 font-medium text-center" title={`Open-market purchases (Form 4 code P) in the last 90 days, with dollar value. ${CONTEXT_NOTE}`}>Insider buys 90d</th>}
+                    {g.key !== "FAIL" && <th class="py-2 px-2 font-medium text-center" title={`Open-market sales (code S) in the last 90 days. ${CONTEXT_NOTE}`}>Sells 90d</th>}
                     <th class="py-2 pl-2 font-medium">Why</th>
                   </tr>
                 </thead>
@@ -108,6 +136,9 @@ const st = screen?.stage1 ?? {};
                             {by[c] ? _short(by[c]) : "·"}
                           </td>
                         ))}
+                        {g.key === "PASS" && <td class="py-2 px-2 whitespace-nowrap" title={r.rank ? _rankTip(r) : ""}>{r.rank ? <>#{r.rank} <span class="text-text-secondary">({r.rankScore})</span></> : "—"}</td>}
+                        {g.key !== "FAIL" && <td class="py-2 px-2 text-center text-text-secondary whitespace-nowrap" title={_ctxTip(r.context)}>{_buys(r.context)}</td>}
+                        {g.key !== "FAIL" && <td class="py-2 px-2 text-center text-text-secondary" title={_ctxTip(r.context)}>{r.context?.insiderSellsS90d ?? "—"}</td>}
                         <td class="py-2 pl-2 text-text-secondary">{r.reason}</td>
                       </tr>
                     );

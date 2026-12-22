@@ -282,3 +282,33 @@ def test_revenue_growth_uses_one_tag_when_possible():
     }
     f = extract("X", 1, {"facts": {"us-gaap": g}})
     assert (f.revenue_q, f.revenue_q_prior_year) == (55, 50)
+
+
+def test_log_redaction_hides_keys():
+    from adapters.base import _redact_url
+
+    u = "https://finnhub.io/api/v1/x?symbol=MSFT&token=SECRET123&from=1"
+    assert "SECRET123" not in _redact_url(u) and "token=***" in _redact_url(u)
+    assert "abc" not in _redact_url("https://api.stlouisfed.org/fred?api_key=abc&file_type=json")
+
+
+def test_rank_and_context_never_change_verdicts(monkeypatch):
+    import orchestration.policy_screen as ops
+
+    rows = [
+        {"ticker": "A", "verdict": "PASS", "reason": "r1", "checks": [], "notes": [], "marketCap": 2},
+        {"ticker": "B", "verdict": "INCOMPLETE", "reason": "r2", "checks": [], "notes": [], "marketCap": 1},
+        {"ticker": "C", "verdict": "FAIL", "reason": "r3", "checks": [], "notes": [], "marketCap": 3},
+    ]
+    monkeypatch.setattr(ops, "screen_ticker", lambda t, cfg, cross_check: dict(next(r for r in rows if r["ticker"] == t)))
+
+    def boom(*a, **k):
+        raise RuntimeError("network down")
+
+    for name in ("attach_ranks", "attach_context", "build_context"):
+        if hasattr(ops, name):
+            monkeypatch.setattr(ops, name, boom, raising=False)
+    monkeypatch.setattr(ops.tiingo, "available", lambda: False)
+    out = ops.run_screen(["A", "B", "C"])  # must not raise
+    got = {r["ticker"]: (r["verdict"], r["reason"]) for r in out["rows"]}
+    assert got == {"A": ("PASS", "r1"), "B": ("INCOMPLETE", "r2"), "C": ("FAIL", "r3")}
