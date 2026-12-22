@@ -109,7 +109,7 @@ export default function WatchlistView({ stockDetails: initialStockDetails }: Pro
           Add stocks to your watchlist by clicking the star icon on any pick.
         </p>
         <a
-          href="/picks"
+          href="/policy"
           className="inline-block bg-text-primary text-bg-base px-4 py-2 rounded font-medium hover:opacity-90 transition-opacity"
         >
           Browse Picks
