@@ -4,12 +4,13 @@ import Card from "../../components/primitives/Card.astro";
 import Badge from "../../components/primitives/Badge.astro";
 import ConvictionBar from "../../components/primitives/ConvictionBar.astro";
 import NewsCard from "../../components/composed/NewsCard.astro";
+import PolicyPanel from "../../components/composed/PolicyPanel.astro";
 import PriceChart from "../../components/islands/PriceChart";
 import { WatchlistButton } from "../../components/islands/WatchlistManager";
 import { CompareButton } from "../../components/islands/CompareManager";
 import PaperTradeButton from "../../components/islands/PaperTradeButton";
-import { getPicks, getAllStocks, getNewsForStock, formatChange, formatPrice, formatLargeNumber } from "../../data/report";
-import type { StockPick, StockDetail, LiteStock } from "../../data/types";
+import { getPicks, getAllStocks, getNewsForStock, getPolicyScreen, formatChange, formatPrice, formatLargeNumber } from "../../data/report";
+import type { StockPick, StockDetail, LiteStock, PolicyRow } from "../../data/types";
 // Import stockDetails directly for SSG (it's split from report.json)
 import stockDetailsData from "../../../public/data/stockDetails.json";
 
@@ -49,8 +50,9 @@ export function getStaticPaths() {
       props: {
         stock,
         isPick: false,
-        priceHistory: stock.priceHistory ?? [],
-        stockDetail: null,
+        // Non-pick detail (policy PASS rows, watchlist) carries 365d history; fall back to allStocks' 90d
+        priceHistory: stockDetails[stock.ticker]?.priceHistory ?? stock.priceHistory ?? [],
+        stockDetail: stockDetails[stock.ticker] ?? null,
       },
     }));
 
@@ -72,6 +74,10 @@ const liteStock = stock as LiteStock;
 
 // Get fundamentals from either stockDetail (for picks) or directly from stock (for all stocks)
 const fundamentals = stockDetail?.fundamentals ?? liteStock.fundamentals ?? null;
+
+// Policy screen row for this ticker (null = not screened)
+const policyRow: PolicyRow | null =
+  getPolicyScreen()?.rows.find((r) => r.ticker === stock.ticker) ?? null;
 
 // Get company news for this ticker
 const companyNews = getNewsForStock(stock.ticker);
@@ -340,6 +346,9 @@ const tradeProgress = isPick ? _calculateTradeProgress() : null;
           )}
         </Card>
       )}
+
+      <!-- Policy screen (all stocks) -->
+      <PolicyPanel row={policyRow} />
 
       <!-- Lite stock notice -->
       {!isPick && (

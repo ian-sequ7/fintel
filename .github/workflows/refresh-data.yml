@@ -20,6 +20,7 @@ permissions:
 jobs:
   refresh:
     runs-on: ubuntu-latest
+    timeout-minutes: 60  # normal run ~28 min; stop a hung Yahoo/SEC fetch instead of the 6h default
 
     steps:
       - name: Checkout repository

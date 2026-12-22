@@ -33,7 +33,7 @@ class NewsArticle:
     description: str | None = None
 
 
-# RSS feed URLs (8 sources)
+# RSS feed URLs (7 sources)
 RSS_FEEDS = {
     # Google News aggregators
     "google_market": "https://news.google.com/rss/search?q=stock+market&hl=en-US&gl=US&ceid=US:en",
@@ -47,7 +47,6 @@ RSS_FEEDS = {
 
     # Sector-specific
     "seekingalpha": "https://seekingalpha.com/market_currents.xml",
-    "yahoo_finance": "https://finance.yahoo.com/news/rssindex",
 }
 
 
@@ -165,8 +164,8 @@ class RssAdapter(BaseAdapter):
         return observations
 
     def get_market_news(self, limit: int = 50) -> list[Observation]:
-        """Get general market news."""
-        return self.fetch(feeds=["google_market", "marketwatch"], limit=limit)
+        """Get general market news from all general feeds (failures per feed are skipped)."""
+        return self.fetch(feeds=list(RSS_FEEDS), limit=limit)
 
     def get_economy_news(self, limit: int = 25) -> list[Observation]:
         """Get economy/finance news."""
