@@ -5,6 +5,7 @@ import Badge from "../../components/primitives/Badge.astro";
 import ConvictionBar from "../../components/primitives/ConvictionBar.astro";
 import NewsCard from "../../components/composed/NewsCard.astro";
 import PolicyPanel from "../../components/composed/PolicyPanel.astro";
+import SmartMoneyLine from "../../components/composed/SmartMoneyLine.astro";
 import PriceChart from "../../components/islands/PriceChart";
 import { WatchlistButton } from "../../components/islands/WatchlistManager";
 import { getPicks, getAllStocks, getNewsForStock, getPolicyScreen, formatChange, formatPrice, formatLargeNumber } from "../../data/report";
@@ -345,6 +346,7 @@ const tradeProgress = isPick ? _calculateTradeProgress() : null;
 
       <!-- Policy screen (all stocks) -->
       <PolicyPanel row={policyRow} />
+      <SmartMoneyLine ticker={stock.ticker} />
 
       <!-- Lite stock notice -->
       {!isPick && (

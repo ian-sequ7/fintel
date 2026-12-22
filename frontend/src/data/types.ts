@@ -488,6 +488,8 @@ export interface FinancialReport {
 
   // Policy screen (IPS rule 9). Personal checks D4/D5/G7 are never in this public data.
   policyScreen?: PolicyScreen;
+  // Verified 13F + NANC context (optional; older reports lack it)
+  smartMoneyV2?: SmartMoneyV2;
 
   // Summary metrics
   summary: ReportSummary;
@@ -772,4 +774,64 @@ export interface AlgorithmBacktestResult {
   };
   trades: AlgorithmTrade[];
   equityCurve: { date: string; value: number }[];
+}
+
+// =============================================================================
+// Smart Money v2 (verified 13F + NANC), context only
+// =============================================================================
+
+export type SmartMoneyChange = "NEW" | "ADDED" | "TRIMMED" | "SOLD_OUT" | "UNCHANGED";
+
+export interface SmartMoneyV2Position {
+  ticker: string;
+  name: string;
+  shares: number;
+  value: number;
+  weightPct: number;
+  change: SmartMoneyChange;
+  sharesPrev: number | null;
+  changePct: number | null;
+  note: string | null;
+}
+
+export interface SmartMoneyV2Fund {
+  cik: number;
+  name: string;
+  manager: string;
+  period: string;
+  filed: string;
+  prevPeriod: string | null;
+  stale: boolean;
+  top10WeightPct: number;
+  positions: SmartMoneyV2Position[];
+}
+
+export interface SmartMoneyV2TickerSummary {
+  holders: string[];
+  added: string[];
+  trimmed: string[];
+  new: string[];
+  soldOut: string[];
+}
+
+export interface SmartMoneyV2EtfHolding {
+  ticker: string | null;
+  name: string;
+  weightPct: number;
+}
+
+export interface SmartMoneyV2Etf {
+  asOf: string;
+  filed: string;
+  holdings: SmartMoneyV2EtfHolding[];
+}
+
+export interface SmartMoneyV2 {
+  generatedAt: string;
+  latestPeriod: string;
+  coverage: { mappedValuePct: number; unmappedRows: number };
+  funds: SmartMoneyV2Fund[];
+  byTicker: Record<string, SmartMoneyV2TickerSummary>;
+  congress: { nanc: SmartMoneyV2Etf | null; kruz: SmartMoneyV2Etf | null; note: string };
+  errors: string[];
 }
