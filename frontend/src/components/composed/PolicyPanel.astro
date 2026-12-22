@@ -1,0 +1,88 @@
+---
+import Card from "../primitives/Card.astro";
+import Badge from "../primitives/Badge.astro";
+import type { PolicyRow } from "../../data/types";
+
+interface Props {
+  row: PolicyRow | null;
+}
+
+const { row } = Astro.props;
+
+const verdictVariant = { PASS: "bullish", FAIL: "bearish", INCOMPLETE: "caution" } as const;
+const resultClass: Record<string, string> = {
+  PASS: "text-success",
+  FAIL: "text-danger",
+  UNKNOWN: "text-warning",
+  "N/A": "text-text-secondary",
+};
+
+function _n(v: number | null | undefined, digits = 0): string {
+  return v === null || v === undefined ? "n/a" : v.toLocaleString("en-US", { maximumFractionDigits: digits });
+}
+
+const ctx = row?.context;
+---
+
+<Card title="Policy screen">
+  {!row ? (
+    <p class="text-sm text-text-secondary">
+      Not screened (under $10B market cap, or revenue growth under 15% at stage 1).
+    </p>
+  ) : (
+    <div class="space-y-4">
+      <div class="flex flex-wrap items-center gap-2">
+        <Badge text={row.verdict} variant={verdictVariant[row.verdict]} />
+        {row.rank !== undefined && (
+          <span class="text-sm text-text-primary">
+            Rank #{row.rank}{row.rankScore !== undefined && <> (score {row.rankScore.toFixed(1)})</>}
+          </span>
+        )}
+      </div>
+      <p class="text-sm text-text-secondary">{row.reason}</p>
+
+      <div class="overflow-x-auto">
+        <table class="w-full text-xs">
+          <thead>
+            <tr class="text-left text-text-secondary border-b border-border">
+              <th class="py-1 pr-2 font-medium">Check</th>
+              <th class="py-1 pr-2 font-medium">Result</th>
+              <th class="py-1 pr-2 font-medium">Value</th>
+              <th class="py-1 pr-2 font-medium">Source</th>
+              <th class="py-1 font-medium">As of</th>
+            </tr>
+          </thead>
+          <tbody>
+            {row.checks.map((c) => (
+              <tr class="border-b border-border align-top">
+                <td class="py-1 pr-2 font-mono text-text-primary" title={c.name}>{c.code}</td>
+                <td class:list={["py-1 pr-2 font-medium", resultClass[c.result] ?? "text-text-secondary"]}>{c.result}</td>
+                <td class="py-1 pr-2 text-text-primary">{c.value}</td>
+                <td class="py-1 pr-2 text-text-secondary">{c.source}</td>
+                <td class="py-1 text-text-secondary whitespace-nowrap">{c.as_of ?? "-"}</td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
+
+      {ctx && (
+        <div class="text-xs text-text-secondary">
+          <p class="font-medium text-text-primary mb-1">
+            Insider activity, last 90 days <span class="font-normal">(context only, doesn't affect pass/fail)</span>
+          </p>
+          {ctx.error ? (
+            <p>Unavailable: {ctx.error}</p>
+          ) : (
+            <p>
+              Open-market buys: {_n(ctx.insiderBuys90d)}
+              {ctx.insiderBuyValue90d != null && <> (${_n(ctx.insiderBuyValue90d)})</>}
+              {" · "}Open-market sells: {_n(ctx.insiderSellsS90d)}
+              {" · "}{ctx.source}, as of {ctx.asOf}
+            </p>
+          )}
+        </div>
+      )}
+    </div>
+  )}
+</Card>
