@@ -72,7 +72,7 @@ def test_market_news_capped():
 
 
 def test_duplicates_across_feeds_removed():
-    title = "Fed holds rates steady as inflation cools, markets rally"
+    title = "Powell says Fed will hold interest rates steady"
     raw = [
         RawNewsItem(title=title, source="cnbc", published=NOW),
         RawNewsItem(title=title, source="marketwatch", published=NOW),
