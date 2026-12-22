@@ -825,6 +825,37 @@ class DataFetcher:
 # Data Transformation Layer
 # ============================================================================
 
+MAX_MARKET_NEWS = 50
+
+
+def split_market_company_news(
+    scored: list[ScoredNewsItem],
+    rss_titles: set[str],
+    limit: int = MAX_MARKET_NEWS,
+) -> tuple[list[ScoredNewsItem], list[ScoredNewsItem]]:
+    """
+    Route scored news into (market_news, company_news).
+
+    General RSS feeds are market news by origin: UNKNOWN items, and SECTOR items
+    with no ticker mentioned, are kept as market news instead of being dropped or
+    filed as company news. Everything else (e.g. Yahoo per-ticker news) keeps
+    the category-based routing. Input is already deduped by aggregate_news.
+    """
+    market: list[ScoredNewsItem] = []
+    company: list[ScoredNewsItem] = []
+    for n in scored:
+        from_rss = n.title in rss_titles
+        if n.category == NewsCategory.MARKET_WIDE:
+            market.append(n)
+        elif from_rss and n.category == NewsCategory.UNKNOWN:
+            market.append(n)
+        elif from_rss and n.category == NewsCategory.SECTOR and not n.tickers_mentioned:
+            market.append(n)
+        elif n.category in (NewsCategory.COMPANY, NewsCategory.SECTOR):
+            company.append(n)
+    return market[:limit], company
+
+
 class DataTransformer:
     """
     Transforms raw observations into domain objects.
@@ -999,10 +1030,8 @@ class DataTransformer:
         scored = aggregate_news(raw_items)
 
         # Split by category
-        market_news = [n for n in scored if n.category == NewsCategory.MARKET_WIDE]
-        company_news = [n for n in scored if n.category in [NewsCategory.COMPANY, NewsCategory.SECTOR]]
-
-        return market_news, company_news
+        rss_titles = {obs.data.get("title", "") for obs in news_obs if obs.source == "rss"}
+        return split_market_company_news(scored, rss_titles)
 
 
 # ============================================================================

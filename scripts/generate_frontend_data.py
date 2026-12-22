@@ -20,6 +20,7 @@ sys.path.insert(0, str(project_root))
 from dotenv import load_dotenv
 load_dotenv(project_root / ".env")
 
+from orchestration.detail_selection import select_detail_tickers  # noqa: E402
 from orchestration.macro_alarm import build_macro_alarm  # noqa: E402
 from orchestration.policy_screen import build_policy_screen  # noqa: E402
 
@@ -908,7 +909,7 @@ def fetch_briefing_data(sp500_tickers: list[str] | None = None) -> dict | None:
         return None
 
 
-def generate_report_json(result, config: PipelineConfig, stock_details: dict, sp500_prices: dict | None = None, briefing_data: dict | None = None, backtest_data: dict | None = None) -> dict:
+def generate_report_json(result, config: PipelineConfig, stock_details: dict, sp500_prices: dict | None = None, briefing_data: dict | None = None, backtest_data: dict | None = None, policy_screen: dict | None = None) -> dict:
     """Convert pipeline ReportData to frontend FinancialReport format."""
     now = datetime.now().isoformat()
 
@@ -1023,6 +1024,32 @@ def generate_report_json(result, config: PipelineConfig, stock_details: dict, sp
                 "indicators": indicators,
             }
 
+    # Non-pick tickers fetched for detail (policy PASS rows, watchlist): history + fundamentals only
+    for ticker, d in stock_details.items():
+        if ticker in stock_details_export:
+            continue
+        price_history = d.get("price_history", [])
+        stock_details_export[ticker] = {
+            "ticker": ticker,
+            "companyName": d.get("company_name") or ticker,
+            "priceHistory": price_history,
+            "relatedNews": [n for n in company_news if ticker in n.get("tickersMentioned", [])][:5],
+            "fundamentals": {
+                "peTrailing": d.get("pe_trailing"),
+                "peForward": d.get("pe_forward"),
+                "pegRatio": d.get("peg_ratio"),
+                "priceToBook": d.get("price_to_book"),
+                "revenueGrowth": d.get("revenue_growth"),
+                "profitMargin": d.get("profit_margin"),
+                "dividendYield": d.get("dividend_yield"),
+                "beta": d.get("beta"),
+                "fiftyTwoWeekHigh": d.get("fifty_two_week_high"),
+                "fiftyTwoWeekLow": d.get("fifty_two_week_low"),
+                "avgVolume": d.get("avg_volume"),
+            },
+            "indicators": compute_indicators_for_history(price_history),
+        }
+
     # Calculate summary
     all_picks_list = short_picks + medium_picks + long_picks
     avg_conviction = sum(p["convictionScore"] for p in all_picks_list) / len(all_picks_list) if all_picks_list else 0
@@ -1057,7 +1084,7 @@ def generate_report_json(result, config: PipelineConfig, stock_details: dict, sp
         # All S&P 500 stocks with just prices (for heatmap)
         "allStocks": list(sp500_prices.values()) if sp500_prices else [],
         # Policy screen (IPS rule 9: D1-D3, G1-G6). Personal checks never included.
-        "policyScreen": build_policy_screen(list(sp500_prices.values()) if sp500_prices else []),
+        "policyScreen": policy_screen if policy_screen is not None else build_policy_screen(list(sp500_prices.values()) if sp500_prices else []),
         "macro": {
             "indicators": macro_indicators,
             "risks": risks,
@@ -1104,7 +1131,7 @@ def main():
     # Configure pipeline
     config = PipelineConfig(
         universe_source="sp500",
-        universe_max_tickers=50,
+        universe_max_tickers=150,
         max_picks_per_timeframe=15,
         max_news_items=100,
     )
@@ -1126,13 +1153,18 @@ def main():
     # Fetch S&P 500 batch prices (fast - ~6 seconds for 500 tickers)
     sp500_prices = fetch_sp500_batch_prices()
 
-    # Get unique tickers from all picks
-    all_tickers = set()
-    for pick in result.short_term_picks + result.medium_term_picks + result.long_term_picks:
-        all_tickers.add(pick.ticker)
+    # Policy screen first: its PASS rows decide which tickers get detail pages
+    policy_screen = build_policy_screen(list(sp500_prices.values()) if sp500_prices else [])
 
-    # Fetch detailed stock data (price history, fundamentals) - only for picks
-    stock_details = fetch_stock_details(list(all_tickers))
+    pick_tickers = [
+        p.ticker
+        for p in result.short_term_picks + result.medium_term_picks + result.long_term_picks
+    ]
+    watchlist = list((result.stock_metrics or {}).keys())[:20]  # same list as report["watchlist"]
+    detail_tickers = select_detail_tickers(pick_tickers, policy_screen.get("rows", []), watchlist)
+
+    # Fetch detailed stock data (price history, fundamentals): picks + policy PASS + watchlist
+    stock_details = fetch_stock_details(detail_tickers)
 
     # Store all data in SQLite database
     print("\nStoring data in SQLite database...")
@@ -1161,7 +1193,7 @@ def main():
         print("  Backtest data unavailable")
 
     # Convert to frontend format
-    report = generate_report_json(result, config, stock_details, sp500_prices, briefing_data, backtest_data)
+    report = generate_report_json(result, config, stock_details, sp500_prices, briefing_data, backtest_data, policy_screen)
 
     # Write split JSON files for lazy loading (heavy data to public/)
     public_data_dir = Path(__file__).parent.parent / "frontend" / "public" / "data"
