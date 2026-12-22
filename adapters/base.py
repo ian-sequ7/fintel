@@ -12,6 +12,7 @@ from abc import ABC, abstractmethod
 from datetime import datetime, timedelta
 from typing import Any
 import json
+import re
 import time
 import logging
 import urllib.request
@@ -23,6 +24,14 @@ from config import get_settings
 
 logger = logging.getLogger(__name__)
 
+
+
+_SECRET_QS = re.compile(r"(?i)\b(token|api_key|apikey|key)=[^&\s]+")
+
+
+def _redact_url(url: str) -> str:
+    """Hide API keys in URLs before they reach logs (token=, api_key=, ...)."""
+    return _SECRET_QS.sub(lambda m: f"{m.group(1)}=***", url)
 
 class CacheEntry:
     """Single cache entry with TTL tracking."""
@@ -257,7 +266,7 @@ class BaseAdapter(ABC):
         for attempt in range(max_retries + 1):
             # Log request
             logger.debug(
-                f"HTTP GET {url}" + (f" (attempt {attempt + 1}/{max_retries + 1})" if attempt > 0 else ""),
+                f"HTTP GET {_redact_url(url)}" + (f" (attempt {attempt + 1}/{max_retries + 1})" if attempt > 0 else ""),
                 extra={"source": self.source_name, "url": url, "attempt": attempt + 1},
             )
             start_time = time.monotonic()
@@ -283,7 +292,7 @@ class BaseAdapter(ABC):
             except urllib.error.HTTPError as e:
                 elapsed = time.monotonic() - start_time
                 logger.warning(
-                    f"HTTP {e.code} from {url} ({elapsed:.2f}s)",
+                    f"HTTP {e.code} from {_redact_url(url)} ({elapsed:.2f}s)",
                     extra={
                         "source": self.source_name,
                         "url": url,
@@ -306,7 +315,7 @@ class BaseAdapter(ABC):
                 if attempt < max_retries:
                     delay = retry_delay * (2 ** attempt)
                     logger.warning(
-                        f"Retry {attempt + 1}/{max_retries} for {url} after {delay:.1f}s: HTTP {e.code}",
+                        f"Retry {attempt + 1}/{max_retries} for {_redact_url(url)} after {delay:.1f}s: HTTP {e.code}",
                         extra={
                             "source": self.source_name,
                             "url": url,
@@ -329,7 +338,7 @@ class BaseAdapter(ABC):
             except urllib.error.URLError as e:
                 elapsed = time.monotonic() - start_time
                 logger.warning(
-                    f"Network error for {url}: {e.reason} ({elapsed:.2f}s)",
+                    f"Network error for {_redact_url(url)}: {e.reason} ({elapsed:.2f}s)",
                     extra={
                         "source": self.source_name,
                         "url": url,
@@ -343,7 +352,7 @@ class BaseAdapter(ABC):
                 if attempt < max_retries:
                     delay = retry_delay * (2 ** attempt)
                     logger.warning(
-                        f"Retry {attempt + 1}/{max_retries} for {url} after {delay:.1f}s: {e.reason}",
+                        f"Retry {attempt + 1}/{max_retries} for {_redact_url(url)} after {delay:.1f}s: {e.reason}",
                         extra={
                             "source": self.source_name,
                             "url": url,
@@ -387,7 +396,7 @@ class BaseAdapter(ABC):
             return json.loads(data.decode("utf-8"))
         except json.JSONDecodeError as e:
             logger.warning(
-                f"JSON parse error for {url}: {e}",
+                f"JSON parse error for {_redact_url(url)}: {e}",
                 extra={
                     "source": self.source_name,
                     "url": url,
