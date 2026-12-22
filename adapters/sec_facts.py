@@ -82,7 +82,7 @@ def _contact() -> str:
     return ua
 
 
-def _get_json(url: str, retries: int = 4) -> dict:
+def _get_bytes(url: str, retries: int = 4, max_bytes: int | None = None) -> bytes:
     global _last_request
     err: Exception | None = None
     for attempt in range(retries):
@@ -97,14 +97,29 @@ def _get_json(url: str, retries: int = 4) -> dict:
                 url, headers={"User-Agent": _contact(), "Accept-Encoding": "identity"}
             )
             with urllib.request.urlopen(req, timeout=40) as r:
-                return json.loads(r.read().decode("utf-8"))
+                return r.read(max_bytes) if max_bytes else r.read()
         except urllib.error.HTTPError as e:
             if e.code == 404:
                 raise SecError(f"SEC 404 for {url.rsplit('/', 1)[-1]}") from None
             err = e
-        except (urllib.error.URLError, TimeoutError, json.JSONDecodeError) as e:
+        except (urllib.error.URLError, TimeoutError) as e:
             err = e
     raise SecError(f"SEC request failed after {retries} tries: {type(err).__name__}")
+
+
+def get_text(url: str, max_bytes: int | None = None) -> str:
+    """Paced, retried GET returning decoded text (optionally only the first max_bytes)."""
+    return _get_bytes(url, max_bytes=max_bytes).decode("utf-8", errors="replace")
+
+
+def _get_json(url: str, retries: int = 4) -> dict:
+    for attempt in range(2):  # a truncated body is retried once, as before the refactor
+        try:
+            return json.loads(_get_bytes(url, retries).decode("utf-8"))
+        except json.JSONDecodeError:
+            if attempt:
+                raise SecError(f"SEC returned invalid JSON for {url.rsplit('/', 1)[-1]}") from None
+    raise AssertionError("unreachable")
 
 
 def _cached(name: str, url: str, max_age_hours: float) -> dict:
