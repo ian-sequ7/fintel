@@ -1,21 +1,38 @@
 import type { APIRoute } from 'astro';
-import { getReport } from '../../data/report';
+import { getReport, isUsingMockReport, parseTimestamp } from '../../data/report';
+
+const MAX_AGE_HOURS = 36;
 
 export const GET: APIRoute = async () => {
-  const timestamp = new Date().toISOString();
+  const now = new Date();
+  const timestamp = now.toISOString();
 
   try {
     const report = await getReport();
 
+    const generatedAt = parseTimestamp(report.generatedAt);
+    const ageHours = (now.getTime() - generatedAt.getTime()) / 3_600_000;
+
+    let reason: string | undefined;
+    if (isUsingMockReport()) {
+      reason = 'report.json could not be loaded; serving mock data';
+    } else if (Number.isNaN(ageHours)) {
+      reason = `generatedAt is not a valid timestamp: ${report.generatedAt}`;
+    } else if (ageHours > MAX_AGE_HOURS) {
+      reason = `report is ${ageHours.toFixed(1)}h old (limit ${MAX_AGE_HOURS}h)`;
+    }
+
     const dataCheck = {
-      status: 'ok' as const,
+      status: reason ? ('stale' as const) : ('ok' as const),
+      ...(reason && { reason }),
       lastUpdated: report.generatedAt,
+      ageHours: Number.isNaN(ageHours) ? null : Math.round(ageHours * 10) / 10,
       stockCount: report.allStocks?.length ?? 0,
       picksCount: (report.picks?.short?.length ?? 0) + (report.picks?.medium?.length ?? 0) + (report.picks?.long?.length ?? 0),
     };
 
     const response = {
-      status: 'ok' as const,
+      status: reason ? ('unhealthy' as const) : ('ok' as const),
       timestamp,
       checks: {
         data: dataCheck,
@@ -23,7 +40,7 @@ export const GET: APIRoute = async () => {
     };
 
     return new Response(JSON.stringify(response, null, 2), {
-      status: 200,
+      status: reason ? 503 : 200,
       headers: { 'Content-Type': 'application/json' },
     });
   } catch (error) {
