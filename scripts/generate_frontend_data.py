@@ -1131,7 +1131,7 @@ def main():
     # Configure pipeline
     config = PipelineConfig(
         universe_source="sp500",
-        universe_max_tickers=50,
+        universe_max_tickers=150,
         max_picks_per_timeframe=15,
         max_news_items=100,
     )
