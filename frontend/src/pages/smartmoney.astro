@@ -114,6 +114,12 @@ const sentimentBg = getSentimentBg(sentimentRatio);
             Some sources failed ({sm.errors.length}); data below may be incomplete.
           </p>
         )}
+        {(sm.warnings ?? []).length > 0 && (
+          <details class="text-xs text-text-secondary mt-1" data-testid="sm-warnings">
+            <summary class="cursor-pointer">Data notes ({(sm.warnings ?? []).length})</summary>
+            <ul class="list-disc pl-5 mt-1">{(sm.warnings ?? []).map((w) => <li>{w}</li>)}</ul>
+          </details>
+        )}
       </div>
 
       {funds.length === 0 ? (

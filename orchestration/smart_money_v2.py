@@ -8,6 +8,7 @@ build_smart_money_v2() never raises; failures are returned in the `errors` list.
 from __future__ import annotations
 
 import datetime as dt
+import time
 from pathlib import Path
 
 from adapters import openfigi, sec_13f_v2, sec_nport
@@ -18,6 +19,10 @@ CONGRESS_LABEL = (
     "Context only. Evidence that copying Congress beats the market is weak. "
     "One-sided: disclosure and filing lag make this curiosity, not an edge."
 )
+
+
+MAX_CONSECUTIVE_FAILURES = 2
+TIME_BUDGET_S = 240  # whole 13F section; warm runs take ~15 s, cold ~80 s
 
 
 def _load_config(path: Path = CONFIG_PATH) -> dict:
@@ -38,6 +43,7 @@ def _empty(errors: list[str]) -> dict:
         "byTicker": {},
         "congress": {"nanc": None, "kruz": None, "note": CONGRESS_LABEL.format(as_of="n/a")},
         "errors": errors,
+        "warnings": [],
     }
 
 
@@ -187,14 +193,23 @@ def _build_congress(cfg: dict, errors: list[str]) -> tuple[dict | None, dict | N
 def _build() -> dict:
     cfg = _load_config()
     errors: list[str] = []
+    warnings: list[str] = []  # data notices (e.g. unit fixes) that are NOT failures
     fetched: list[tuple[dict, list[sec_13f_v2.Snapshot]]] = []
+    # Circuit breaker + time budget: a hung or down SEC must not eat the CI timeout.
+    start = time.monotonic()
+    consecutive_failures = 0
     for meta in cfg["funds"]:
+        if consecutive_failures >= MAX_CONSECUTIVE_FAILURES or time.monotonic() - start > TIME_BUDGET_S:
+            errors.append(f"{meta['name']}: skipped (SEC unavailable or time budget exceeded)")
+            continue
         try:
             snaps = sec_13f_v2.fetch_snapshots(meta["cik"])
             fetched.append((meta, snaps))
+            consecutive_failures = 0
             for w in snaps[0].warnings:
-                errors.append(f"{meta['name']} {snaps[0].period}: {w}")
+                warnings.append(f"{meta['name']} {snaps[0].period}: {w}")
         except Exception as e:  # noqa: BLE001 - one fund failing must not drop the rest
+            consecutive_failures += 1
             errors.append(f"{meta['name']} (CIK {meta['cik']}): {type(e).__name__}: {e}")
 
     need = {c: h.name for _, snaps in fetched for s in snaps for c, h in s.holdings.items()}
@@ -220,6 +235,7 @@ def _build() -> dict:
         "byTicker": build_by_ticker(funds),
         "congress": {"nanc": nanc, "kruz": kruz, "note": note},
         "errors": errors,
+        "warnings": warnings,
     }
 
 

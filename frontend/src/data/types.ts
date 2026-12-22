@@ -834,4 +834,5 @@ export interface SmartMoneyV2 {
   byTicker: Record<string, SmartMoneyV2TickerSummary>;
   congress: { nanc: SmartMoneyV2Etf | null; kruz: SmartMoneyV2Etf | null; note: string };
   errors: string[];
+  warnings?: string[]; // data notices, not failures
 }

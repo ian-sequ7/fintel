@@ -396,7 +396,7 @@ def test_build_smart_money_v2_matches_contract(monkeypatch):
     monkeypatch.setattr(sm.sec_nport, "find_series_by_symbol", lambda s: None)
 
     out = sm.build_smart_money_v2()
-    assert set(out) == {"generatedAt", "latestPeriod", "coverage", "funds", "byTicker", "congress", "errors"}
+    assert set(out) == {"generatedAt", "latestPeriod", "coverage", "funds", "byTicker", "congress", "errors", "warnings"}
     assert out["generatedAt"].endswith("+00:00")
     assert out["latestPeriod"] == "2026-09-30"
     assert set(out["coverage"]) == {"mappedValuePct", "unmappedRows"}
@@ -429,7 +429,7 @@ def test_build_never_raises_and_reports_errors(monkeypatch):
     monkeypatch.setattr(sm, "_load_config", boom)
     out = sm.build_smart_money_v2()
     assert out["funds"] == [] and out["errors"] and "config broke" in out["errors"][0]
-    assert set(out) == {"generatedAt", "latestPeriod", "coverage", "funds", "byTicker", "congress", "errors"}
+    assert set(out) == {"generatedAt", "latestPeriod", "coverage", "funds", "byTicker", "congress", "errors", "warnings"}
 
 
 def test_one_failing_fund_does_not_drop_others(monkeypatch):
