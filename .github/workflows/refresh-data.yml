@@ -17,6 +17,11 @@ on:
 permissions:
   contents: write
 
+# Serialize refreshes: queue overlapping runs instead of cancelling a half-done one.
+concurrency:
+  group: refresh-data
+  cancel-in-progress: false
+
 jobs:
   refresh:
     runs-on: ubuntu-latest
@@ -62,17 +67,21 @@ jobs:
           git config --local user.email "github-actions[bot]@users.noreply.github.com"
           git config --local user.name "github-actions[bot]"
 
+          # Stage first so brand-new (untracked) files count as changes too
+          git add frontend/src/data/report.json frontend/public/data/*.json
+
           # Only commit if there are changes
-          if git diff --quiet frontend/src/data/report.json; then
+          if git diff --cached --quiet; then
             echo "No changes to commit"
           else
-            git add frontend/src/data/report.json
             git commit -m "chore: refresh market data [skip ci]
 
             Automated data refresh via GitHub Actions.
             Triggered: ${{ github.event_name }}
             ${{ github.event.inputs.reason }}"
-            git push
+            # Rebase onto anything pushed while the pipeline ran
+            git pull --rebase origin "${GITHUB_REF_NAME}"
+            git push origin "HEAD:${GITHUB_REF_NAME}"
           fi
 
       # Uncomment below to add deployment step
