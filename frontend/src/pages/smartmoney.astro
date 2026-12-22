@@ -6,6 +6,10 @@ import SmartMoneyCard from "../components/composed/SmartMoneyCard.astro";
 import MetricCard from "../components/primitives/MetricCard.astro";
 import { getSmartMoneySignals, getSmartMoneySummary } from "../data/report";
 
+// Flip to true to re-enable the 13F, congress, options and sentiment sections
+// once fund matching and the data sources are fixed.
+const SHOW_UNVERIFIED_SMART_MONEY = false;
+
 // Get filter from URL query param
 const url = Astro.url;
 const filterParam = url.searchParams.get("filter") || "all";
@@ -59,10 +63,30 @@ const sentimentBg = getSentimentBg(sentimentRatio);
   <div class="mb-6">
     <h1 class="text-2xl font-bold text-text-primary">Smart Money Radar</h1>
     <p class="text-text-secondary">
-      Track institutional activity: Congress trades, unusual options & hedge fund 13F filings
+      Smart-money context (limited while data sources are fixed)
     </p>
   </div>
 
+  <div class="mb-6 rounded-lg border border-warning/40 bg-warning/10 p-4" role="note">
+    <p class="font-semibold text-warning">
+      Context only. Smart-money data never drives a buy decision. Hedge-fund (13F) data is hidden until fund matching is fixed.
+    </p>
+  </div>
+
+  {!SHOW_UNVERIFIED_SMART_MONEY ? (
+    <Card>
+      <div class="text-center py-8">
+        <p class="text-text-secondary">
+          The 13F, Congress and unusual-options sections are hidden while their data is being fixed.
+        </p>
+        <p class="text-text-secondary text-sm mt-2">
+          Insider buying and selling context is shown on each stock's Policy Screen panel.
+        </p>
+        <a href="/policy" class="text-accent hover:underline text-sm mt-3 inline-block">Go to Policy Screen →</a>
+      </div>
+    </Card>
+  ) : (
+    <Fragment>
   <!-- Summary cards row -->
   <section class="mb-8">
     <div class="grid grid-cols-2 md:grid-cols-5 gap-4">
@@ -134,6 +158,9 @@ const sentimentBg = getSentimentBg(sentimentRatio);
         <SmartMoneyCard signal={signal} />
       ))}
     </div>
+  )}
+
+    </Fragment>
   )}
 
   <!-- Disclaimer -->
