@@ -12,7 +12,7 @@ import json
 import logging
 import sys
 import time
-from datetime import datetime
+from datetime import datetime, timezone
 from pathlib import Path
 
 import yfinance as yf
@@ -199,7 +199,7 @@ def update_report_prices(report: dict, prices: dict[str, dict], update_timestamp
 
     # Only update timestamp if data passed freshness validation
     if update_timestamp:
-        now = datetime.now().isoformat()
+        now = datetime.now(timezone.utc).isoformat()
         report["pricesUpdatedAt"] = now
 
         # Also update generatedAt if we're doing a price refresh
