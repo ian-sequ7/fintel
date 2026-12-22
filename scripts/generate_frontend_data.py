@@ -8,7 +8,7 @@ Runs the pipeline and exports data in the format expected by the Astro frontend.
 import json
 import sys
 from concurrent.futures import ThreadPoolExecutor, as_completed
-from datetime import datetime
+from datetime import datetime, timezone
 from pathlib import Path
 
 # Add project root to path
@@ -23,6 +23,7 @@ load_dotenv(project_root / ".env")
 from orchestration.detail_selection import select_detail_tickers  # noqa: E402
 from orchestration.macro_alarm import build_macro_alarm  # noqa: E402
 from orchestration.policy_screen import build_policy_screen  # noqa: E402
+from orchestration.smart_money_v2 import build_smart_money_v2  # noqa: E402
 
 # Force reload settings to pick up .env vars (clears @lru_cache)
 from config import reload_settings
@@ -179,7 +180,7 @@ def generate_backtest_data(universe: list[str]) -> dict | None:
     )
 
     results = {}
-    now = datetime.now().isoformat()
+    now = datetime.now(timezone.utc).isoformat()
 
     def _run_single_backtest(timeframe: str) -> tuple[str, dict | None, str | None]:
         """Run backtest for a single timeframe. Returns (timeframe, result, error)."""
@@ -281,7 +282,7 @@ def indicator_to_frontend(ind) -> dict:
         "unit": ind.unit or "",
         "trend": map_trend(ind.trend),
         "source": "FRED",
-        "updatedAt": datetime.now().isoformat(),
+        "updatedAt": datetime.now(timezone.utc).isoformat(),
         "description": f"{ind.name} indicator",
     }
 
@@ -323,7 +324,7 @@ def news_to_frontend(item, idx: int, fallback_category: str) -> dict:
         "headline": item.title,
         "source": item.source,
         "url": item.url or "",
-        "publishedAt": item.published.isoformat() if item.published else datetime.now().isoformat(),
+        "publishedAt": item.published.isoformat() if item.published else datetime.now(timezone.utc).isoformat(),
         "category": display_category,
         "relevanceScore": round(item.relevance_score, 2),
         "tickersMentioned": item.tickers_mentioned[:5] if item.tickers_mentioned else [],
@@ -491,7 +492,7 @@ def smart_money_to_frontend(signal: dict) -> dict:
         "direction": signal.get("direction", "buy"),
         "strength": round(signal.get("strength", 0.5), 2),
         "summary": signal.get("summary", ""),
-        "timestamp": details.get("disclosure_date") or details.get("expiry") or datetime.now().isoformat(),
+        "timestamp": details.get("disclosure_date") or details.get("expiry") or datetime.now(timezone.utc).isoformat(),
         "source": signal.get("source", ""),
         "details": details,
     }
@@ -911,7 +912,7 @@ def fetch_briefing_data(sp500_tickers: list[str] | None = None) -> dict | None:
 
 def generate_report_json(result, config: PipelineConfig, stock_details: dict, sp500_prices: dict | None = None, briefing_data: dict | None = None, backtest_data: dict | None = None, policy_screen: dict | None = None) -> dict:
     """Convert pipeline ReportData to frontend FinancialReport format."""
-    now = datetime.now().isoformat()
+    now = datetime.now(timezone.utc).isoformat()
 
     # Get metrics lookup
     metrics = result.stock_metrics or {}
@@ -972,22 +973,9 @@ def generate_report_json(result, config: PipelineConfig, stock_details: dict, sp
     congress_signals = [s for s in smart_money_signals if s["type"] == "congress"]
     options_signals = [s for s in smart_money_signals if s["type"] == "options"]
 
-    # Fetch 13F hedge fund holdings from database
-    db = get_db()
-    hedge_fund_holdings = db.get_recent_hedge_fund_activity(limit=100)
-    funds_cache = {}  # Cache fund info lookups
+    # 13F hedge fund holdings moved to report.smartMoneyV2 (SEC 13F-HR direct); legacy key kept empty.
+    hedge_fund_signals: list[dict] = []
 
-    hedge_fund_signals = []
-    for holding in hedge_fund_holdings:
-        if holding.fund_id not in funds_cache:
-            fund = db.get_hedge_fund(holding.fund_id)
-            funds_cache[holding.fund_id] = (fund.name, fund.manager) if fund else ("Unknown Fund", "Unknown")
-        fund_name, manager = funds_cache[holding.fund_id]
-        hedge_fund_signals.append(hedge_fund_holding_to_frontend(holding, fund_name, manager))
-
-    # Add 13F signals to all smart money signals
-    smart_money_signals = smart_money_signals + hedge_fund_signals
-    # Sort by strength
     smart_money_signals.sort(key=lambda x: x["strength"], reverse=True)
 
     # Build stock details with price history and fundamentals
@@ -1146,10 +1134,6 @@ def main():
     print(f"Found {len(result.market_news) + len(result.company_news)} news items")
     print(f"Found {len(result.smart_money_signals)} smart money signals")
 
-    # Count 13F holdings
-    hedge_fund_holdings_count = len(db.get_recent_hedge_fund_activity(limit=100))
-    print(f"Found {hedge_fund_holdings_count} 13F hedge fund holdings")
-
     # Fetch S&P 500 batch prices (fast - ~6 seconds for 500 tickers)
     sp500_prices = fetch_sp500_batch_prices()
 
@@ -1194,6 +1178,12 @@ def main():
 
     # Convert to frontend format
     report = generate_report_json(result, config, stock_details, sp500_prices, briefing_data, backtest_data, policy_screen)
+
+    # Smart Money v2 (SEC 13F + N-PORT, context only). Computed once; never raises.
+    print("\nBuilding Smart Money v2...")
+    report["smartMoneyV2"] = build_smart_money_v2()
+    sm_v2 = report["smartMoneyV2"]
+    print(f"  {len(sm_v2['funds'])} funds, {len(sm_v2['byTicker'])} tickers, {len(sm_v2['errors'])} errors")
 
     # Write split JSON files for lazy loading (heavy data to public/)
     public_data_dir = Path(__file__).parent.parent / "frontend" / "public" / "data"

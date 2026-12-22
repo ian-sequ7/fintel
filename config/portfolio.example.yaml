@@ -23,14 +23,14 @@ holdings:
   - {ticker: AAA, value: 12000, kind: stock, sector: Technology}
   - {ticker: BBB, value: 8000, kind: stock, sector: Technology}
   - {ticker: CCC, value: 5000, kind: stock, sector: Healthcare}
-  - {ticker: VTI, value: 50000, kind: fund}
-  - {ticker: HACK, value: 10000, kind: fund}
+  - {ticker: FUNDA, value: 50000, kind: fund}
+  - {ticker: FUNDB, value: 10000, kind: fund}
 
 # Themes you hold as their own position (a stock plus a theme ETF, say).
 # A candidate fails the G7 theme check if its ticker is listed here, or if its Yahoo
 # industry equals one of `industries` (exact, case-insensitive). Nothing is guessed.
 # Funds listed here are also used for the D4 correlation check.
 themes:
-  - name: Example cybersecurity
-    tickers: [AAA, HACK]
+  - name: Example theme
+    tickers: [AAA, FUNDB]
     industries: ["Software - Infrastructure"]

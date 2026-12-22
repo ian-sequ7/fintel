@@ -68,7 +68,7 @@ from domain import (
 )
 from domain.models import Timeframe
 from domain.analysis_types import RiskCategory
-from adapters import YahooAdapter, FredAdapter, RedditAdapter, RssAdapter, CongressAdapter, SEC13FAdapter, FinnhubAdapter, get_universe_provider
+from adapters import YahooAdapter, FredAdapter, RedditAdapter, RssAdapter, CongressAdapter, FinnhubAdapter, get_universe_provider
 from ports import FetchError, RateLimitError
 from presentation.report import ReportData
 
@@ -403,7 +403,6 @@ class DataFetcher:
         self._reddit: RedditAdapter | None = None
         self._rss: RssAdapter | None = None
         self._congress: CongressAdapter | None = None
-        self._sec_13f: SEC13FAdapter | None = None
         self._finnhub: FinnhubAdapter | None = None
 
     @property
@@ -435,12 +434,6 @@ class DataFetcher:
         if self._congress is None:
             self._congress = CongressAdapter()
         return self._congress
-
-    @property
-    def sec_13f(self) -> SEC13FAdapter:
-        if self._sec_13f is None:
-            self._sec_13f = SEC13FAdapter()
-        return self._sec_13f
 
     @property
     def finnhub(self) -> FinnhubAdapter:
@@ -581,15 +574,6 @@ class DataFetcher:
                 )
                 if fallback_result.status == SourceStatus.OK:
                     results["smart_money"].extend(fallback_result.observations)
-
-            # 13F hedge fund holdings
-            result = self._fetch_source(
-                "sec_13f",
-                lambda: self.sec_13f.get_top_holdings(limit=100),
-            )
-            if result.status == SourceStatus.OK:
-                results["smart_money"].extend(result.observations)
-                self._log(f"  sec_13f: {len(result.observations)} observations")
 
             # Unusual options activity (parallel - 10 tickers)
             options_results = self._fetch_sources_parallel(

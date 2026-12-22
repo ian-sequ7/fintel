@@ -5,10 +5,9 @@ import Badge from "../../components/primitives/Badge.astro";
 import ConvictionBar from "../../components/primitives/ConvictionBar.astro";
 import NewsCard from "../../components/composed/NewsCard.astro";
 import PolicyPanel from "../../components/composed/PolicyPanel.astro";
+import SmartMoneyLine from "../../components/composed/SmartMoneyLine.astro";
 import PriceChart from "../../components/islands/PriceChart";
 import { WatchlistButton } from "../../components/islands/WatchlistManager";
-import { CompareButton } from "../../components/islands/CompareManager";
-import PaperTradeButton from "../../components/islands/PaperTradeButton";
 import { getPicks, getAllStocks, getNewsForStock, getPolicyScreen, formatChange, formatPrice, formatLargeNumber } from "../../data/report";
 import type { StockPick, StockDetail, LiteStock, PolicyRow } from "../../data/types";
 // Import stockDetails directly for SSG (it's split from report.json)
@@ -140,10 +139,10 @@ const tradeProgress = isPick ? _calculateTradeProgress() : null;
 <Layout title={`${stock.ticker} - ${stock.companyName}`} description={`${stock.companyName} (${stock.ticker}) stock analysis${isPick ? " with investment thesis, risk factors, and key metrics" : ""}.`}>
   <!-- 1. Back link -->
   <a
-    href={isPick ? "/picks" : "/heatmap"}
+    href={isPick ? "/policy" : "/heatmap"}
     class="inline-flex items-center gap-1 text-sm text-text-secondary hover:text-accent transition-colors mb-6"
   >
-    ← Back to {isPick ? "Picks" : "Heat Map"}
+    ← Back to {isPick ? "Policy Screen" : "Heat Map"}
   </a>
 
   <!-- 2. Stock header -->
@@ -158,9 +157,7 @@ const tradeProgress = isPick ? _calculateTradeProgress() : null;
             {!isPick && <Badge text="S&P 500" variant="default" />}
           </div>
           <div class="flex items-center gap-2">
-            <PaperTradeButton client:load ticker={stock.ticker} companyName={stock.companyName} currentPrice={stock.currentPrice} size="md" variant="secondary" />
             <WatchlistButton client:load ticker={stock.ticker} companyName={stock.companyName} size="md" variant="icon" />
-            <CompareButton client:load ticker={stock.ticker} companyName={stock.companyName} size="md" />
           </div>
         </div>
         <p class="text-lg text-text-secondary mb-4">{stock.companyName}</p>
@@ -349,6 +346,7 @@ const tradeProgress = isPick ? _calculateTradeProgress() : null;
 
       <!-- Policy screen (all stocks) -->
       <PolicyPanel row={policyRow} />
+      <SmartMoneyLine ticker={stock.ticker} />
 
       <!-- Lite stock notice -->
       {!isPick && (
@@ -357,8 +355,8 @@ const tradeProgress = isPick ? _calculateTradeProgress() : null;
             <p class="text-text-secondary mb-3">
               This stock is part of the S&P 500 index but hasn't been selected as an AI pick.
             </p>
-            <a href="/picks" class="text-accent hover:underline">
-              View AI-analyzed picks →
+            <a href="/policy" class="text-accent hover:underline">
+              View Policy Screen →
             </a>
           </div>
         </Card>

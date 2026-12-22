@@ -224,7 +224,6 @@ export default function HeatMap({
               {(
                 [
                   { value: "watchlist", label: "Watchlist" },
-                  { value: "topConviction", label: "Top 20" },
                   { value: "bySector", label: "By Sector" },
                 ] as const
               ).map((option) => (
@@ -252,7 +251,6 @@ export default function HeatMap({
               {(
                 [
                   { value: "marketCap", label: "Market Cap" },
-                  { value: "conviction", label: "Conviction" },
                 ] as const
               ).map((option) => (
                 <button
@@ -416,12 +414,6 @@ export default function HeatMap({
                 </span>
               </div>
               <div className="flex justify-between">
-                <span className="text-text-secondary">Conviction:</span>
-                <span className="font-medium">
-                  {Math.round(tooltip.tile.convictionScore * 10)}/10
-                </span>
-              </div>
-              <div className="flex justify-between">
                 <span className="text-text-secondary">Sector:</span>
                 <span className="font-medium">
                   {SECTOR_LABELS[tooltip.tile.sector]}
@@ -456,10 +448,10 @@ export default function HeatMap({
               </div>
               {view === "watchlist" && (
                 <a
-                  href="/picks"
+                  href="/policy"
                   className="text-accent hover:underline text-sm mt-2 inline-block"
                 >
-                  Browse picks to add to watchlist
+                  Browse the Policy Screen to find stocks to watch
                 </a>
               )}
             </div>

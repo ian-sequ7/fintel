@@ -34,8 +34,8 @@ export interface TileLayout {
   height: number;
 }
 
-export type SizeByOption = "marketCap" | "conviction";
-export type ViewOption = "all" | "watchlist" | "topConviction" | "bySector" | "sp500" | "dow" | "nasdaq100";
+export type SizeByOption = "marketCap";
+export type ViewOption = "all" | "watchlist" | "bySector" | "sp500" | "dow" | "nasdaq100";
 
 // ============================================================================
 // Color Utilities
@@ -85,14 +85,8 @@ export function _transformToHeatMapData(
   let maxValue = -Infinity;
 
   const rawData = stocks.map((stock) => {
-    let value: number;
-    if (sizeBy === "marketCap") {
-      // Use log scale for market cap (range is huge: $12B to $3.7T)
-      value = stock.marketCap ? Math.log10(stock.marketCap) : 10;
-    } else {
-      // Conviction is already 0-1
-      value = stock.convictionScore;
-    }
+    // Use log scale for market cap (range is huge: $12B to $3.7T)
+    const value = stock.marketCap ? Math.log10(stock.marketCap) : 10;
     minValue = Math.min(minValue, value);
     maxValue = Math.max(maxValue, value);
     return { stock, value };
@@ -147,10 +141,6 @@ export function _filterByView(
   switch (view) {
     case "watchlist":
       return data.filter((tile) => tile.isWatchlist);
-    case "topConviction":
-      return [...data]
-        .sort((a, b) => b.convictionScore - a.convictionScore)
-        .slice(0, 20);
     case "sp500":
       return data.filter((tile) => tile.indices.includes("S&P 500"));
     case "dow":

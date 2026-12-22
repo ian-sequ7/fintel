@@ -9,7 +9,7 @@ so the data pipeline keeps running.
 from __future__ import annotations
 
 import logging
-from datetime import datetime
+from datetime import datetime, timezone
 
 from domain.macro_rules import evaluate, load_config
 
@@ -50,7 +50,7 @@ def build_macro_alarm() -> dict:
             prices, errors = [], errors + [f"{cfg['rule_c']['market_ticker']}: {e}"]
         result = evaluate(series, prices, cfg).to_dict()
         result["errors"] = errors
-        result["generatedAt"] = datetime.now().isoformat(timespec="seconds")
+        result["generatedAt"] = datetime.now(timezone.utc).isoformat(timespec="seconds")
         if result["missing"] and result["status"] == "OK":
             # Don't show a clean OK when inputs are missing.
             result["status"] = "INCOMPLETE"
@@ -64,5 +64,5 @@ def build_macro_alarm() -> dict:
             "warnings": [],
             "missing": [],
             "errors": [str(e)],
-            "generatedAt": datetime.now().isoformat(timespec="seconds"),
+            "generatedAt": datetime.now(timezone.utc).isoformat(timespec="seconds"),
         }

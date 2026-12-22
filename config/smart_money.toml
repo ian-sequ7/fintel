@@ -1,0 +1,56 @@
+# Smart Money v2: curated long-term, concentrated, low-turnover 13F filers.
+# CIKs verified against SEC submissions on 2026-12-21. Context only, never a signal.
+
+[[funds]]
+cik = 1067983
+name = "Berkshire Hathaway"
+manager = "Warren Buffett"
+
+[[funds]]
+cik = 1336528
+name = "Pershing Square"
+manager = "Bill Ackman"
+
+[[funds]]
+cik = 1061768
+name = "Baupost Group"
+manager = "Seth Klarman"
+
+[[funds]]
+cik = 1112520
+name = "Akre Capital"
+manager = "Chuck Akre"
+
+[[funds]]
+cik = 1096343
+name = "Markel Group"
+manager = "Tom Gayner"
+
+[[funds]]
+cik = 860643
+name = "Gardner Russo & Quinn"
+manager = "Thomas Russo"
+
+[[funds]]
+cik = 1759760
+name = "H&H International"
+manager = "Duan Yongping"
+
+[[funds]]
+cik = 1709323
+name = "Himalaya Capital"
+manager = "Li Lu"
+
+[[funds]]
+cik = 1649339
+name = "Scion"
+manager = "Michael Burry"
+
+# Congress proxy: ETFs that copy disclosed trades. Holdings come from SEC N-PORT-P.
+# One NPORT-P is filed per series, so the series id is the filter.
+[congress.nanc]
+cik = 1742912            # Tidal Trust I
+series_id = "S000088363"
+
+[congress.kruz]
+ticker = "KRUZ"          # included only if found in SEC company_tickers_mf.json

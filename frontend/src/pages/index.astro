@@ -2,47 +2,33 @@
 import Layout from "../layouts/Layout.astro";
 import MetricCard from "../components/primitives/MetricCard.astro";
 import Card from "../components/primitives/Card.astro";
-import PickCard from "../components/composed/PickCard.astro";
 import RiskCard from "../components/composed/RiskCard.astro";
 import NewsCard from "../components/composed/NewsCard.astro";
 import MarketStatus from "../components/islands/MarketStatus";
 import {
-  getPicks,
   getMacroRisks,
   getMacroData,
   getNews,
   getGeneratedAt,
   formatRelativeTime,
-  getSummary,
-  getStockDetail,
+  getPolicyScreen,
 } from "../data/report";
 
 // Load data
-const summary = getSummary();
 const macroData = getMacroData();
-const allPicks = getPicks("all");
 const macroRisks = getMacroRisks();
 const latestNews = getNews("all");
 const generatedAt = getGeneratedAt();
 
-// Get top pick from each timeframe
-const shortPicks = getPicks("short", "conviction", "desc");
-const mediumPicks = getPicks("medium", "conviction", "desc");
-const longPicks = getPicks("long", "conviction", "desc");
-
-const topShort = shortPicks[0];
-const topMedium = mediumPicks[0];
-const topLong = longPicks[0];
-
-// Get price history for top picks
-const topShortHistory = topShort ? getStockDetail(topShort.ticker)?.priceHistory : undefined;
-const topMediumHistory = topMedium ? getStockDetail(topMedium.ticker)?.priceHistory : undefined;
-const topLongHistory = topLong ? getStockDetail(topLong.ticker)?.priceHistory : undefined;
-
-// Calculate metrics
-const avgConviction = allPicks.length > 0
-  ? allPicks.reduce((sum, p) => sum + p.convictionScore, 0) / allPicks.length
-  : 0;
+// Top policy passes: PASS rows by rank (market cap when rank is absent)
+const policyScreen = getPolicyScreen();
+const topPasses = (policyScreen?.rows ?? [])
+  .filter((r) => r.verdict === "PASS")
+  .sort((a, b) =>
+    (a.rank ?? Infinity) - (b.rank ?? Infinity) ||
+    (b.marketCap ?? 0) - (a.marketCap ?? 0)
+  )
+  .slice(0, 10);
 
 const highRiskCount = macroRisks.filter((r) => r.severity === "high").length;
 const newsCount = latestNews.length;
@@ -55,7 +41,7 @@ const sentimentLabels = {
 };
 ---
 
-<Layout title="Overview" description="Dashboard overview with market metrics, top stock picks, macro risks, and latest financial news.">
+<Layout title="Overview" description="Dashboard overview with market metrics, top Policy Screen passes, macro risks, and latest financial news.">
   <!-- Page header -->
   <div class="mb-6">
     <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2">
@@ -72,14 +58,9 @@ const sentimentLabels = {
   <!-- 1. Metrics strip -->
   <div class="grid grid-cols-2 lg:grid-cols-4 gap-4 mb-8">
     <MetricCard
-      label="Market Sentiment"
+      label="Market Sentiment (VIX-based)"
       value={sentimentLabels[macroData.marketSentiment]}
       trend={macroData.marketSentiment === "up" ? "up" : macroData.marketSentiment === "down" ? "down" : "stable"}
-    />
-    <MetricCard
-      label="Avg Conviction"
-      value={Math.round(avgConviction * 10)}
-      unit="/10"
     />
     <MetricCard
       label="High Risks"
@@ -87,57 +68,61 @@ const sentimentLabels = {
       trend={highRiskCount > 1 ? "down" : highRiskCount === 0 ? "up" : "stable"}
     />
     <MetricCard
-      label="News Today"
+      label="News"
       value={newsCount}
     />
   </div>
 
-  <!-- 2. Top Picks section -->
+  <!-- 2. Top Policy Screen passes -->
   <section class="mb-8">
-    <div class="flex items-center justify-between mb-4">
-      <h2 class="text-xl font-semibold text-text-primary">Top Picks by Timeframe</h2>
-      <a href="/picks" class="text-sm text-accent hover:underline">
-        View all →
+    <div class="flex items-center justify-between mb-2">
+      <h2 class="text-xl font-semibold text-text-primary">Top Policy Screen passes</h2>
+      <a href="/policy" class="text-sm text-accent hover:underline">
+        Full Policy Screen →
       </a>
     </div>
+    <p class="text-sm text-text-secondary mb-4">
+      Passes my buy rules D1–D3, G1–G6; not a buy signal by itself.
+    </p>
 
-    <div class="grid md:grid-cols-3 gap-4">
-      <!-- Short-term -->
-      <div>
-        <p class="text-xs font-medium text-text-secondary uppercase tracking-wide mb-2">Short-term</p>
-        {topShort ? (
-          <PickCard pick={topShort} priceHistory={topShortHistory} compact />
-        ) : (
-          <Card>
-            <p class="text-text-secondary text-sm text-center py-4">No short-term picks</p>
-          </Card>
-        )}
-      </div>
-
-      <!-- Medium-term -->
-      <div>
-        <p class="text-xs font-medium text-text-secondary uppercase tracking-wide mb-2">Medium-term</p>
-        {topMedium ? (
-          <PickCard pick={topMedium} priceHistory={topMediumHistory} compact />
-        ) : (
-          <Card>
-            <p class="text-text-secondary text-sm text-center py-4">No medium-term picks</p>
-          </Card>
-        )}
-      </div>
-
-      <!-- Long-term -->
-      <div>
-        <p class="text-xs font-medium text-text-secondary uppercase tracking-wide mb-2">Long-term</p>
-        {topLong ? (
-          <PickCard pick={topLong} priceHistory={topLongHistory} compact />
-        ) : (
-          <Card>
-            <p class="text-text-secondary text-sm text-center py-4">No long-term picks</p>
-          </Card>
-        )}
-      </div>
-    </div>
+    {!policyScreen ? (
+      <Card>
+        <p class="text-text-secondary text-center py-4">
+          No Policy Screen in this report. Run the pipeline to generate it.
+        </p>
+      </Card>
+    ) : topPasses.length === 0 ? (
+      <Card>
+        <p class="text-text-secondary text-center py-4">No stocks currently pass every rule.</p>
+      </Card>
+    ) : (
+      <Card>
+        <div class="overflow-x-auto">
+          <table class="w-full text-sm">
+            <thead>
+              <tr class="text-left text-text-secondary border-b border-border">
+                <th class="py-2 pr-4 font-medium">Ticker</th>
+                <th class="py-2 pr-4 font-medium">Rank</th>
+                <th class="py-2 pr-4 font-medium">Score</th>
+                <th class="py-2 font-medium">Sector</th>
+              </tr>
+            </thead>
+            <tbody>
+              {topPasses.map((row) => (
+                <tr class="border-b border-border last:border-b-0">
+                  <td class="py-2 pr-4">
+                    <a href={`/stock/${row.ticker}`} class="font-mono font-semibold text-accent hover:underline">{row.ticker}</a>
+                  </td>
+                  <td class="py-2 pr-4">{row.rank ?? "–"}</td>
+                  <td class="py-2 pr-4">{row.rankScore != null ? row.rankScore.toFixed(2) : "–"}</td>
+                  <td class="py-2 text-text-secondary">{row.sector ?? "–"}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      </Card>
+    )}
   </section>
 
   <!-- 3. Macro Risks section -->

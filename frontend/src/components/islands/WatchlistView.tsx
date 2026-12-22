@@ -106,13 +106,13 @@ export default function WatchlistView({ stockDetails: initialStockDetails }: Pro
           Your watchlist is empty
         </h2>
         <p className="text-text-secondary mb-4">
-          Add stocks to your watchlist by clicking the star icon on any pick.
+          Add stocks to your watchlist by clicking the star icon on any stock page.
         </p>
         <a
-          href="/picks"
+          href="/policy"
           className="inline-block bg-text-primary text-bg-base px-4 py-2 rounded font-medium hover:opacity-90 transition-opacity"
         >
-          Browse Picks
+          Browse Policy Screen
         </a>
       </div>
     );

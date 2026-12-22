@@ -22,8 +22,7 @@ import type { PolicyScreen,
   SmartMoneySignalType,
   HedgeFundDetails,
   DailyBriefing,
-  BacktestContext,
-  BacktestResult,
+  SmartMoneyV2,
 } from "./types";
 
 // =============================================================================
@@ -31,6 +30,23 @@ import type { PolicyScreen,
 // =============================================================================
 
 let _cachedReport: FinancialReport | null = null;
+let _usingMock = false;
+
+/** True when report.json could not be loaded and mock data is being served. */
+export function isUsingMockReport(): boolean {
+  return _usingMock;
+}
+
+const _HAS_TZ = /(Z|[+-]\d{2}:?\d{2})$/i;
+
+/**
+ * Parse a report timestamp. ISO date-times without a timezone suffix are
+ * treated as UTC (the backend wrote naive UTC); JS would otherwise read them as local.
+ */
+export function parseTimestamp(value: string): Date {
+  const isDateTime = /T\d{2}:\d{2}/.test(value);
+  return new Date(isDateTime && !_HAS_TZ.test(value) ? `${value}Z` : value);
+}
 
 /**
  * Load the financial report data.
@@ -47,6 +63,7 @@ export async function getReport(): Promise<FinancialReport> {
     return _cachedReport;
   } catch (error) {
     console.warn("Failed to load report.json, using mock data:", error);
+    _usingMock = true;
     _cachedReport = _generateMockReport();
     return _cachedReport;
   }
@@ -61,6 +78,7 @@ export function getReportSync(): FinancialReport {
     return _cachedReport;
   }
   // Return mock data if not loaded
+  _usingMock = true;
   _cachedReport = _generateMockReport();
   return _cachedReport;
 }
@@ -230,6 +248,17 @@ export function getPolicyScreen(): PolicyScreen | undefined {
   return getReportSync().policyScreen;
 }
 
+export function getSmartMoneyV2(): SmartMoneyV2 | undefined {
+  return getReportSync().smartMoneyV2;
+}
+
+/** "2026-09-30" -> "Q3 2026" (calendar quarter of the period end date). */
+export function quarterLabel(period: string): string {
+  const m = /^(\d{4})-(\d{2})/.exec(period);
+  if (!m) return period;
+  return `Q${Math.ceil(Number(m[2]) / 3)} ${m[1]}`;
+}
+
 export function getMacroData(): MacroContext {
   const report = getReportSync();
   return report.macro;
@@ -300,47 +329,6 @@ export function formatEventTime(isoDateTime: string): string {
     minute: "2-digit",
     hour12: true,
   });
-}
-
-// =============================================================================
-// Backtest / Performance
-// =============================================================================
-
-/**
- * Get backtest context (historical performance validation).
- */
-export function getBacktestData(): BacktestContext | null {
-  const report = getReportSync();
-  return report.backtest ?? null;
-}
-
-/**
- * Get backtest result for a specific timeframe.
- */
-export function getBacktestByTimeframe(timeframe: Timeframe): BacktestResult | null {
-  const backtest = getBacktestData();
-  if (!backtest) return null;
-  return backtest[timeframe] ?? null;
-}
-
-/**
- * Get the best performing timeframe from backtest results.
- */
-export function getBestBacktestTimeframe(): { timeframe: Timeframe; alpha: number } | null {
-  const backtest = getBacktestData();
-  if (!backtest) return null;
-
-  let best: { timeframe: Timeframe; alpha: number } | null = null;
-  const timeframes: Timeframe[] = ["short", "medium", "long"];
-
-  for (const tf of timeframes) {
-    const result = backtest[tf];
-    if (result && (best === null || result.performance.alpha > best.alpha)) {
-      best = { timeframe: tf, alpha: result.performance.alpha };
-    }
-  }
-
-  return best;
 }
 
 /**
@@ -572,7 +560,7 @@ export function getSummary() {
  */
 export function getGeneratedAt(): Date {
   const report = getReportSync();
-  return new Date(report.generatedAt);
+  return parseTimestamp(report.generatedAt);
 }
 
 /**
@@ -582,7 +570,7 @@ export function getGeneratedAt(): Date {
 export function getPricesUpdatedAt(): Date {
   const report = getReportSync();
   const pricesTs = report.pricesUpdatedAt || report.meta?.pricesUpdatedAt;
-  return new Date(pricesTs || report.generatedAt);
+  return parseTimestamp(pricesTs || report.generatedAt);
 }
 
 /**
@@ -609,7 +597,7 @@ export function getWatchlist(): string[] {
  * Format relative time from ISO date string.
  */
 export function formatRelativeTime(isoDate: string): string {
-  const date = new Date(isoDate);
+  const date = parseTimestamp(isoDate);
   const now = new Date();
   const diffMs = now.getTime() - date.getTime();
   const diffMins = Math.floor(diffMs / 60000);
