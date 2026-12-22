@@ -22,14 +22,9 @@ const held = info && info.holders.length > 0;
 {sm && (
   <p class="text-xs text-text-secondary" data-testid="smart-money-line">
     <span class="font-semibold">Smart money (context only):</span>{" "}
-    {held ? (
-      <Fragment>
-        Held by {info.holders.length} tracked fund{info.holders.length === 1 ? "" : "s"} ({q})
-        {parts.length > 0 && `: ${parts.join(", ")}`}
-      </Fragment>
-    ) : (
-      "Not held by tracked funds"
-    )}
+    {held
+      ? `Held by ${info.holders.length} tracked fund${info.holders.length === 1 ? "" : "s"} (${q})${parts.length > 0 ? `: ${parts.join(", ")}` : ""}`
+      : "Not held by tracked funds"}
     {nanc && `; NANC weight ${nanc.weightPct.toFixed(2)}%`}
   </p>
 )}
