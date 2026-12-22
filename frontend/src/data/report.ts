@@ -22,6 +22,7 @@ import type { PolicyScreen,
   SmartMoneySignalType,
   HedgeFundDetails,
   DailyBriefing,
+  SmartMoneyV2,
 } from "./types";
 
 // =============================================================================
@@ -245,6 +246,17 @@ export function getPriceHistory(ticker: string): PricePoint[] {
  */
 export function getPolicyScreen(): PolicyScreen | undefined {
   return getReportSync().policyScreen;
+}
+
+export function getSmartMoneyV2(): SmartMoneyV2 | undefined {
+  return getReportSync().smartMoneyV2;
+}
+
+/** "2026-09-30" -> "Q3 2026" (calendar quarter of the period end date). */
+export function quarterLabel(period: string): string {
+  const m = /^(\d{4})-(\d{2})/.exec(period);
+  if (!m) return period;
+  return `Q${Math.ceil(Number(m[2]) / 3)} ${m[1]}`;
 }
 
 export function getMacroData(): MacroContext {
