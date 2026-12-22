@@ -192,7 +192,16 @@ def d5_sector_cap(p: Portfolio, c: Candidate) -> CheckResult:
     already = _t(c.ticker) in held
     count = len(held) + (0 if already else 1)
     data = {"sector": c.sector, "held": held, "count_with_candidate": count, "max": p.max_stocks_per_sector}
+    # Sector names must use Yahoo's naming ("Technology", not "Information Technology").
+    # Flag held sectors that look like a different naming scheme so a mismatch can't pass silently.
+    known = {"technology", "healthcare", "financial services", "consumer cyclical", "consumer defensive",
+             "industrials", "energy", "utilities", "real estate", "basic materials", "communication services"}
+    odd = sorted({h.sector for h in p.holdings if h.kind == "stock" and h.sector and h.sector.strip().lower() not in known})
+    if odd:
+        data["warning"] = f"holding sector name(s) not in Yahoo's list, may never match: {', '.join(odd)}"
     detail = f"{count} stocks in {c.sector} incl. candidate (max {p.max_stocks_per_sector}): {', '.join(held) or 'none held'}"
+    if odd:
+        detail += f" (WARNING: {data['warning']})"
     return CheckResult("D5", PASS if count <= p.max_stocks_per_sector else FAIL, detail, data)
 
 
@@ -205,7 +214,8 @@ def g7_fit(p: Portfolio, c: Candidate) -> CheckResult:
     """FAIL if a minimum-size add would pass the single-stock cap, or the candidate sits in a
     theme already held as its own position (listed ticker, or exact industry match)."""
     t = _t(c.ticker)
-    current = sum(h.value for h in p.holdings if h.ticker == t)
+    # IPS: the whole single-stock SLEEVE is capped (15%), not each stock.
+    current = sum(h.value for h in p.holdings if h.kind == "stock")
     add = p.min_position_pct / 100 * p.total_value
     cap = p.single_stock_cap_pct / 100 * p.total_value
     room = cap - current
@@ -217,7 +227,7 @@ def g7_fit(p: Portfolio, c: Candidate) -> CheckResult:
         or (c.industry and c.industry.strip().lower() in {i.strip().lower() for i in th.industries})
     ]
     data = {
-        "current_value": current,
+        "stocks_held_value": current,
         "min_add": add,
         "cap_value": cap,
         "room_usd": room,
@@ -225,9 +235,9 @@ def g7_fit(p: Portfolio, c: Candidate) -> CheckResult:
     }
     problems = []
     if not fits:
-        problems.append(f"min position ${add:,.0f} + held ${current:,.0f} exceeds the ${cap:,.0f} cap (room ${max(room, 0):,.0f})")
+        problems.append(f"min position ${add:,.0f} + single stocks held ${current:,.0f} exceeds the ${cap:,.0f} sleeve cap (room ${max(room, 0):,.0f})")
     if themes:
         problems.append(f"overlaps held theme: {', '.join(themes)}")
     if problems:
         return CheckResult("G7", FAIL, "; ".join(problems), data)
-    return CheckResult("G7", PASS, f"min position ${add:,.0f} fits; room ${room:,.0f} under the ${cap:,.0f} cap", data)
+    return CheckResult("G7", PASS, f"min position ${add:,.0f} fits; room ${room:,.0f} left under the ${cap:,.0f} sleeve cap (stocks held ${current:,.0f})", data)

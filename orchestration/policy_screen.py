@@ -202,8 +202,12 @@ def run_screen(tickers: list[str], cfg: dict | None = None, stage1: dict | None 
                 rows[i] = screen_ticker(rows[i]["ticker"], cfg, cross_check=True)
             except Exception as e:
                 rows[i].setdefault("errors", []).append(f"Tiingo re-check failed: {type(e).__name__}")
-    attach_ranks(rows)
-    attach_context(rows)
+    # Rank and insider context are add-ons: a failure must never cost the verdicts.
+    for step in (attach_ranks, attach_context):
+        try:
+            step(rows)
+        except Exception as e:
+            log.warning("policy screen %s failed: %s", step.__name__, type(e).__name__)
     order = {"PASS": 0, "INCOMPLETE": 1, "FAIL": 2}
     rows.sort(
         key=lambda r: (

@@ -148,24 +148,35 @@ def test_d5_unknown_sector():
 # ---- G7 --------------------------------------------------------------------
 
 
+SLEEVE_12K = [
+    {"ticker": "AAA", "value": 7_000, "kind": "stock", "sector": "Technology"},
+    {"ticker": "BBB", "value": 5_000, "kind": "stock", "sector": "Healthcare"},
+    {"ticker": "VTI", "value": 50_000, "kind": "fund"},
+    {"ticker": "HACK", "value": 10_000, "kind": "fund"},
+]
+
+
+def test_g7_cap_is_for_the_whole_sleeve_not_one_stock():
+    # 20k of stocks held across two names: each is under 15k, but the SLEEVE is over the 15k cap
+    out = g7_fit(portfolio(themes=[]), Candidate("CCC", "Energy", "Oil"))
+    assert out.result == FAIL and out.data["stocks_held_value"] == 20_000
+
+
 def test_g7_fits_with_room():
-    out = g7_fit(portfolio(), Candidate("CCC", "Energy", "Oil"))
+    out = g7_fit(portfolio(themes=[], holdings=SLEEVE_12K[:1] + SLEEVE_12K[2:]), Candidate("CCC", "Energy", "Oil"))
     assert out.result == PASS
-    assert out.data["room_usd"] == 15_000 and out.data["min_add"] == 3_000
+    assert out.data["room_usd"] == 8_000 and out.data["min_add"] == 3_000
 
 
 def test_g7_cap_exactly_reached_is_allowed():
-    # held 12,000 + min 3,000 == cap 15,000
-    out = g7_fit(portfolio(themes=[]), Candidate("AAA", "Technology"))
+    # sleeve 12,000 + min 3,000 == cap 15,000
+    out = g7_fit(portfolio(themes=[], holdings=SLEEVE_12K), Candidate("CCC", "Energy"))
     assert out.result == PASS and out.data["room_usd"] == 3_000
 
 
 def test_g7_one_dollar_over_cap_fails_with_room_shown():
-    p = portfolio(
-        themes=[],
-        holdings=[{"ticker": "AAA", "value": 12_001, "kind": "stock", "sector": "Technology"}],
-    )
-    out = g7_fit(p, Candidate("AAA", "Technology"))
+    h = [dict(SLEEVE_12K[0], value=7_001)] + SLEEVE_12K[1:]
+    out = g7_fit(portfolio(themes=[], holdings=h), Candidate("CCC", "Energy"))
     assert out.result == FAIL and "room $2,999" in out.detail
 
 
@@ -176,13 +187,13 @@ def test_g7_over_cap_room_never_negative_in_text():
 
 
 def test_g7_theme_by_ticker_and_by_industry():
-    by_ticker = g7_fit(portfolio(), Candidate("HACK", "Technology"))
+    by_ticker = g7_fit(portfolio(holdings=SLEEVE_12K), Candidate("HACK", "Technology"))
     assert by_ticker.result == FAIL and "Cyber" in by_ticker.detail
-    by_industry = g7_fit(portfolio(), Candidate("CCC", "Technology", "software - infrastructure"))
+    by_industry = g7_fit(portfolio(holdings=SLEEVE_12K), Candidate("CCC", "Technology", "software - infrastructure"))
     assert by_industry.result == FAIL and by_industry.data["themes"] == ["Cyber"]
-    assert g7_fit(portfolio(), Candidate("CCC", "Technology", "Software - Application")).result == PASS
+    assert g7_fit(portfolio(holdings=SLEEVE_12K), Candidate("CCC", "Technology", "Software - Application")).result == PASS
 
 
 def test_g7_no_guessing_without_industry_mapping():
-    p = portfolio(themes=[{"name": "Cyber", "tickers": ["AAA"]}])
+    p = portfolio(themes=[{"name": "Cyber", "tickers": ["AAA"]}], holdings=SLEEVE_12K)
     assert g7_fit(p, Candidate("CCC", "Technology", "Software - Infrastructure")).result == PASS

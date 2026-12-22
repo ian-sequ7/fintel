@@ -10,7 +10,7 @@
 # or anything under frontend/, so they never reach the public site.
 
 total_value: 100000          # whole portfolio in dollars, including funds and cash you count
-single_stock_cap_pct: 15     # G7: a single stock may not exceed this % of total_value
+single_stock_cap_pct: 15     # G7: ALL single stocks together (the sleeve) may not exceed this % of total_value
 min_position_pct: 3          # G7: smallest position you would open, % of total_value
 
 # Optional rule parameters (defaults shown)
