@@ -1,6 +1,6 @@
 ---
 /** Yahoo "Summary" style stats grid. Missing values render as an em dash, never 0. */
-import Panel from "../primitives/Panel.astro";
+import KeyStatsLive from "../islands/KeyStatsLive";
 import {
   DASH,
   fmtCap,
@@ -15,6 +15,7 @@ import {
 import type { PricePoint, StockFundamentals } from "../../data/types";
 
 interface Props {
+  ticker: string;
   price: number;
   priceChange: number;
   marketCap?: number | null;
@@ -24,7 +25,7 @@ interface Props {
   asOf: string;
 }
 
-const { price, priceChange, marketCap, volume, fundamentals: f, history, asOf } = Astro.props;
+const { ticker, price, priceChange, marketCap, volume, fundamentals: f, history, asOf } = Astro.props;
 
 const DAY = 86_400_000;
 function _ret(days: number): number | null {
@@ -36,7 +37,7 @@ function _ret(days: number): number | null {
   return (last.close / base.close - 1) * 100;
 }
 
-type Cell = { label: string; value: string; tone?: "up" | "down" };
+type Cell = { id?: string; label: string; value: string; tone?: "up" | "down" };
 const tone = (v: number | null): "up" | "down" | undefined => (v == null ? undefined : v >= 0 ? "up" : "down");
 const perf = (label: string, days: number): Cell => {
   const v = _ret(days);
@@ -54,14 +55,14 @@ const cols: Cell[][] = [
     { label: "Rel. volume", value: fmtMultiple(rel) },
   ],
   [
-    { label: "P/E (TTM)", value: fmtNum(f?.peTrailing) },
-    { label: "P/E (fwd)", value: fmtNum(f?.peForward) },
-    { label: "PEG", value: fmtNum(f?.pegRatio) },
-    { label: "P/B", value: fmtNum(f?.priceToBook) },
-    { label: "Beta", value: fmtNum(f?.beta) },
+    { id: "peTrailing", label: "P/E (TTM)", value: fmtNum(f?.peTrailing) },
+    { id: "peForward", label: "P/E (fwd)", value: fmtNum(f?.peForward) },
+    { id: "peg", label: "PEG", value: fmtNum(f?.pegRatio) },
+    { id: "pb", label: "P/B", value: fmtNum(f?.priceToBook) },
+    { id: "beta", label: "Beta", value: fmtNum(f?.beta) },
   ],
   [
-    { label: "Dividend yield", value: fmtPct(f?.dividendYield) },
+    { id: "yield", label: "Dividend yield", value: fmtPct(f?.dividendYield) },
     { label: "Revenue growth", value: fmtFracPct(f?.revenueGrowth) },
     { label: "Profit margin", value: fmtFracPct(f?.profitMargin) },
     { label: "52W high", value: fmtPrice(f?.fiftyTwoWeekHigh) },
@@ -74,20 +75,13 @@ const cols: Cell[][] = [
     perf("6M return", 182),
     perf("1Y return", 365),
   ],
+  [
+    { id: "epsTtm", label: "EPS (TTM)", value: DASH },
+    { id: "epsFwd", label: "EPS (fwd)", value: DASH },
+    { id: "short", label: "Short % float", value: DASH },
+    { id: "earnings", label: "Next earnings", value: DASH },
+  ],
 ];
 ---
 
-<Panel title="Key stats" source="Yahoo Finance via report.json; returns computed from daily closes" asOf={asOf}>
-  <div class="grid grid-cols-2 lg:grid-cols-4 gap-x-6 text-[12px] tabular-nums" data-testid="key-stats">
-    {cols.map((col) => (
-      <div>
-        {col.map((c) => (
-          <div class="flex justify-between py-0.5 border-b border-border/60">
-            <span class="text-text-secondary">{c.label}</span>
-            <span class:list={["font-medium", c.value === DASH ? "text-text-secondary" : c.tone === "up" ? "text-success" : c.tone === "down" ? "text-danger" : "text-text-primary"]}>{c.value}</span>
-          </div>
-        ))}
-      </div>
-    ))}
-  </div>
-</Panel>
+<KeyStatsLive client:load ticker={ticker} cols={cols} staticFoot={`Yahoo Finance via report.json; returns computed from daily closes \u00b7 as of ${asOf}. EPS, short interest and earnings date need the live sidecar.`} />

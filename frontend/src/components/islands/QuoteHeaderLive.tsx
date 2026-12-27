@@ -1,9 +1,28 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { live, LiveError, type LiveQuote } from "../../data/live";
 
+/** Static report values shown instantly and kept when the sidecar is down. */
+export interface QuoteSnapshot {
+  price: number;
+  change: number | null;
+  changePct: number | null;
+  dayLow: number | null;
+  dayHigh: number | null;
+  yearLow: number | null;
+  yearHigh: number | null;
+  volume: number | null;
+  avgVolume: number | null;
+  marketCap: number | null;
+  asOf: string;
+  source: string;
+}
+
 interface Props {
   ticker: string;
   companyName?: string;
+  /** Render without the outer card and the ticker/name row (the page header already has them). */
+  bare?: boolean;
+  fallback?: QuoteSnapshot;
 }
 
 const POLL_OPEN_MS = 15_000;
@@ -53,8 +72,8 @@ function _Range({ label, low, high, price }: { label: string; low: number | null
   );
 }
 
-export default function QuoteHeaderLive({ ticker, companyName }: Props) {
-  const [quote, setQuote] = useState<LiveQuote | null>(null);
+export default function QuoteHeaderLive({ ticker, companyName, bare = false, fallback }: Props) {
+  const [liveQuote, setQuote] = useState<LiveQuote | null>(null);
   const [error, setError] = useState<LiveError | Error | null>(null);
   const [flash, setFlash] = useState<"up" | "down" | null>(null);
   const prevPrice = useRef<number | null>(null);
@@ -119,6 +138,19 @@ export default function QuoteHeaderLive({ ticker, companyName }: Props) {
     };
   }, [load]);
 
+  const quote: LiveQuote | null =
+    liveQuote ??
+    (fallback
+      ? {
+          ...fallback,
+          ticker,
+          cache: "hit",
+          previousClose: null,
+          currency: "USD",
+          marketState: "CLOSED",
+        }
+      : null);
+
   if (!quote) {
     return (
       <section aria-label={`${ticker} live quote`} className="border border-border bg-bg-surface p-4">
@@ -143,17 +175,29 @@ export default function QuoteHeaderLive({ ticker, companyName }: Props) {
   const sign = (quote.change ?? 0) > 0 ? "+" : "";
 
   return (
-    <section aria-label={`${ticker} live quote`} className="border border-border bg-bg-surface p-4">
-      <div className="flex flex-wrap items-baseline gap-x-4 gap-y-1">
-        <span className="font-mono text-lg font-semibold">{ticker}</span>
-        {companyName && <span className="text-text-secondary">{companyName}</span>}
-        <span className="rounded border border-border px-1.5 text-xs uppercase text-text-secondary">
-          {quote.marketState}
-        </span>
-      </div>
+    <section
+      aria-label={`${ticker} live quote`}
+      data-testid="live-quote"
+      data-live={liveQuote ? "true" : "false"}
+      className={bare ? "" : "border border-border bg-bg-surface p-4"}
+    >
+      {!bare && (
+        <div className="flex flex-wrap items-baseline gap-x-4 gap-y-1">
+          <span className="font-mono text-lg font-semibold">{ticker}</span>
+          {companyName && <span className="text-text-secondary">{companyName}</span>}
+          <span className="rounded border border-border px-1.5 text-xs uppercase text-text-secondary">
+            {quote.marketState}
+          </span>
+        </div>
+      )}
 
-      <div className="mt-2 flex flex-wrap items-end gap-x-6 gap-y-3">
+      <div className={`${bare ? "" : "mt-2 "}flex flex-wrap items-end gap-x-6 gap-y-3`}>
         <div className={`px-1 transition-colors duration-500 ${flashBg}`}>
+          {bare && liveQuote && (
+            <span className="mr-2 rounded border border-border px-1.5 text-xs uppercase text-text-secondary">
+              {quote.marketState}
+            </span>
+          )}
           <span className="font-mono text-3xl font-semibold tabular-nums">{_usd(quote.price)}</span>
           <span className={`ml-3 font-mono text-lg tabular-nums ${_tone(quote.change)}`}>
             {quote.change == null ? "—" : `${sign}${_usd(quote.change)}`}
@@ -179,9 +223,10 @@ export default function QuoteHeaderLive({ ticker, companyName }: Props) {
       </div>
 
       <p className="mt-3 text-xs text-text-secondary">
-        {quote.source} · as of {_asOf(quote.asOf)}
-        {quote.cache === "stale" && " · stale, upstream failing"}
-        {error && (
+        {liveQuote ? `${quote.source} · as of ${_asOf(quote.asOf)}` : `Snapshot · ${quote.source} · as of ${quote.asOf}`}
+        {liveQuote && quote.cache === "stale" && " · stale, upstream failing"}
+        {!liveQuote && error && " · live quote unavailable (sidecar down?)"}
+        {liveQuote && error && (
           <span role="alert" className="ml-2 text-danger">
             refresh failed: {error.message}
           </span>

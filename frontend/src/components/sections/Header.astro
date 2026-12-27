@@ -1,6 +1,7 @@
 ---
 import HotkeyNav from "../islands/HotkeyNav";
 import ThemeToggle from "../islands/ThemeToggle";
+import LiveStatus from "../islands/LiveStatus";
 import { WatchlistBadge } from "../islands/WatchlistManager";
 import PriceFreshness from "../composed/PriceFreshness.astro";
 
@@ -120,6 +121,7 @@ function _isGroupActive(group: NavGroup): boolean {
         <div class="hidden sm:block">
           <PriceFreshness />
         </div>
+        <LiveStatus client:load />
         <ThemeToggle client:load />
 
         <!-- Mobile menu button -->

@@ -1,0 +1,63 @@
+import { useEffect, useState } from "react";
+import { live } from "../../data/live";
+import { relTime, safeHttpUrl } from "../../data/liveIndicators";
+import PanelShell from "./PanelShell";
+
+interface Item {
+  title: string;
+  publisher: string | null;
+  link: string;
+  publishedAt: string | null;
+}
+
+interface Props {
+  ticker: string;
+  /** Static RSS headlines shown until (or instead of) live news. */
+  fallback: Item[];
+  fallbackAsOf?: string;
+}
+
+export default function NewsLive({ ticker, fallback, fallbackAsOf }: Props) {
+  const [items, setItems] = useState<Item[] | null>(null);
+  const [meta, setMeta] = useState<string | null>(null);
+  useEffect(() => {
+    const ctrl = new AbortController();
+    live.news(ticker, ctrl.signal).then(
+      (n) => {
+        setItems(n.items);
+        setMeta(`${n.source} · as of ${new Date(n.asOf).toLocaleTimeString("en-US", { hour: "2-digit", minute: "2-digit" })}`);
+      },
+      () => {},
+    );
+    return () => ctrl.abort();
+  }, [ticker]);
+
+  const list = items ?? fallback;
+  const foot = meta ?? `Report news feed (RSS headlines)${fallbackAsOf ? ` · as of ${fallbackAsOf}` : ""}`;
+  const shown = list.map((n) => ({ ...n, href: safeHttpUrl(n.link) })).slice(0, 10);
+
+  return (
+    <PanelShell title="News" foot={foot}>
+      {shown.length === 0 ? (
+        <div className="text-xs text-text-secondary">No recent headlines for {ticker}.</div>
+      ) : (
+        <ul className="space-y-1.5">
+          {shown.map((n) => (
+            <li key={`${n.link}-${n.title}`} className="text-xs leading-snug">
+              {n.href ? (
+                <a href={n.href} target="_blank" rel="noopener noreferrer" className="text-text-primary hover:underline">
+                  {n.title}
+                </a>
+              ) : (
+                <span className="text-text-primary">{n.title}</span>
+              )}
+              <div className="text-[10px] text-text-secondary">
+                {n.publisher ?? "—"} {"·"} {relTime(n.publishedAt)}
+              </div>
+            </li>
+          ))}
+        </ul>
+      )}
+    </PanelShell>
+  );
+}

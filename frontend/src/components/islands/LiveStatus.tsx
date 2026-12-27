@@ -1,0 +1,39 @@
+import { useEffect, useState } from "react";
+
+const POLL_MS = 30_000;
+
+/** Header dot: green "Live" when the local sidecar answers /api/live/health, gray "Snapshot" otherwise. */
+export default function LiveStatus() {
+  const [up, setUp] = useState<boolean | null>(null);
+
+  useEffect(() => {
+    let timer: ReturnType<typeof setTimeout> | undefined;
+    const ctrl = new AbortController();
+    const probe = async () => {
+      try {
+        const res = await fetch("/api/live/health", { signal: ctrl.signal });
+        setUp(res.ok);
+      } catch {
+        if (!ctrl.signal.aborted) setUp(false);
+      }
+      if (!ctrl.signal.aborted) timer = setTimeout(probe, POLL_MS);
+    };
+    void probe();
+    return () => {
+      ctrl.abort();
+      clearTimeout(timer);
+    };
+  }, []);
+
+  const label = up ? "Live" : "Snapshot";
+  return (
+    <span
+      data-testid="live-status"
+      title={up ? "Local live sidecar connected" : "Sidecar not running: showing committed snapshot data"}
+      className="inline-flex items-center gap-1.5 text-[11px] font-medium text-text-secondary"
+    >
+      <span className={`inline-block h-2 w-2 rounded-full ${up ? "bg-success" : "bg-text-secondary/50"}`} />
+      {up === null ? "…" : label}
+    </span>
+  );
+}
