@@ -15,7 +15,7 @@ import MyFitPanel from "../../components/islands/MyFitPanel";
 import ProfileLive from "../../components/islands/ProfileLive";
 import NewsLive from "../../components/islands/NewsLive";
 import { WatchlistButton } from "../../components/islands/WatchlistManager";
-import { getPicks, getAllStocks, getNewsForStock, getPolicyScreen, getReportSync, getStockDetail } from "../../data/report";
+import { getPicks, getAllStocks, getUniverse, getNewsForStock, getPolicyScreen, getReportSync, getStockDetail } from "../../data/report";
 import { getSecShard } from "../../data/sec";
 import { DASH, fmtPrice, fmtSigned } from "../../data/stockView";
 import type { StockPick, StockDetail, LiteStock, PolicyRow, PricePoint } from "../../data/types";
@@ -28,7 +28,20 @@ if (!/^[A-Z0-9.-]{1,10}$/.test(ticker)) return Astro.rewrite("/404");
 const allPicks = getPicks("all");
 const pickStock = allPicks.find((p) => p.ticker === ticker) ?? null;
 const liteMatch = getAllStocks().find((s) => s.ticker === ticker) ?? null;
-const stock: StockPick | LiteStock | null = pickStock ?? liteMatch;
+// Universe names (US-listed >= $10B) have no report.json row: show them with the live quote only.
+const uni = getUniverse().find((u) => u.ticker === ticker);
+const universeStub: LiteStock | null = uni
+  ? {
+      ticker,
+      companyName: uni.name ?? ticker,
+      sector: "",
+      currentPrice: Number.NaN,
+      priceChange: Number.NaN,
+      priceChangePercent: Number.NaN,
+      indices: uni.indices as LiteStock["indices"],
+    }
+  : null;
+const stock: StockPick | LiteStock | null = pickStock ?? liteMatch ?? universeStub;
 if (!stock) return Astro.rewrite("/404");
 const isPick = pickStock !== null;
 const stockDetail: StockDetail | null = getStockDetail(ticker);

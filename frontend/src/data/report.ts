@@ -24,6 +24,7 @@ import type { PolicyScreen,
   DailyBriefing,
   SmartMoneyV2,
 } from "./types";
+import universeData from "./universe.json";
 
 // =============================================================================
 // Data Loading
@@ -189,6 +190,22 @@ export function getStockDetail(ticker: string): StockDetail | null {
 export function getAllStocks(): LiteStock[] {
   const report = getReportSync();
   return report.allStocks ?? [];
+}
+
+export interface UniverseEntry {
+  ticker: string;
+  name: string | null;
+  exchange: string | null;
+  indices: string[];
+  foreign: boolean;
+}
+
+/**
+ * The weekly universe (US-listed >= $10B plus index members), exported from config/universe.json
+ * by orchestration/universe_builder.py. Tickers and names only: prices come from the live quote.
+ */
+export function getUniverse(): UniverseEntry[] {
+  return (universeData as { tickers?: UniverseEntry[] }).tickers ?? [];
 }
 
 /**

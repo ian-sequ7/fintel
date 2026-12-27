@@ -25,6 +25,7 @@ load_dotenv(project_root / ".env")
 from orchestration.detail_selection import select_detail_tickers  # noqa: E402
 from orchestration.macro_alarm import build_macro_alarm  # noqa: E402
 from orchestration.policy_screen import build_policy_screen  # noqa: E402
+from orchestration.universe_builder import ensure_universe  # noqa: E402
 from orchestration.smart_money_v2 import build_smart_money_v2  # noqa: E402
 
 # Force reload settings to pick up .env vars (clears @lru_cache)
@@ -1080,7 +1081,12 @@ def main():
     sp500_prices = fetch_sp500_batch_prices()
 
     # Policy screen first: its PASS rows decide which tickers get detail pages
-    policy_screen = build_policy_screen(list(sp500_prices.values()) if sp500_prices else [])
+    # Weekly-refreshed universe (US-listed >= $10B + index members); None falls back to allStocks.
+    universe = ensure_universe()
+    universe_tickers = [t["ticker"] for t in universe["tickers"]] if universe else None
+    policy_screen = build_policy_screen(
+        list(sp500_prices.values()) if sp500_prices else [], universe_tickers
+    )
 
     pick_tickers = [
         p.ticker
@@ -1176,11 +1182,13 @@ def main():
         from orchestration.sec_shards import build_shards
 
         print("\nBuilding SEC shards...")
-        universe = sorted({s["ticker"] for s in report.get("allStocks", []) if s.get("ticker")})
+        shard_universe = sorted(universe_tickers or []) or sorted(
+            {s["ticker"] for s in report.get("allStocks", []) if s.get("ticker")}
+        )
         # Last step, after report.json is written: a timeout here must not cost the refreshed data.
         # Hard wall-clock deadline for the whole script (job timeout is 60 min, commit step follows).
         res = build_shards(
-            universe,
+            shard_universe,
             policy_rows=policy_screen.get("rows"),
             deadline=run_start + SHARDS_DEADLINE_S,
         )
