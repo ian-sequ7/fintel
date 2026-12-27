@@ -31,10 +31,12 @@ ROOT = Path(__file__).resolve().parent.parent
 SHARD_DIR = ROOT / "frontend" / "public" / "data" / "sec"
 REPORT_PATH = ROOT / "frontend" / "src" / "data" / "report.json"
 HOLDERS_CACHE = sec_13f_dataset.CACHE_DIR
+SEC_GATE_CODES = frozenset({"G1", "G2", "G3", "G5"})  # explicit allowlist: never Yahoo-fed checks
 SOURCE_FORMS = ("10-K", "10-Q", "20-F", "40-F")
 WINDOW_DAYS = 90
 MAX_INSIDER_ROWS = 200
 MAX_CONSECUTIVE_FAILURES = 5
+HOLDERS_MIN_REMAINING_S = 1500
 TIME_BUDGET_S = 2400  # whole run; the next run resumes (shards are the cache)
 
 
@@ -206,7 +208,7 @@ def sec_gates(policy_row: dict | None) -> list[dict]:
             "asOf": c.get("as_of"),
         }
         for c in policy_row.get("checks", [])
-        if str(c.get("source", "")).startswith("SEC")
+        if c.get("code") in SEC_GATE_CODES and str(c.get("source", "")).startswith("SEC")
     ]
 
 
@@ -335,6 +337,7 @@ def build_shards(
     as_of: dt.date | None = None,
     time_budget_s: float = TIME_BUDGET_S,
     holders: dict | None = None,
+    deadline: float | None = None,
 ) -> dict:
     """Write shards for the universe. Never raises; returns {written, unchanged, errors[]}."""
     as_of = as_of or dt.date.today()
@@ -348,6 +351,9 @@ def build_shards(
     per_cik: dict[int, int] = {}
     for c in cik_map.values():
         per_cik[c] = per_cik.get(c, 0) + 1
+    if deadline is not None and deadline - time.monotonic() < HOLDERS_MIN_REMAINING_S:
+        with_holders = False  # 13F zip + CUSIP resolution can take ~20 min cold
+        errors.append("13F data set skipped: not enough time left before the deadline")
     if holders is None and with_holders:
         try:
             holders = load_holders(set(universe))
@@ -363,6 +369,7 @@ def build_shards(
         if (
             consecutive >= MAX_CONSECUTIVE_FAILURES
             or time.monotonic() - start > time_budget_s
+            or (deadline is not None and time.monotonic() > deadline)
         ):
             errors.append(f"{t}: skipped (SEC unavailable or time budget exceeded)")
             continue

@@ -21,6 +21,7 @@ log = logging.getLogger(__name__)
 
 SOURCE = "SEC Form 4"
 CONTEXT_VERDICTS = ("PASS", "INCOMPLETE")
+MAX_CONSECUTIVE_FAILURES = 4
 _PACE_SECONDS = 0.0  # SEC pacing is enforced per request inside adapters/sec_facts.py
 _NULLS = {"insiderBuys90d": None, "insiderBuyValue90d": None, "insiderSellsS90d": None}
 
@@ -68,7 +69,12 @@ def attach_context(
     """Add row["context"] in place for PASS and INCOMPLETE rows. Never changes a verdict."""
     as_of = as_of or date.today()
     todo = [r for r in rows if r.get("verdict") in CONTEXT_VERDICTS]
+    failures = 0
     for i, r in enumerate(todo):
+        if failures >= MAX_CONSECUTIVE_FAILURES:  # SEC down: don't burn 4 retries x 40s per row
+            r["context"] = {"source": SOURCE, "asOf": as_of.isoformat()} | _NULLS | {"error": "skipped: SEC unavailable"}
+            continue
         if i and pace:
             time.sleep(pace)
         r["context"] = build_context(r["ticker"], as_of, fetch)
+        failures = failures + 1 if "error" in r["context"] else 0
