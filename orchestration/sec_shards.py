@@ -40,6 +40,11 @@ HOLDERS_MIN_REMAINING_S = 1500
 TIME_BUDGET_S = 2400  # whole run; the next run resumes (shards are the cache)
 
 
+# Bump when sec_facts.statements() output changes so committed shards re-extract
+# financials on the next run (v2: per-share lines on one split basis).
+STATEMENTS_VERSION = 2
+
+
 def universe_from_report(path: Path = REPORT_PATH) -> list[str]:
     """Tickers in report.json allStocks (the universe the pipeline screens)."""
     data = json.loads(path.read_text())
@@ -247,12 +252,14 @@ def build_shard(
         prev
         and source
         and prev.get("sourceFiling", {}).get("accession") == source["accession"]
+        and (prev.get("financials") or {}).get("version") == STATEMENTS_VERSION
     )
     if reuse and prev.get("financials"):
         financials, shares_out = prev["financials"], prev.get("sharesOutstanding")
     else:
         facts = sec_facts.company_facts(cik, max_age_hours=0)
         financials, shares_out = sec_facts.statements(facts), shares_outstanding(facts)
+        financials["version"] = STATEMENTS_VERSION
 
     # Form 4: fetch only unseen accessions.
     refs = sec_form4.list_form4(sub, as_of - dt.timedelta(days=WINDOW_DAYS))

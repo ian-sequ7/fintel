@@ -276,3 +276,25 @@ def test_quarterly_ytd_differencing_6m_minus_q1_and_9m_minus_6m():
 def test_quarterly_ytd_without_prior_period_is_dropped():
     gaap = {"X": {"units": {"USD": [_d("2024-01-01", "2024-09-30", 420)]}}}
     assert sec_facts.quarterly(gaap, ["X"]) == {}
+
+
+def test_statements_version_forces_refetch(monkeypatch):
+    """A shard built by an older statements() is re-extracted even if the filing is unchanged."""
+    import datetime as dt
+    from orchestration import sec_shards as ss
+
+    sub = {"filings": {"recent": {"form": ["10-K"], "accessionNumber": ["0000000001-26-000001"],
+                                  "filingDate": ["2026-11-01"], "primaryDocument": ["x.htm"]}}}
+    monkeypatch.setattr(ss.sec_form4, "get_submissions", lambda cik: sub)
+    monkeypatch.setattr(ss.sec_form4, "list_form4", lambda sub, since: [])
+    calls = []
+    monkeypatch.setattr(ss.sec_facts, "company_facts", lambda cik, max_age_hours=0: calls.append(cik) or {})
+    monkeypatch.setattr(ss.sec_facts, "statements", lambda facts: {"annual": {}, "quarterly": {}})
+    monkeypatch.setattr(ss, "shares_outstanding", lambda facts: None)
+    src = ss.newest_source_filing(sub)
+    prev = {"sourceFiling": src, "financials": {"annual": {}, "quarterly": {}}, "insiders": None}
+    out = ss.build_shard("T", 1, prev, dt.date(2026, 12, 26), None, False)
+    assert calls == [1] and out["financials"]["version"] == ss.STATEMENTS_VERSION
+    calls.clear()
+    ss.build_shard("T", 1, out, dt.date(2026, 12, 26), None, False)
+    assert calls == []
