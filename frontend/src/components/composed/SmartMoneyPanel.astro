@@ -14,14 +14,16 @@ import {
   fundAnchor,
   fundHoldings,
 } from "../../data/stockView";
+import type { SecShard } from "../../data/sec-types";
 import type { PolicyRow, SmartMoneyChange } from "../../data/types";
 
 interface Props {
   ticker: string;
   policyRow: PolicyRow | null;
+  shard?: SecShard | null;
 }
 
-const { ticker, policyRow } = Astro.props;
+const { ticker, policyRow, shard = null } = Astro.props;
 const sm = getSmartMoneyV2();
 const unavailable = !sm || sm.funds.length === 0;
 const rows = fundHoldings(sm, ticker);
@@ -48,6 +50,7 @@ const chipClass: Record<SmartMoneyChange, string> = {
 const nanc = sm?.congress?.nanc ?? null;
 const nancHolding = nanc?.holdings.find((h) => h.ticker === ticker) ?? null;
 const ctx = policyRow?.context;
+const sec = shard?.insiders && !shard.insiders.error ? shard.insiders : null;
 const money = (v?: number | null) => (v == null ? "" : fmtCap(v));
 const latest = sm ? quarterLabel(sm.latestPeriod) : "";
 ---
@@ -142,7 +145,9 @@ const latest = sm ? quarterLabel(sm.latestPeriod) : "";
       <span class="text-text-secondary">Insiders, 90d</span>
       <span class="text-text-primary tabular-nums text-right">
         {!policyRow
-          ? "not screened"
+          ? sec
+            ? `${sec.summary.buys} buys${sec.summary.buyValue ? ` (${money(sec.summary.buyValue)})` : ""} · ${sec.summary.sells} sells${sec.summary.sellValue ? ` (${money(sec.summary.sellValue)})` : ""}`
+            : "not screened"
           : !ctx
             ? "unavailable"
             : ctx.error
@@ -150,6 +155,7 @@ const latest = sm ? quarterLabel(sm.latestPeriod) : "";
               : `${ctx.insiderBuys90d ?? DASH} buys${ctx.insiderBuyValue90d ? ` (${money(ctx.insiderBuyValue90d)})` : ""} · ${ctx.insiderSellsS90d ?? DASH} sells`}
       </span>
     </div>
+    {!policyRow && sec && <div class="text-[10px] text-text-secondary text-right">SEC Form 4, as of {sec.asOf}. Open-market buys (P) and sells (S) only.</div>}
     {ctx && !ctx.error && <div class="text-[10px] text-text-secondary text-right">{ctx.source}, as of {ctx.asOf}. Open-market buys (P) and sells (S) only.</div>}
   </div>
 </Panel>

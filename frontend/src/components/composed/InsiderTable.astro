@@ -10,14 +10,15 @@ const { shard } = Astro.props;
 const ins = shard?.insiders ?? null;
 // Open-market buys and sells first matter most, but the table shows every non-derivative row, newest first.
 const rows = ins?.rows ?? [];
+const foreign = /^(20-F|40-F)/.test(shard?.sourceFiling?.form ?? "");
 const codeClass: Record<string, string> = { P: "text-success font-semibold", S: "text-danger font-semibold" };
 ---
 
 <section class="rounded-md border border-border bg-bg-surface p-3" data-testid="insiders">
   <div class="mb-2 flex flex-wrap items-baseline justify-between gap-2">
-    <h2 class="text-sm font-semibold text-text-primary">
+    <div class="text-[11px] font-semibold uppercase tracking-wider text-text-primary">
       Insiders, last {ins?.windowDays ?? 90} days <span class="font-normal text-text-secondary">(context only)</span>
-    </h2>
+    </div>
     {ins && (
       <p class="text-xs tabular-nums text-text-secondary">
         Buys (P) {ins.summary.buys} / {fmtUsdCompact(ins.summary.buyValue)}{ins.summary.valuePartial ? "+" : ""} &middot; Sells (S) {ins.summary.sells} / {fmtUsdCompact(ins.summary.sellValue)}{ins.summary.valuePartial ? "+" : ""}
@@ -26,16 +27,20 @@ const codeClass: Record<string, string> = { P: "text-success font-semibold", S: 
   </div>
 
   {!ins ? (
-    <p class="text-sm text-text-secondary">SEC data not yet generated for this ticker.</p>
+    <p class="text-sm text-text-secondary">SEC data not yet built for this ticker.</p>
   ) : rows.length === 0 ? (
     <p class="text-sm text-text-secondary">
-      {ins.error ? `SEC fetch failed (${ins.error}).` : `No Form 4 filings in ${ins.windowDays}d.`}
+      {ins.error
+        ? `SEC fetch failed (${ins.error}).`
+        : foreign
+          ? "No Form 4 filings (foreign private issuers are exempt)."
+          : `No Form 4 filings in ${ins.windowDays}d.`}
     </p>
   ) : (
-    <div class="overflow-x-auto">
+    <div class="overflow-auto max-h-[28rem]">
       <table class="w-full text-xs tabular-nums">
         <thead>
-          <tr class="border-b border-border text-left text-text-secondary">
+          <tr class="border-b border-border text-left text-text-secondary sticky top-0 bg-bg-surface">
             <th class="py-1 pr-2 font-medium">Date</th>
             <th class="py-1 pr-2 font-medium">Name</th>
             <th class="py-1 pr-2 font-medium">Title</th>

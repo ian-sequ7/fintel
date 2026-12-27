@@ -22,9 +22,9 @@ function change(r: { changeShares: number | null; changeType: string | null }): 
 
 <section class="rounded-md border border-border bg-bg-surface p-3" data-testid="holders">
   <div class="mb-2 flex flex-wrap items-baseline justify-between gap-2">
-    <h2 class="text-sm font-semibold text-text-primary">
+    <div class="text-[11px] font-semibold uppercase tracking-wider text-text-primary">
       Top institutional holders <span class="font-normal text-text-secondary">(context only)</span>
-    </h2>
+    </div>
     {h && <p class="text-xs tabular-nums text-text-secondary">{fmtNumber(h.filers)} filers, period {h.period}</p>}
   </div>
 
@@ -33,10 +33,10 @@ function change(r: { changeShares: number | null; changeType: string | null }): 
       Data set not yet processed for this period{shard ? "" : " (no SEC shard for this ticker)"}.
     </p>
   ) : (
-    <div class="overflow-x-auto">
+    <div class="overflow-auto max-h-[28rem]">
       <table class="w-full text-xs tabular-nums">
         <thead>
-          <tr class="border-b border-border text-left text-text-secondary">
+          <tr class="border-b border-border text-left text-text-secondary sticky top-0 bg-bg-surface">
             <th class="py-1 pr-2 font-medium">Holder</th>
             <th class="py-1 pr-2 text-right font-medium">Shares</th>
             <th class="py-1 pr-2 text-right font-medium">Value</th>
@@ -49,7 +49,7 @@ function change(r: { changeShares: number | null; changeType: string | null }): 
           {rows.map((r) => (
             <tr class="border-b border-border/50">
               <td class="py-0.5 pr-2 text-text-primary">{r.name || `CIK ${r.cik}`}</td>
-              <td class="py-0.5 pr-2 text-right text-text-primary">{fmtShares(r.shares)}</td>
+              <td class="py-0.5 pr-2 text-right text-text-primary" title={fmtNumber(r.shares)}>{fmtShares(r.shares)}</td>
               <td class="py-0.5 pr-2 text-right text-text-primary">{fmtUsdCompact(r.value)}</td>
               <td class="py-0.5 pr-2 text-right text-text-primary">{r.pctOfShares === null ? "-" : `${r.pctOfShares.toFixed(2)}%`}</td>
               <td class:list={["py-0.5 pr-2 text-right", changeClass[r.changeType ?? ""] ?? "text-text-secondary"]}>{change(r)}</td>
