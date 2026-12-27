@@ -1,7 +1,10 @@
 import type { APIRoute } from 'astro';
 import { getReport, isUsingMockReport, parseTimestamp } from '../../data/report';
 
-const MAX_AGE_HOURS = 36;
+// The refresh cron runs Mon-Fri only (14:30 and 21:00 UTC). Fri 21:00 -> Mon 14:30 is 65.5h,
+// and a Monday market holiday stretches that to 89.5h, so 100h avoids false 503s on weekends
+// while still flagging a pipeline that has been dead for a full trading week.
+const MAX_AGE_HOURS = 100;
 
 export const GET: APIRoute = async () => {
   const now = new Date();

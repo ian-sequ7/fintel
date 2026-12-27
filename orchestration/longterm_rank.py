@@ -20,6 +20,15 @@ from domain.longterm_rank import rank_order, score_set
 log = logging.getLogger(__name__)
 
 
+def _fcf_yield_pct(quarterly_fcf, market_cap: float) -> float | None:
+    """TTM FCF / market cap in %. None unless 4 valid quarters exist: a partial
+    sum would understate TTM FCF and skew the rank."""
+    fcf = quarterly_fcf.dropna().sort_index().tail(4)
+    if len(fcf) < 4:
+        return None
+    return round(100 * float(fcf.sum()) / market_cap, 2)
+
+
 def _yahoo_market(ticker: str) -> tuple[dict[str, float | None], list[tuple[str, float]]]:
     """({fcf_yield_%, fwd_pe, maxdd_10y_%}, splits [(ISO date, ratio)])."""
     import yfinance as yf
@@ -35,8 +44,7 @@ def _yahoo_market(ticker: str) -> tuple[dict[str, float | None], list[tuple[str,
             out["fwd_pe"] = round(fpe, 1)
         q = y.quarterly_cashflow
         if mc and q is not None and "Free Cash Flow" in q.index:
-            t = float(q.loc["Free Cash Flow"].dropna().sort_index().tail(4).sum())
-            out["fcf_yield_%"] = round(100 * t / mc, 2)
+            out["fcf_yield_%"] = _fcf_yield_pct(q.loc["Free Cash Flow"], mc)
     except Exception as e:
         log.info("%s Yahoo fundamentals unavailable: %s", ticker, e)
     try:

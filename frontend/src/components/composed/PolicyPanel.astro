@@ -1,6 +1,7 @@
 ---
 import Card from "../primitives/Card.astro";
 import Badge from "../primitives/Badge.astro";
+import { getPolicyScreen } from "../../data/report";
 import type { PolicyRow } from "../../data/types";
 
 interface Props {
@@ -21,11 +22,15 @@ function _n(v: number | null | undefined, digits = 0): string {
   return v === null || v === undefined ? "n/a" : v.toLocaleString("en-US", { maximumFractionDigits: digits });
 }
 
+const screen = getPolicyScreen();
+const unavailable = !screen || !!screen.error;
 const ctx = row?.context;
 ---
 
 <Card title="Policy screen">
-  {!row ? (
+  {!row && unavailable ? (
+    <p class="text-sm text-text-secondary">Policy screen unavailable this refresh.</p>
+  ) : !row ? (
     <p class="text-sm text-text-secondary">
       Not screened (under $10B market cap, or revenue growth under 15% at stage 1).
     </p>

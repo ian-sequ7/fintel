@@ -112,7 +112,7 @@ SQLite with 12 main tables:
 ## Tech Stack
 
 **Backend**
-- Python 3.11+ with Pydantic validation
+- Python 3.12+ with Pydantic validation
 - httpx for async HTTP
 - SQLite with WAL mode
 - BeautifulSoup for web scraping
@@ -127,7 +127,7 @@ SQLite with 12 main tables:
 ## Quick Start
 
 ### Prerequisites
-- Python 3.11+
+- Python 3.12+
 - Node.js 18+
 - API keys (see below)
 
