@@ -56,6 +56,8 @@ CHART_RANGES: dict[str, tuple[str, str, int]] = {
     "1mo": ("1mo", "1h", 300),
     "6mo": ("6mo", "1d", 6 * 3600),
     "1y": ("1y", "1d", 6 * 3600),
+    # 3y daily gives SMA200 enough lookback for the 1M..1Y chart views
+    "3y": ("3y", "1d", 6 * 3600),
     "5y": ("5y", "1wk", 6 * 3600),
     "10y": ("10y", "1mo", 6 * 3600),
     "max": ("max", "1mo", 6 * 3600),

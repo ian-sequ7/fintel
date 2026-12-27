@@ -156,6 +156,15 @@ npm install
 npm run dev
 ```
 
+### Live terminal (local)
+
+```bash
+cd frontend
+npm run terminal   # starts the Python live sidecar (127.0.0.1:8765) and the Astro dev server together
+```
+
+Every `/stock/{TICKER}` page renders per request. With the sidecar running it shows live quotes, intraday charts (1D/5D), client-side indicators, analyst estimates, profile and news; the header dot reads "Live". Without it the page falls back to the committed snapshot ("Snapshot" dot). Set `FINTEL_LIVE_PORT` to change the sidecar port.
+
 ### API Keys
 
 | API | Required | Purpose | Get Key |

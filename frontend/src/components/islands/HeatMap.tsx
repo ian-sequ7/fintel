@@ -5,6 +5,7 @@
 
 import React, { useState, useEffect, useRef, useMemo } from "react";
 import type { StockPick } from "../../data/types";
+import { live } from "../../data/live";
 import {
   _transformToHeatMapData,
   _calculateTileLayout,
@@ -62,12 +63,40 @@ function _getWatchlistTickers(): string[] {
 // ============================================================================
 
 export default function HeatMap({
-  stocks,
+  stocks: staticStocks,
   initialSizeBy = "marketCap",
   initialView = "all",
 }: HeatMapProps) {
   // Hydration safety
   const [mounted, setMounted] = useState(false);
+  const [liveMap, setLiveMap] = useState<Map<string, { price: number; change: number; changePct: number | null }> | null>(null);
+  const [liveAsOf, setLiveAsOf] = useState<string | null>(null);
+
+  // Overlay live % changes when the sidecar is up; the static report values stay as the fallback.
+  useEffect(() => {
+    const ctrl = new AbortController();
+    live.heatmap(ctrl.signal).then(
+      (h) => {
+        setLiveMap(new Map(h.rows.map((r) => [r.ticker, { price: r.price, change: r.change, changePct: r.changePct }])));
+        setLiveAsOf(new Date(h.asOf).toLocaleTimeString("en-US", { hour: "2-digit", minute: "2-digit" }));
+      },
+      () => {},
+    );
+    return () => ctrl.abort();
+  }, []);
+
+  const stocks = useMemo(
+    () =>
+      liveMap
+        ? staticStocks.map((s) => {
+            const l = liveMap.get(s.ticker);
+            return l && l.changePct != null
+              ? { ...s, currentPrice: l.price, priceChange: l.change, priceChangePercent: l.changePct }
+              : s;
+          })
+        : staticStocks,
+    [staticStocks, liveMap],
+  );
 
   // Component state
   const [sizeBy, setSizeBy] = useState<SizeByOption>(initialSizeBy);
@@ -461,7 +490,7 @@ export default function HeatMap({
 
       {/* Stats */}
       <div className="flex flex-wrap gap-4 text-sm text-text-secondary">
-        <span>{tileData.length} stocks</span>
+        <span>{tileData.length} stocks {liveAsOf ? `\u00b7 live % change, Yahoo via local sidecar, as of ${liveAsOf}` : "\u00b7 snapshot from report.json"}</span>
         <span>•</span>
         <span>
           Avg change:{" "}
