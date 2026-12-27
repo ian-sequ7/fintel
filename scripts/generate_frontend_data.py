@@ -5,6 +5,7 @@ Generate frontend report data from pipeline.
 Runs the pipeline and exports data in the format expected by the Astro frontend.
 """
 
+import argparse
 import json
 import sys
 from concurrent.futures import ThreadPoolExecutor, as_completed
@@ -1037,6 +1038,13 @@ def generate_report_json(result, config: PipelineConfig, stock_details: dict, sp
 
 
 def main():
+    parser = argparse.ArgumentParser(description="Generate frontend data")
+    parser.add_argument(
+        "--sec-shards",
+        action="store_true",
+        help="also write frontend/public/data/sec/{TICKER}.json (SEC Form 4, 13F holders, statements)",
+    )
+    args = parser.parse_args()
     print("Running fintel pipeline...")
 
     # Get database reference
@@ -1110,6 +1118,17 @@ def main():
     report["smartMoneyV2"] = build_smart_money_v2()
     sm_v2 = report["smartMoneyV2"]
     print(f"  {len(sm_v2['funds'])} funds, {len(sm_v2['byTicker'])} tickers, {len(sm_v2['errors'])} errors")
+
+    if args.sec_shards:
+        # Per-ticker SEC shards (context only). Never raises; incremental via committed shards.
+        from orchestration.sec_shards import build_shards
+
+        print("\nBuilding SEC shards...")
+        universe = sorted({s["ticker"] for s in report.get("allStocks", []) if s.get("ticker")})
+        res = build_shards(universe, policy_rows=policy_screen.get("rows"))
+        print(f"  {res['written']} written, {res['unchanged']} unchanged, {len(res['errors'])} errors")
+        for err in res["errors"][:10]:
+            print(f"  - {err}")
 
     # Write split JSON files for lazy loading (heavy data to public/)
     public_data_dir = Path(__file__).parent.parent / "frontend" / "public" / "data"
