@@ -137,6 +137,7 @@ export default function AnalysisPanel({ ticker }: Props) {
   useEffect(() => {
     const ctrl = new AbortController();
     setError(null);
+    setData(null); // never show the previous ticker's data under the new ticker
     live
       .analysis(ticker, ctrl.signal)
       .then(setData)

@@ -149,7 +149,7 @@ def _yahoo_symbol(ticker: str) -> str:
 
 def validate_ticker(raw: str) -> str:
     t = raw.upper()
-    if not TICKER_RE.match(t):
+    if not TICKER_RE.fullmatch(t):  # fullmatch: `$` would accept a trailing newline
         raise LiveError(400, f"Invalid ticker {raw!r}: expected {TICKER_RE.pattern}")
     return t
 
@@ -552,6 +552,9 @@ class LiveService:
             ),
             REQUEST_TIMEOUT,
         )
+        if section == "quote":
+            # The cached copy may be minutes old; the session label must reflect now.
+            result["marketState"] = market_state()
         return {"ticker": t, **result}
 
 

@@ -292,3 +292,59 @@ def test_market_state_clock():
     assert ls.market_state(datetime(2026, 12, 23, 22, 0, tzinfo=ny)) == "CLOSED"
     assert ls.market_state(datetime(2026, 12, 26, 11, 0, tzinfo=ny)) == "CLOSED"  # Saturday
     assert ls.market_state(datetime(2026, 12, 23, 15, 0, tzinfo=timezone.utc)) == "REGULAR"  # 10:00 NY
+
+
+def test_concurrent_identical_requests_cost_one_upstream_call(svc, monkeypatch):
+    """Double-checked locking: waiters re-read the cache after acquiring the lock."""
+    calls = []
+
+    def slow(sym):
+        calls.append(sym)
+        threading.Event().wait(0.1)
+        return {"x": 1}
+
+    monkeypatch.setattr(ls, "_fetch_profile", slow)
+    results = []
+    threads = [
+        threading.Thread(target=lambda: results.append(svc.get("profile", "AAPL", {})))
+        for _ in range(5)
+    ]
+    [t.start() for t in threads]
+    [t.join() for t in threads]
+    assert len(calls) == 1
+    assert sorted(r["cache"] for r in results) == ["hit"] * 4 + ["miss"]
+
+
+@pytest.mark.parametrize(
+    "host,ok",
+    [
+        ("localhost", True),
+        ("127.0.0.1:8765", True),
+        ("127.0.0.1.evil.com", False),
+        ("evil.com:127.0.0.1", False),
+        ("localhost.evil.com", False),
+    ],
+)
+def test_host_header_variants(base_url, host, ok):
+    status, _ = _get(f"{base_url}/health", headers={"Host": host})
+    assert (status == 200) is ok
+
+
+def test_ticker_trailing_newline_rejected():
+    with pytest.raises(ls.LiveError):
+        ls.validate_ticker("AAPL\n")
+
+
+def test_cached_quote_market_state_is_recomputed(svc, monkeypatch):
+    monkeypatch.setattr(ls, "market_state", lambda now=None: "CLOSED")
+    assert svc.get("quote", "AAPL", {})["marketState"] == "CLOSED"
+    monkeypatch.setattr(ls, "market_state", lambda now=None: "REGULAR")
+    hit = svc.get("quote", "AAPL", {})
+    assert hit["cache"] == "hit" and hit["marketState"] == "REGULAR"
+
+
+def test_error_body_has_no_traceback(svc, base_url, monkeypatch):
+    monkeypatch.setattr(ls, "_fetch_profile", lambda s: 1 / 0)
+    status, body = _get(f"{base_url}/profile/AAPL")
+    assert status == 502
+    assert "Traceback" not in json.dumps(body) and "File \"" not in json.dumps(body)

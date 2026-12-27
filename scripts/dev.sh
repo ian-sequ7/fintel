@@ -24,7 +24,8 @@ cleanup() {
     done
     wait 2>/dev/null || true
 }
-trap cleanup INT TERM EXIT
+trap cleanup EXIT
+trap 'exit 130' INT TERM
 
 PYTHONPATH="$PROJECT_ROOT" "$PY" cli.py live --port "$FINTEL_LIVE_PORT" &
 PIDS+=($!)

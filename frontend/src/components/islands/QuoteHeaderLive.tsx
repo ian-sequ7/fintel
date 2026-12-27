@@ -85,12 +85,19 @@ export default function QuoteHeaderLive({ ticker, companyName }: Props) {
     const ctrl = new AbortController();
     let timer: ReturnType<typeof setTimeout> | undefined;
     let state: LiveQuote["marketState"] = "CLOSED";
+    let busy = false; // a visibility change mid-request must not start a second poll chain
 
     const tick = async () => {
-      // Skip the network while the tab is hidden; resume on visibilitychange.
-      if (document.visibilityState === "visible") {
-        const q = await load(ctrl.signal);
-        if (q) state = q.marketState;
+      if (busy) return;
+      busy = true;
+      try {
+        // Skip the network while the tab is hidden; resume on visibilitychange.
+        if (document.visibilityState === "visible") {
+          const q = await load(ctrl.signal);
+          if (q) state = q.marketState;
+        }
+      } finally {
+        busy = false;
       }
       if (ctrl.signal.aborted) return;
       timer = setTimeout(tick, state === "REGULAR" ? POLL_OPEN_MS : POLL_CLOSED_MS);
