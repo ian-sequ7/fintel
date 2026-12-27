@@ -627,6 +627,63 @@ def _assemble(
         tags["fcf"] = "ocf - capex"
     return {"periods": periods, "lines": out_lines, "tags": {k: v for k, v in tags.items() if v}}
 
+# Per-share facts are restated for splits only by filings made after the split, so a period that
+# only appears in older filings stays on the old basis. Splits are detected from periods that two
+# filings report with a split-like ratio, then older rows are rescaled to the newest basis.
+_SPLIT_RATIOS = sorted(
+    {float(k) for k in range(2, 51)} | {1.5, 2.5, 3.5} | {1 / k for k in range(2, 51)} | {2 / 3, 0.4, 2 / 7}
+)
+
+
+def _split_ratio(old: float, new: float) -> float | None:
+    """old/new when it matches a split ratio (EPS rounds to cents, so allow rounding slack)."""
+    if old == 0 or new == 0 or (old > 0) != (new > 0):
+        return None
+    for k in _SPLIT_RATIOS:
+        if abs(old - k * new) <= max(0.01 * abs(old), 0.005 * (k + 1)):
+            return k
+    return None
+
+
+def split_adjust_rows(rows: list[dict]) -> list[dict]:
+    """Rows of one per-share tag rescaled onto the basis of the newest filing.
+
+    A split needs two or more periods agreeing on (ratio, filing window) so one restated
+    period cannot rescale the history.
+    """
+    by_period: dict[tuple[str, str], dict[str, float]] = {}
+    for r in rows:
+        if "start" in r and r.get("filed"):
+            by_period.setdefault((r["start"], r["end"]), {})[r["filed"]] = float(r["val"])
+    pairs: list[tuple[str, str, float]] = []  # (old filed, next filed, ratio)
+    for vals in by_period.values():
+        filed = sorted(vals)
+        for a, b in zip(filed, filed[1:]):
+            k = _split_ratio(vals[a], vals[b])
+            if k is not None:
+                pairs.append((a, b, k))
+    events: list[tuple[str, float]] = []  # (rows filed <= date are pre-split, ratio)
+    for k in sorted({k for _, _, k in pairs}):
+        grp = sorted(p for p in pairs if p[2] == k)
+        cluster = [grp[0]]
+        for p in grp[1:] + [None]:
+            if p is not None and p[0] < min(c[1] for c in cluster):
+                cluster.append(p)
+                continue
+            if len(cluster) >= 2:
+                events.append((max(c[0] for c in cluster), k))
+            cluster = [p] if p is not None else []
+    if not events:
+        return rows
+    out = []
+    for r in rows:
+        f = 1.0
+        for d, k in events:
+            if r.get("filed", "") <= d:
+                f *= k
+        out.append({**r, "val": r["val"] / f} if f != 1.0 else r)
+    return out
+
 
 def statements(facts: dict) -> dict:
     """{annual, quarterly} income statement, balance sheet and cash flow lines from companyfacts.
@@ -648,6 +705,11 @@ def statements(facts: dict) -> dict:
     units: dict[str, str] = {}
     for name, (tags, unit) in STATEMENT_FLOW_LINES.items():
         units[name] = unit
+        if unit == "USD/shares":
+            gaap = {**gaap, **{
+                t: {**gaap[t], "units": {**gaap[t]["units"], unit: split_adjust_rows(gaap[t]["units"][unit])}}
+                for t in tags if unit in gaap.get(t, {}).get("units", {})
+            }}
         series, a_tags[name] = _pick([(t, {k: v for k, (v, _) in _annual(gaap, [t], unit=unit).items()}) for t in tags])
         a_lines[name] = series
         q_lines[name], q_tags[name] = first_quarterly(gaap, tags, unit)

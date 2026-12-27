@@ -419,3 +419,28 @@ def test_insider_context_unknown_ticker_nulls_not_raises(monkeypatch):
     monkeypatch.setattr(sec_facts, "ticker_to_cik", lambda t: None)
     ctx = insider_context.build_context("ZZZ", dt.date.today())
     assert ctx["insiderBuys90d"] is None and "error" in ctx
+
+
+def _eps_facts(rows):
+    return {"facts": {"us-gaap": {"EarningsPerShareDiluted": {"units": {"USD/shares": rows}}}}}
+
+
+def _eps(fy, val, filed):
+    return {"start": f"{fy}-01-01", "end": f"{fy}-12-31", "val": val, "form": "10-K", "filed": filed}
+
+
+def test_statements_eps_single_split_basis():
+    # 4:1 split in 2020. FY2017 only appears in the pre-split filing; FY2018/19 are restated later.
+    rows = [
+        _eps(2017, 8.0, "2019-02-01"), _eps(2018, 12.0, "2019-02-01"), _eps(2019, 16.0, "2019-02-01"),
+        _eps(2018, 3.0, "2021-02-01"), _eps(2019, 4.0, "2021-02-01"), _eps(2020, 5.0, "2021-02-01"),
+    ]
+    a = sec_facts.statements(_eps_facts(rows))["annual"]
+    assert a["periods"] == ["2017-12", "2018-12", "2019-12", "2020-12"]
+    assert a["lines"]["epsDiluted"] == [2.0, 3.0, 4.0, 5.0]
+
+
+def test_statements_eps_single_restatement_is_not_a_split():
+    rows = [_eps(2018, 12.0, "2019-02-01"), _eps(2019, 4.0, "2019-02-01"),
+            _eps(2018, 3.0, "2020-02-01"), _eps(2019, 4.0, "2020-02-01")]
+    assert sec_facts.statements(_eps_facts(rows))["annual"]["lines"]["epsDiluted"] == [3.0, 4.0]
