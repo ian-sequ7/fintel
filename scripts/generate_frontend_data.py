@@ -41,7 +41,6 @@ from db import (
     MacroIndicator as DBMacroIndicator,
     MacroRisk as DBMacroRisk,
     NewsItem as DBNewsItem,
-    HedgeFundHolding,
 )
 from domain.backtest import run_backtest, BacktestConfig, BacktestResult
 from domain.indicators import rsi, macd, bollinger_bands, sma
@@ -495,79 +494,6 @@ def smart_money_to_frontend(signal: dict) -> dict:
         "timestamp": details.get("disclosure_date") or details.get("expiry") or datetime.now(timezone.utc).isoformat(),
         "source": signal.get("source", ""),
         "details": details,
-    }
-
-
-def hedge_fund_holding_to_frontend(holding: HedgeFundHolding, fund_name: str, manager: str) -> dict:
-    """Convert HedgeFundHolding to frontend SmartMoneySignal format."""
-    # Determine direction based on action
-    direction = "buy"
-    if holding.action in ("sold", "decreased"):
-        direction = "sell"
-
-    # Calculate strength based on action and magnitude
-    strength = 0.5
-    if holding.action == "new":
-        strength = 0.85
-    elif holding.action == "increased" and holding.shares_change_pct:
-        strength = min(0.9, 0.6 + abs(holding.shares_change_pct) / 200)
-    elif holding.action == "decreased" and holding.shares_change_pct:
-        strength = min(0.8, 0.5 + abs(holding.shares_change_pct) / 200)
-    elif holding.action == "sold":
-        strength = 0.75
-
-    # Build summary
-    ticker = holding.ticker or holding.issuer_name[:12]
-    value_str = f"${holding.value / 1e6:.1f}M" if holding.value >= 1e6 else f"${holding.value / 1e3:.0f}K"
-
-    if holding.action == "new":
-        summary = f"{fund_name} opened new position in {ticker} ({value_str})"
-    elif holding.action == "increased":
-        pct = f"+{holding.shares_change_pct:.1f}%" if holding.shares_change_pct else ""
-        summary = f"{fund_name} increased {ticker} {pct} ({value_str})"
-    elif holding.action == "decreased":
-        pct = f"{holding.shares_change_pct:.1f}%" if holding.shares_change_pct else ""
-        summary = f"{fund_name} reduced {ticker} {pct} ({value_str})"
-    elif holding.action == "sold":
-        summary = f"{fund_name} sold entire position in {ticker}"
-    else:
-        summary = f"{fund_name} holds {ticker} ({value_str})"
-
-    # Get quarter string
-    report_date = holding.report_date
-    if isinstance(report_date, str):
-        try:
-            report_date = datetime.strptime(report_date, "%Y-%m-%d").date()
-        except Exception:
-            report_date = None
-
-    if report_date:
-        quarter = f"Q{(report_date.month - 1) // 3 + 1} {report_date.year}"
-    else:
-        quarter = "N/A"
-
-    return {
-        "id": f"13f_{holding.id}",
-        "type": "13f",
-        "ticker": holding.ticker or "",
-        "direction": direction,
-        "strength": round(strength, 2),
-        "summary": summary,
-        "timestamp": holding.filing_date.isoformat() if hasattr(holding.filing_date, 'isoformat') else str(holding.filing_date),
-        "source": "sec_13f",
-        "details": {
-            "fund_name": fund_name,
-            "manager": manager,
-            "shares": holding.shares,
-            "value": holding.value,
-            "action": holding.action,
-            "shares_change": holding.shares_change,
-            "shares_change_pct": holding.shares_change_pct,
-            "value_change": (holding.value - holding.prev_value) if holding.prev_value else None,
-            "portfolio_pct": holding.portfolio_pct,
-            "filing_date": holding.filing_date.isoformat() if hasattr(holding.filing_date, 'isoformat') else str(holding.filing_date),
-            "quarter": quarter,
-        },
     }
 
 
@@ -1229,15 +1155,20 @@ def main():
     print(f"Avg conviction: {report['summary']['avgConviction']:.0%}")
     print(f"Top sector: {report['summary']['topSector']}")
 
-    # Show sample stock detail (from the split file)
+    # Show sample stock detail (from the split file). Debug output only: never fail the run.
     sample_ticker = list(stock_details.keys())[0] if stock_details else None
     if sample_ticker:
-        detail = stock_details[sample_ticker]
-        print(f"\nSample stock ({sample_ticker}):")
-        print(f"  Price: ${detail['currentPrice']} ({detail['priceChange']:+.2f}, {detail['priceChangePercent']:+.2f}%)")
-        print(f"  Price history points: {len(detail.get('priceHistory', []))}")
-        print(f"  52W High: {detail['fundamentals'].get('fiftyTwoWeekHigh')}")
-        print(f"  52W Low: {detail['fundamentals'].get('fiftyTwoWeekLow')}")
+        try:
+            detail = stock_details[sample_ticker]
+            print(f"\nSample stock ({sample_ticker}):")
+            if detail.get("currentPrice") is not None:  # non-pick detail records lack price fields
+                print(f"  Price: ${detail['currentPrice']} ({detail.get('priceChange', 0):+.2f}, {detail.get('priceChangePercent', 0):+.2f}%)")
+            print(f"  Price history points: {len(detail.get('priceHistory', []))}")
+            fundamentals = detail.get("fundamentals") or {}
+            print(f"  52W High: {fundamentals.get('fiftyTwoWeekHigh')}")
+            print(f"  52W Low: {fundamentals.get('fiftyTwoWeekLow')}")
+        except Exception as e:
+            print(f"  (sample stock printout skipped: {type(e).__name__}: {e})")
 
     # Show database stats
     db = get_db()

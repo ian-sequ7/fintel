@@ -38,7 +38,7 @@ REPORT = project_root / "frontend" / "src" / "data" / "report.json"
 OUT = project_root / "data" / "private" / "personal_checks.json"
 
 
-def load_portfolio() -> Portfolio:
+def _load_portfolio() -> Portfolio:
     import yaml
 
     path = os.environ.get(ENV_VAR, "").strip()
@@ -53,19 +53,19 @@ def load_portfolio() -> Portfolio:
     return parse_portfolio(yaml.safe_load(p.read_text()) or {})
 
 
-def default_candidates() -> list[str]:
+def _default_candidates() -> list[str]:
     rows = json.loads(REPORT.read_text()).get("policyScreen", {}).get("rows", [])
     return [r["ticker"] for r in rows if r.get("verdict") == "PASS"]
 
 
-def weekly_returns(ticker: str) -> dict[date, float]:
+def _weekly_returns(ticker: str) -> dict[date, float]:
     import yfinance as yf
 
     h = yf.Ticker(ticker).history(period="5y", interval="1wk", auto_adjust=True)["Close"].dropna()
     return returns_from_prices({ts.date(): float(v) for ts, v in h.items()})
 
 
-def candidate_info(ticker: str) -> Candidate:
+def _candidate_info(ticker: str) -> Candidate:
     import yfinance as yf
 
     try:
@@ -76,8 +76,8 @@ def candidate_info(ticker: str) -> Candidate:
 
 
 def main() -> int:
-    p = load_portfolio()
-    tickers = [a.upper() for a in sys.argv[1:] if not a.startswith("--")] or default_candidates()
+    p = _load_portfolio()
+    tickers = [a.upper() for a in sys.argv[1:] if not a.startswith("--")] or _default_candidates()
     if not tickers:
         raise SystemExit("No candidates: pass tickers or run the policy screen first (PASS rows in report.json).")
     cache: dict[str, dict[date, float]] = {}
@@ -85,7 +85,7 @@ def main() -> int:
     def rets(t: str) -> dict[date, float]:
         if t not in cache:
             try:
-                cache[t] = weekly_returns(t)
+                cache[t] = _weekly_returns(t)
             except Exception:
                 cache[t] = {}
         return cache[t]
@@ -93,7 +93,7 @@ def main() -> int:
     results = []
     print(f"{'Ticker':8s} {'D4':14s} {'D5':8s} {'G7':8s} detail")
     for t in tickers:
-        c = candidate_info(t)
+        c = _candidate_info(t)
         series = {x: rets(x) for x in [t, *d4_peers(p, t)]}
         checks = [d4_overlap(p, t, series), d5_sector_cap(p, c), g7_fit(p, c)]
         results.append({"ticker": t, "sector": c.sector, "industry": c.industry, "checks": [vars(x) for x in checks]})

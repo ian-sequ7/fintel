@@ -1,6 +1,6 @@
 ---
 import Badge from "../primitives/Badge.astro";
-import { formatRelativeTime, formatAmountRange, formatShares, formatLargeNumber } from "../../data/report";
+import { formatRelativeTime, formatAmountRange, formatShares, formatLargeNumber, getAllStocks, getPicks } from "../../data/report";
 import type { SmartMoneySignal, CongressDetails, OptionsDetails, HedgeFundDetails } from "../../data/types";
 
 interface Props {
@@ -10,6 +10,9 @@ interface Props {
 }
 
 const { signal, compact = false, class: className = "" } = Astro.props;
+
+// Stock pages are prerendered only for picks and allStocks (see stock/[ticker].astro getStaticPaths)
+const hasStockPage = [...getPicks("all"), ...getAllStocks()].some((s) => s.ticker === signal.ticker);
 
 // Type icons
 const typeIcons: Record<string, string> = {
@@ -101,12 +104,16 @@ const hedgeFundDetails = isHedgeFundDetails(signal.details) ? signal.details : n
     <div class="flex-1 min-w-0">
       <!-- Top row: Ticker link + Direction badge -->
       <div class="flex items-center gap-2 mb-1">
-        <a
-          href={`/stock/${signal.ticker}`}
-          class="font-bold text-accent hover:underline"
-        >
-          {signal.ticker}
-        </a>
+        {hasStockPage ? (
+          <a
+            href={`/stock/${signal.ticker}`}
+            class="font-bold text-accent hover:underline"
+          >
+            {signal.ticker}
+          </a>
+        ) : (
+          <span class="font-bold text-text-primary">{signal.ticker}</span>
+        )}
         <Badge
           text={directionLabels[signal.direction]}
           variant={directionVariants[signal.direction]}
