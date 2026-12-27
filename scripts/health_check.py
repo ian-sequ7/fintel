@@ -66,7 +66,6 @@ class HealthCheck:
 
         # Summary
         total_checks = self.checks_passed + self.checks_failed
-        critical_checks = 3  # Yahoo, Cache, Database
 
         if self.checks_failed == 0:
             print(f"Status: HEALTHY ({self.checks_passed}/{total_checks} checks passed)")

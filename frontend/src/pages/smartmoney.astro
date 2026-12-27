@@ -5,7 +5,7 @@ import FilterBar from "../components/composed/FilterBar.astro";
 import SmartMoneyCard from "../components/composed/SmartMoneyCard.astro";
 import MetricCard from "../components/primitives/MetricCard.astro";
 import Badge from "../components/primitives/Badge.astro";
-import { getSmartMoneySignals, getSmartMoneySummary, getSmartMoneyV2, quarterLabel } from "../data/report";
+import { getAllStocks, getPicks, getSmartMoneySignals, getSmartMoneySummary, getSmartMoneyV2, quarterLabel } from "../data/report";
 
 // Flip to true to re-enable the 13F, congress, options and sentiment sections
 // once fund matching and the data sources are fixed.
@@ -24,6 +24,9 @@ const chipVariant = {
 } as const;
 const chipLabel = { NEW: "NEW", ADDED: "ADDED", TRIMMED: "TRIMMED", SOLD_OUT: "SOLD OUT" } as const;
 
+// Stock pages are prerendered only for picks and allStocks (see stock/[ticker].astro getStaticPaths)
+const stockPages = new Set([...getPicks("all"), ...getAllStocks()].map((s) => s.ticker));
+
 const funds = sm?.funds ?? [];
 const mostHeld = Object.entries(sm?.byTicker ?? {})
   .filter(([, v]) => v.holders.length > 0)
@@ -33,7 +36,7 @@ const nanc = sm?.congress?.nanc ?? null;
 const kruz = sm?.congress?.kruz ?? null;
 const nancHoldings = [...(nanc?.holdings ?? [])].sort((a, b) => b.weightPct - a.weightPct).slice(0, 15);
 const allStale = funds.length > 0 && funds.every((f) => f.stale);
-const fmtPct = (v: number | null | undefined, d = 1) => (v == null ? "n/a" : `${v.toFixed(d)}%`);
+const _fmtPct = (v: number | null | undefined, d = 1) => (v == null ? "n/a" : `${v.toFixed(d)}%`);
 
 // Get filter from URL query param
 const url = Astro.url;
@@ -107,7 +110,7 @@ const sentimentBg = getSentimentBg(sentimentRatio);
           Latest quarter: {quarterLabel(sm.latestPeriod)} ({sm.latestPeriod}). 13F filings arrive up to 45 days after quarter end.
         </p>
         <p class="text-sm text-text-secondary">
-          {fmtPct(sm.coverage.mappedValuePct)} of reported value matched to tickers; {sm.coverage.unmappedRows} unmatched rows hidden.
+          {_fmtPct(sm.coverage.mappedValuePct)} of reported value matched to tickers; {sm.coverage.unmappedRows} unmatched rows hidden.
         </p>
         {sm.errors.length > 0 && (
           <p class="text-sm text-warning mt-1" data-testid="sm-errors">
@@ -148,7 +151,7 @@ const sentimentBg = getSentimentBg(sentimentRatio);
                   <tbody>
                     {mostHeld.map(([t, v]) => (
                       <tr class="border-b border-border/50">
-                        <td class="py-1 pr-3"><a href={`/stock/${t}`} class="text-accent hover:underline">{t}</a></td>
+                        <td class="py-1 pr-3">{stockPages.has(t) ? <a href={`/stock/${t}`} class="text-accent hover:underline">{t}</a> : t}</td>
                         <td class="py-1 pr-3" title={v.holders.join(", ")}>{v.holders.length}</td>
                         <td class="py-1 pr-3">{v.added.length}</td>
                         <td class="py-1 pr-3">{v.trimmed.length}</td>
@@ -175,7 +178,7 @@ const sentimentBg = getSentimentBg(sentimentRatio);
                     {f.stale && <Badge text="STALE" variant="caution" />}
                   </div>
                   <p class="text-xs text-text-secondary mb-3">
-                    {f.manager} · period {f.period} ({quarterLabel(f.period)}) · filed {f.filed} · top 10 = {fmtPct(f.top10WeightPct)}
+                    {f.manager} · period {f.period} ({quarterLabel(f.period)}) · filed {f.filed} · top 10 = {_fmtPct(f.top10WeightPct)}
                   </p>
                   {f.stale && (
                     <p class="text-xs text-warning mb-2">Stale: latest filing is older than the newest quarter; excluded from per-stock counts.</p>
@@ -185,10 +188,12 @@ const sentimentBg = getSentimentBg(sentimentRatio);
                       {top.map((p) => (
                         <tr class="border-b border-border/50">
                           <td class="py-1 pr-2">
-                            <a href={`/stock/${p.ticker}`} class="text-accent hover:underline">{p.ticker}</a>
+                            {stockPages.has(p.ticker)
+                              ? <a href={`/stock/${p.ticker}`} class="text-accent hover:underline">{p.ticker}</a>
+                              : <span class="text-text-primary">{p.ticker}</span>}
                             <span class="text-xs text-text-secondary hidden sm:inline"> {p.name}</span>
                           </td>
-                          <td class="py-1 pr-2 text-right">{fmtPct(p.weightPct)}</td>
+                          <td class="py-1 pr-2 text-right">{_fmtPct(p.weightPct)}</td>
                           <td class="py-1 text-right">
                             {p.change !== "UNCHANGED" && <Badge text={chipLabel[p.change]} variant={chipVariant[p.change]} />}
                           </td>
@@ -204,7 +209,7 @@ const sentimentBg = getSentimentBg(sentimentRatio);
                       {changes.map((p) => (
                         <li class="flex flex-wrap items-center gap-2">
                           <Badge text={chipLabel[p.change as keyof typeof chipLabel]} variant={chipVariant[p.change as keyof typeof chipVariant]} />
-                          <a href={`/stock/${p.ticker}`} class="text-accent hover:underline">{p.ticker}</a>
+                          {stockPages.has(p.ticker) ? <a href={`/stock/${p.ticker}`} class="text-accent hover:underline">{p.ticker}</a> : p.ticker}
                           {p.changePct != null && <span class="text-xs text-text-secondary">{p.changePct > 0 ? "+" : ""}{p.changePct.toFixed(0)}% shares</span>}
                           {p.note && <span class="text-xs text-text-secondary">{p.note}</span>}
                         </li>
@@ -229,10 +234,10 @@ const sentimentBg = getSentimentBg(sentimentRatio);
                   {nancHoldings.map((h) => (
                     <tr class="border-b border-border/50">
                       <td class="py-1 pr-3">
-                        {h.ticker ? <a href={`/stock/${h.ticker}`} class="text-accent hover:underline">{h.ticker}</a> : <span class="text-text-secondary">n/a</span>}
+                        {h.ticker && stockPages.has(h.ticker) ? <a href={`/stock/${h.ticker}`} class="text-accent hover:underline">{h.ticker}</a> : <span class="text-text-secondary">{h.ticker ?? "n/a"}</span>}
                         <span class="text-xs text-text-secondary"> {h.name}</span>
                       </td>
-                      <td class="py-1 text-right">{fmtPct(h.weightPct, 2)}</td>
+                      <td class="py-1 text-right">{_fmtPct(h.weightPct, 2)}</td>
                     </tr>
                   ))}
                 </tbody>
