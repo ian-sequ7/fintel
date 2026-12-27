@@ -423,6 +423,14 @@ def cmd_status(args: argparse.Namespace) -> int:
     return 0
 
 
+def cmd_live(args: argparse.Namespace) -> int:
+    """Run the live sidecar (imported lazily: pulls in yfinance)."""
+    setup_logging(args.verbose)
+    from presentation.live_server import serve
+
+    return serve(args.port)
+
+
 def main(argv: list[str] | None = None) -> int:
     """Main CLI entry point."""
     parser = argparse.ArgumentParser(
@@ -515,6 +523,15 @@ Examples:
     status_parser = subparsers.add_parser("status", help="Check data source health")
     status_parser.add_argument("--verbose", "-v", action="store_true", help="Show details")
     status_parser.set_defaults(func=cmd_status)
+
+    # Live sidecar command
+    live_parser = subparsers.add_parser(
+        "live", help="Run the live local data sidecar (127.0.0.1 only)"
+    )
+    live_parser.add_argument(
+        "--port", type=int, default=None, help="Port (default: $FINTEL_LIVE_PORT or 8765)"
+    )
+    live_parser.set_defaults(func=cmd_live)
 
     # Backtest command
     backtest_parser = subparsers.add_parser("backtest", help="Run historical backtest")
