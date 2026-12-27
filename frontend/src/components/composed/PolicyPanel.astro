@@ -1,16 +1,20 @@
 ---
-import Card from "../primitives/Card.astro";
-import Badge from "../primitives/Badge.astro";
+/** "My rules": verdict, public checks D1-D3/G1-G6 with value/source/as-of, and the rank breakdown. */
+import Panel from "../primitives/Panel.astro";
 import { getPolicyScreen } from "../../data/report";
+import { PUBLIC_CHECK_CODES, RANK_LABELS } from "../../data/policyLabels";
+import { DASH, fmtCap, fmtFracPct } from "../../data/stockView";
 import type { PolicyRow } from "../../data/types";
 
 interface Props {
   row: PolicyRow | null;
+  marketCap?: number | null;
+  revenueGrowth?: number | null;
 }
 
-const { row } = Astro.props;
+const { row, marketCap, revenueGrowth } = Astro.props;
 
-const verdictVariant = { PASS: "bullish", FAIL: "bearish", INCOMPLETE: "caution" } as const;
+const verdictClass = { PASS: "text-success border-success/40", FAIL: "text-danger border-danger/40", INCOMPLETE: "text-warning border-warning/40" } as const;
 const resultClass: Record<string, string> = {
   PASS: "text-success",
   FAIL: "text-danger",
@@ -18,76 +22,92 @@ const resultClass: Record<string, string> = {
   "N/A": "text-text-secondary",
 };
 
-function _n(v: number | null | undefined, digits = 0): string {
-  return v === null || v === undefined ? "n/a" : v.toLocaleString("en-US", { maximumFractionDigits: digits });
-}
-
 const screen = getPolicyScreen();
 const unavailable = !screen || !!screen.error;
-const ctx = row?.context;
+const checks = (row?.checks ?? []).filter((c) => PUBLIC_CHECK_CODES.includes(c.code));
+// Personal checks are private: drop the parenthetical and any note that mentions them.
+const reason = (row?.reason ?? "").replace(/\s*\(personal checks[^)]*\)/i, "");
+const notes = [...(row?.notes ?? []), ...(row?.errors ?? [])].filter((n) => !/\b(D4|D5|G7)\b/.test(n));
+const metrics = Object.entries(row?.rankMetrics ?? {});
+const passCount = screen?.counts.PASS;
+const sources = [...new Set(checks.map((c) => c.source.split(/[,;(]/)[0].trim()))].join(", ");
 ---
 
-<Card title="Policy screen">
-  {!row && unavailable ? (
-    <p class="text-sm text-text-secondary">Policy screen unavailable this refresh.</p>
-  ) : !row ? (
-    <p class="text-sm text-text-secondary">
-      Not screened (under $10B market cap, or revenue growth under 15% at stage 1).
-    </p>
-  ) : (
-    <div class="space-y-4">
-      <div class="flex flex-wrap items-center gap-2">
-        <Badge text={row.verdict} variant={verdictVariant[row.verdict]} />
-        {row.rank !== undefined && (
-          <span class="text-sm text-text-primary">
-            Rank #{row.rank}{row.rankScore !== undefined && <> (score {row.rankScore.toFixed(1)})</>}
-          </span>
-        )}
-      </div>
-      <p class="text-sm text-text-secondary">{row.reason}</p>
+<Panel
+  title="My rules"
+  source={`Policy screen (IPS rule 9)${sources ? `; ${sources}` : ""}`}
+  asOf={screen?.generatedAt?.slice(0, 10)}
+>
+  <Fragment slot="aside">
+    {row && (
+      <span class:list={["px-1.5 border rounded font-semibold", verdictClass[row.verdict]]} data-testid="verdict">{row.verdict}</span>
+    )}
+    {row?.rank !== undefined && (
+      <span class="ml-2 text-text-primary tabular-nums">
+        Rank #{row.rank}{passCount ? ` of ${passCount}` : ""}{row.rankScore !== undefined && ` (score ${row.rankScore.toFixed(1)}/100)`}
+      </span>
+    )}
+  </Fragment>
 
+  {!row && unavailable ? (
+    <div class="text-xs text-warning">Policy screen unavailable this refresh.</div>
+  ) : !row ? (
+    <div class="text-xs text-text-secondary">
+      Not screened. The first-stage filter needs market cap of at least $10B and revenue growth of at least 15% (this stock: {fmtCap(marketCap)}, {fmtFracPct(revenueGrowth, 1)}). No verdict or rank.
+    </div>
+  ) : (
+    <div class="space-y-2">
+      <div class="text-xs text-text-secondary">{reason}</div>
       <div class="overflow-x-auto">
-        <table class="w-full text-xs">
+        <table class="w-full text-[11px] tabular-nums">
           <thead>
             <tr class="text-left text-text-secondary border-b border-border">
-              <th class="py-1 pr-2 font-medium">Check</th>
-              <th class="py-1 pr-2 font-medium">Result</th>
-              <th class="py-1 pr-2 font-medium">Value</th>
-              <th class="py-1 pr-2 font-medium">Source</th>
-              <th class="py-1 font-medium">As of</th>
+              <th class="py-0.5 pr-2 font-medium">Check / threshold</th>
+              <th class="py-0.5 pr-2 font-medium">Result</th>
+              <th class="py-0.5 pr-2 font-medium">Value</th>
+              <th class="py-0.5 pr-2 font-medium">Source</th>
+              <th class="py-0.5 font-medium whitespace-nowrap">As of</th>
             </tr>
           </thead>
           <tbody>
-            {row.checks.map((c) => (
-              <tr class="border-b border-border align-top">
-                <td class="py-1 pr-2 font-mono text-text-primary" title={c.name}>{c.code}</td>
-                <td class:list={["py-1 pr-2 font-medium", resultClass[c.result] ?? "text-text-secondary"]}>{c.result}</td>
+            {checks.map((c) => (
+              <tr class="border-b border-border/60 align-top">
+                <td class="py-1 pr-2 text-text-primary"><span class="font-mono font-semibold">{c.code}</span> <span class="text-text-secondary">{c.name}</span></td>
+                <td class:list={["py-1 pr-2 font-semibold", resultClass[c.result] ?? "text-text-secondary"]}>{c.result}</td>
                 <td class="py-1 pr-2 text-text-primary">{c.value}</td>
                 <td class="py-1 pr-2 text-text-secondary">{c.source}</td>
-                <td class="py-1 text-text-secondary whitespace-nowrap">{c.as_of ?? "-"}</td>
+                <td class="py-1 text-text-secondary whitespace-nowrap">{c.as_of ?? DASH}</td>
               </tr>
             ))}
           </tbody>
         </table>
       </div>
 
-      {ctx && (
-        <div class="text-xs text-text-secondary">
-          <p class="font-medium text-text-primary mb-1">
-            Insider activity, last 90 days <span class="font-normal">(context only, doesn't affect pass/fail)</span>
-          </p>
-          {ctx.error ? (
-            <p>Unavailable: {ctx.error}</p>
-          ) : (
-            <p>
-              Open-market buys: {_n(ctx.insiderBuys90d)}
-              {ctx.insiderBuyValue90d != null && <> (${_n(ctx.insiderBuyValue90d)})</>}
-              {" · "}Open-market sells: {_n(ctx.insiderSellsS90d)}
-              {" · "}{ctx.source}, as of {ctx.asOf}
-            </p>
-          )}
+      {row.verdict === "PASS" && metrics.length > 0 ? (
+        <div data-testid="rank-breakdown">
+          <div class="text-[10px] uppercase tracking-wider text-text-secondary mb-1">
+            Rank breakdown <span class="normal-case tracking-normal">(weights: quality 40, durability 30, valuation 15, growth 10, shareholder 5; missing data counts as neutral)</span>
+          </div>
+          <div class="grid grid-cols-2 md:grid-cols-3 gap-x-4 gap-y-0.5 text-[11px] tabular-nums">
+            {metrics.map(([k, v]) => (
+              <div class="flex justify-between border-b border-border/40">
+                <span class="text-text-secondary">{RANK_LABELS[k] ?? k}</span>
+                <span class="text-text-primary">{v ?? DASH}</span>
+              </div>
+            ))}
+          </div>
+          {row.rankSource && <div class="text-[10px] text-text-secondary mt-1">Rank source: {row.rankSource}</div>}
         </div>
+      ) : (
+        <div class="text-[11px] text-text-secondary">Rank applies to passing names only.</div>
+      )}
+
+      {notes.length > 0 && (
+        <details class="text-[11px] text-text-secondary">
+          <summary class="cursor-pointer">Notes ({notes.length})</summary>
+          <ul class="list-disc pl-4 mt-1">{notes.map((n) => <li>{n}</li>)}</ul>
+        </details>
       )}
     </div>
   )}
-</Card>
+</Panel>

@@ -1,0 +1,93 @@
+---
+/** Yahoo "Summary" style stats grid. Missing values render as an em dash, never 0. */
+import Panel from "../primitives/Panel.astro";
+import {
+  DASH,
+  fmtCap,
+  fmtCount,
+  fmtFracPct,
+  fmtMultiple,
+  fmtNum,
+  fmtPct,
+  fmtPrice,
+  fmtSigned,
+} from "../../data/stockView";
+import type { PricePoint, StockFundamentals } from "../../data/types";
+
+interface Props {
+  price: number;
+  priceChange: number;
+  marketCap?: number | null;
+  volume?: number | null;
+  fundamentals: StockFundamentals | null;
+  history: PricePoint[];
+  asOf: string;
+}
+
+const { price, priceChange, marketCap, volume, fundamentals: f, history, asOf } = Astro.props;
+
+const DAY = 86_400_000;
+function _ret(days: number): number | null {
+  if (history.length < 2) return null;
+  const last = history[history.length - 1];
+  const cutoff = Date.parse(last.time) - days * DAY;
+  if (Date.parse(history[0].time) > cutoff + 7 * DAY) return null; // not enough history
+  const base = [...history].reverse().find((d) => Date.parse(d.time) <= cutoff) ?? history[0];
+  return (last.close / base.close - 1) * 100;
+}
+
+type Cell = { label: string; value: string; tone?: "up" | "down" };
+const tone = (v: number | null): "up" | "down" | undefined => (v == null ? undefined : v >= 0 ? "up" : "down");
+const perf = (label: string, days: number): Cell => {
+  const v = _ret(days);
+  return { label, value: fmtSigned(v, 2, "%"), tone: tone(v) };
+};
+const fromHigh = f?.fiftyTwoWeekHigh ? (price / f.fiftyTwoWeekHigh - 1) * 100 : null;
+const rel = volume != null && f?.avgVolume ? volume / f.avgVolume : null;
+
+const cols: Cell[][] = [
+  [
+    { label: "Market cap", value: fmtCap(marketCap) },
+    { label: "Prev close", value: fmtPrice(price - priceChange) },
+    { label: "Volume", value: fmtCount(volume) },
+    { label: "Avg volume", value: fmtCount(f?.avgVolume) },
+    { label: "Rel. volume", value: fmtMultiple(rel) },
+  ],
+  [
+    { label: "P/E (TTM)", value: fmtNum(f?.peTrailing) },
+    { label: "P/E (fwd)", value: fmtNum(f?.peForward) },
+    { label: "PEG", value: fmtNum(f?.pegRatio) },
+    { label: "P/B", value: fmtNum(f?.priceToBook) },
+    { label: "Beta", value: fmtNum(f?.beta) },
+  ],
+  [
+    { label: "Dividend yield", value: fmtPct(f?.dividendYield) },
+    { label: "Revenue growth", value: fmtFracPct(f?.revenueGrowth) },
+    { label: "Profit margin", value: fmtFracPct(f?.profitMargin) },
+    { label: "52W high", value: fmtPrice(f?.fiftyTwoWeekHigh) },
+    { label: "52W low", value: fmtPrice(f?.fiftyTwoWeekLow) },
+  ],
+  [
+    { label: "From 52W high", value: fmtSigned(fromHigh, 2, "%"), tone: tone(fromHigh) },
+    perf("1M return", 30),
+    perf("3M return", 91),
+    perf("6M return", 182),
+    perf("1Y return", 365),
+  ],
+];
+---
+
+<Panel title="Key stats" source="Yahoo Finance via report.json; returns computed from daily closes" asOf={asOf}>
+  <div class="grid grid-cols-2 lg:grid-cols-4 gap-x-6 text-[12px] tabular-nums" data-testid="key-stats">
+    {cols.map((col) => (
+      <div>
+        {col.map((c) => (
+          <div class="flex justify-between py-0.5 border-b border-border/60">
+            <span class="text-text-secondary">{c.label}</span>
+            <span class:list={["font-medium", c.value === DASH ? "text-text-secondary" : c.tone === "up" ? "text-success" : c.tone === "down" ? "text-danger" : "text-text-primary"]}>{c.value}</span>
+          </div>
+        ))}
+      </div>
+    ))}
+  </div>
+</Panel>
