@@ -1,751 +1,443 @@
-import { useEffect, useRef, useState, useCallback } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import {
-  createChart,
   CandlestickSeries,
+  ColorType,
+  createChart,
   HistogramSeries,
   LineSeries,
+  LineStyle,
+  type CandlestickData,
   type IChartApi,
   type ISeriesApi,
-  type CandlestickData,
+  type SeriesType,
   type Time,
-  ColorType,
-  LineStyle,
 } from "lightweight-charts";
-import { rsi, macd, bollingerBands, sma } from "../../data/indicators";
-import type { AlgorithmSignal, PrecomputedIndicators } from "../../data/types";
-
-interface PricePoint {
-  time: string; // YYYY-MM-DD format
-  open: number;
-  high: number;
-  low: number;
-  close: number;
-  volume?: number;
-}
+import type { PrecomputedIndicators, PricePoint } from "../../data/types";
 
 interface IndicatorChartProps {
   ticker: string;
-  data?: PricePoint[];
-  height?: number;
+  data: PricePoint[];
+  /** Server-precomputed indicators, index-aligned with `data`. Absent for non-detail tickers. */
+  indicators?: PrecomputedIndicators | null;
   companyName?: string;
-  // Indicator toggles
-  showRSI?: boolean;
-  showMACD?: boolean;
-  showBollingerBands?: boolean;
-  showSMA50?: boolean;
-  showSMA200?: boolean;
-  // Signal markers
-  signals?: AlgorithmSignal[];
-  // Pre-computed indicators from server (preferred over calculation)
-  indicators?: PrecomputedIndicators;
+  /** Height of the price pane in px (indicator panes add to it). */
+  height?: number;
 }
 
-type TimeRange = "1D" | "1W" | "1M" | "3M" | "6M" | "1Y" | "ALL";
+type RangeKey = "1M" | "3M" | "6M" | "1Y" | "MAX";
+type ToggleKey = "sma50" | "sma200" | "bb" | "rsi" | "macd";
 
-// Theme colors for light and dark modes
-const LIGHT_THEME = {
-  background: "#ffffff",
-  text: "#64748b",
-  grid: "#f1f5f9",
-  border: "#e2e8f0",
-  crosshair: "#94a3b8",
-  upColor: "#22c55e",
-  downColor: "#ef4444",
-  volumeUp: "rgba(34, 197, 94, 0.5)",
-  volumeDown: "rgba(239, 68, 68, 0.5)",
-  // Indicator colors
-  rsi: "#a855f7",
-  macdLine: "#3b82f6",
-  macdSignal: "#f59e0b",
-  macdHistogramPos: "rgba(34, 197, 94, 0.5)",
-  macdHistogramNeg: "rgba(239, 68, 68, 0.5)",
-  bbUpper: "#9ca3af",
-  bbMiddle: "#eab308",
-  bbLower: "#9ca3af",
-  sma50: "#3b82f6",
-  sma200: "#ef4444",
-  buySignal: "#22c55e",
-  sellSignal: "#ef4444",
-};
+const RANGES: { key: RangeKey; days: number }[] = [
+  { key: "1M", days: 30 },
+  { key: "3M", days: 91 },
+  { key: "6M", days: 182 },
+  { key: "1Y", days: 365 },
+  { key: "MAX", days: Infinity },
+];
 
-const DARK_THEME = {
-  background: "#1e293b",
-  text: "#94a3b8",
-  grid: "#334155",
-  border: "#475569",
-  crosshair: "#64748b",
-  upColor: "#22c55e",
-  downColor: "#ef4444",
-  volumeUp: "rgba(34, 197, 94, 0.5)",
-  volumeDown: "rgba(239, 68, 68, 0.5)",
-  // Indicator colors
-  rsi: "#a855f7",
-  macdLine: "#3b82f6",
-  macdSignal: "#f59e0b",
-  macdHistogramPos: "rgba(34, 197, 94, 0.5)",
-  macdHistogramNeg: "rgba(239, 68, 68, 0.5)",
-  bbUpper: "#6b7280",
-  bbMiddle: "#eab308",
-  bbLower: "#6b7280",
-  sma50: "#3b82f6",
-  sma200: "#ef4444",
-  buySignal: "#22c55e",
-  sellSignal: "#ef4444",
-};
+const TOGGLES: { key: ToggleKey; label: string; color: string }[] = [
+  { key: "sma50", label: "SMA50", color: "#3b82f6" },
+  { key: "sma200", label: "SMA200", color: "#f59e0b" },
+  { key: "bb", label: "BB", color: "#8b5cf6" },
+  { key: "rsi", label: "RSI", color: "#a855f7" },
+  { key: "macd", label: "MACD", color: "#14b8a6" },
+];
 
-function _getTheme(): typeof LIGHT_THEME {
-  if (typeof document === "undefined") return LIGHT_THEME;
-  const theme = document.documentElement.dataset.theme;
-  return theme === "dark" ? DARK_THEME : LIGHT_THEME;
+const SUB_PANE_HEIGHT = 96;
+const DAY_MS = 86_400_000;
+
+interface Theme {
+  bg: string;
+  text: string;
+  border: string;
+  grid: string;
+  up: string;
+  down: string;
 }
 
-function _filterDataByRange(data: PricePoint[], range: TimeRange): PricePoint[] {
-  if (range === "ALL" || data.length === 0) return data;
+function _cssVar(name: string, fallback: string): string {
+  const v = getComputedStyle(document.documentElement).getPropertyValue(name).trim();
+  return v || fallback;
+}
 
-  const now = new Date();
-  let cutoffDate: Date;
+function _readTheme(): Theme {
+  return {
+    bg: _cssVar("--bg-surface", "#ffffff"),
+    text: _cssVar("--text-secondary", "#5c5c5c"),
+    border: _cssVar("--border", "#d9d9d9"),
+    grid: _cssVar("--chart-grid", "#e5e5e5"),
+    up: _cssVar("--chart-up", "#00a651"),
+    down: _cssVar("--chart-down", "#cc0000"),
+  };
+}
 
-  switch (range) {
-    case "1D":
-      cutoffDate = new Date(now.setDate(now.getDate() - 1));
-      break;
-    case "1W":
-      cutoffDate = new Date(now.setDate(now.getDate() - 7));
-      break;
-    case "1M":
-      cutoffDate = new Date(now.setMonth(now.getMonth() - 1));
-      break;
-    case "3M":
-      cutoffDate = new Date(now.setMonth(now.getMonth() - 3));
-      break;
-    case "6M":
-      cutoffDate = new Date(now.setMonth(now.getMonth() - 6));
-      break;
-    case "1Y":
-      cutoffDate = new Date(now.setFullYear(now.getFullYear() - 1));
-      break;
-    default:
-      return data;
+function _alpha(hex: string, a: number): string {
+  const m = /^#([0-9a-f]{6})$/i.exec(hex);
+  if (!m) return hex;
+  const n = parseInt(m[1], 16);
+  return `rgba(${(n >> 16) & 255}, ${(n >> 8) & 255}, ${n & 255}, ${a})`;
+}
+
+function _toLine(values: (number | null)[], data: PricePoint[]): { time: Time; value: number }[] {
+  const out: { time: Time; value: number }[] = [];
+  for (let i = 0; i < values.length && i < data.length; i++) {
+    const v = values[i];
+    if (v !== null && Number.isFinite(v)) out.push({ time: data[i].time as Time, value: v });
   }
-
-  const cutoffStr = cutoffDate.toISOString().split("T")[0];
-  return data.filter((d) => d.time >= cutoffStr);
+  return out;
 }
 
-function _formatPrice(price: number): string {
-  return price.toLocaleString("en-US", {
-    style: "currency",
-    currency: "USD",
-    minimumFractionDigits: 2,
-  });
+function _spanDays(data: PricePoint[]): number {
+  if (data.length < 2) return 0;
+  return (Date.parse(data[data.length - 1].time) - Date.parse(data[0].time)) / DAY_MS;
 }
 
-function _formatVolume(volume: number): string {
-  if (volume >= 1_000_000_000) return (volume / 1_000_000_000).toFixed(2) + "B";
-  if (volume >= 1_000_000) return (volume / 1_000_000).toFixed(2) + "M";
-  if (volume >= 1_000) return (volume / 1_000).toFixed(1) + "K";
-  return volume.toString();
+function _rangeStart(data: PricePoint[], days: number): string {
+  const last = Date.parse(data[data.length - 1].time);
+  return new Date(last - days * DAY_MS).toISOString().slice(0, 10);
 }
 
-export default function IndicatorChart({
-  ticker,
-  data = [],
-  height = 400,
-  companyName,
-  showRSI = false,
-  showMACD = false,
-  showBollingerBands = false,
-  showSMA50 = false,
-  showSMA200 = false,
-  signals = [],
-  indicators,
-}: IndicatorChartProps) {
-  const chartContainerRef = useRef<HTMLDivElement>(null);
+const _money = (v: number) => v.toLocaleString("en-US", { style: "currency", currency: "USD" });
+function _vol(v: number): string {
+  if (v >= 1e9) return `${(v / 1e9).toFixed(2)}B`;
+  if (v >= 1e6) return `${(v / 1e6).toFixed(2)}M`;
+  if (v >= 1e3) return `${(v / 1e3).toFixed(2)}K`;
+  return v.toFixed(0);
+}
+
+export default function IndicatorChart({ ticker, data, indicators, companyName, height = 330 }: IndicatorChartProps) {
+  const containerRef = useRef<HTMLDivElement>(null);
   const chartRef = useRef<IChartApi | null>(null);
-  const candleSeriesRef = useRef<ISeriesApi<"Candlestick"> | null>(null);
-  const volumeSeriesRef = useRef<ISeriesApi<"Histogram"> | null>(null);
+  const candleRef = useRef<ISeriesApi<"Candlestick"> | null>(null);
+  const volumeRef = useRef<ISeriesApi<"Histogram"> | null>(null);
+  const overlayRef = useRef<ISeriesApi<SeriesType>[]>([]);
 
-  // Indicator series refs
-  const bbUpperRef = useRef<ISeriesApi<"Line"> | null>(null);
-  const bbMiddleRef = useRef<ISeriesApi<"Line"> | null>(null);
-  const bbLowerRef = useRef<ISeriesApi<"Line"> | null>(null);
-  const sma50Ref = useRef<ISeriesApi<"Line"> | null>(null);
-  const sma200Ref = useRef<ISeriesApi<"Line"> | null>(null);
-  const rsiSeriesRef = useRef<ISeriesApi<"Line"> | null>(null);
-  const macdLineRef = useRef<ISeriesApi<"Line"> | null>(null);
-  const macdSignalRef = useRef<ISeriesApi<"Line"> | null>(null);
-  const macdHistogramRef = useRef<ISeriesApi<"Histogram"> | null>(null);
+  const supported = useMemo(() => {
+    const span = _spanDays(data);
+    return RANGES.filter((r) => r.key === "MAX" || span >= r.days - 7).map((r) => r.key);
+  }, [data]);
+  const defaultRange: RangeKey = supported.includes("6M") ? "6M" : supported.includes("3M") ? "3M" : "MAX";
 
-  const [mounted, setMounted] = useState(false);
-  const [timeRange, setTimeRange] = useState<TimeRange>("6M");
-  const [indicatorToggles, setIndicatorToggles] = useState({
-    rsi: showRSI,
-    macd: showMACD,
-    bb: showBollingerBands,
-    sma50: showSMA50,
-    sma200: showSMA200,
+  const [range, setRange] = useState<RangeKey>(defaultRange);
+  const [on, setOn] = useState<Record<ToggleKey, boolean>>({
+    sma50: false,
+    sma200: false,
+    bb: false,
+    rsi: false,
+    macd: false,
   });
-  const [hoveredData, setHoveredData] = useState<{
-    time: string;
-    open: number;
-    high: number;
-    low: number;
-    close: number;
-    volume: number;
-    change: number;
-    changePercent: number;
-  } | null>(null);
+  const [hover, setHover] = useState<number | null>(null);
+  const [mounted, setMounted] = useState(false);
 
-  const fullData = data;
+  const subPanes = (on.rsi ? 1 : 0) + (on.macd ? 1 : 0);
+  const totalHeight = height + subPanes * SUB_PANE_HEIGHT;
+  const hasIndicators = !!indicators;
 
-  // Calculate dynamic height based on enabled panes
-  const rsiHeight = 100;
-  const macdHeight = 100;
-  const mainChartHeight =
-    height + (indicatorToggles.rsi ? rsiHeight : 0) + (indicatorToggles.macd ? macdHeight : 0);
+  const indexByTime = useMemo(() => new Map(data.map((d, i) => [d.time, i])), [data]);
 
-  useEffect(() => {
-    setMounted(true);
-  }, []);
+  useEffect(() => setMounted(true), []);
 
-  const updateChart = useCallback(() => {
-    if (!chartRef.current || !candleSeriesRef.current || !volumeSeriesRef.current) return;
+  const applyData = useCallback(
+    (theme: Theme) => {
+      const candle = candleRef.current;
+      const volume = volumeRef.current;
+      if (!candle || !volume) return;
+      candle.setData(
+        data.map<CandlestickData<Time>>((d) => ({
+          time: d.time as Time,
+          open: d.open,
+          high: d.high,
+          low: d.low,
+          close: d.close,
+        })),
+      );
+      volume.setData(
+        data.map((d, i) => ({
+          time: d.time as Time,
+          value: d.volume ?? 0,
+          color: _alpha(d.close >= (i > 0 ? data[i - 1].close : d.open) ? theme.up : theme.down, 0.45),
+        })),
+      );
+    },
+    [data],
+  );
 
-    const filteredData = _filterDataByRange(fullData, timeRange);
-    const theme = _getTheme();
-
-    // Prepare candlestick data
-    const candleData: CandlestickData<Time>[] = filteredData.map((d) => ({
-      time: d.time as Time,
-      open: d.open,
-      high: d.high,
-      low: d.low,
-      close: d.close,
-    }));
-
-    // Prepare volume data
-    const volumeData = filteredData.map((d, i) => {
-      const prevClose = i > 0 ? filteredData[i - 1].close : d.open;
-      const isUp = d.close >= prevClose;
-      return {
-        time: d.time as Time,
-        value: d.volume ?? 0,
-        color: isUp ? theme.volumeUp : theme.volumeDown,
-      };
-    });
-
-    candleSeriesRef.current.setData(candleData);
-    volumeSeriesRef.current.setData(volumeData);
-
-    // Calculate and update indicators
-    // Use pre-computed if available (from server), otherwise calculate
-    const closes = filteredData.map((d) => d.close);
-
-    // Helper to map indicator values to chart data with correct time alignment
-    const mapIndicatorToChartData = (values: (number | null)[], sourceData: PricePoint[]) => {
-      return values
-        .map((val, i) => (val !== null ? { time: sourceData[i].time as Time, value: val } : null))
-        .filter((d): d is { time: Time; value: number } => d !== null);
-    };
-
-    // Bollinger Bands
-    if (indicatorToggles.bb && bbUpperRef.current && bbMiddleRef.current && bbLowerRef.current) {
-      if (indicators) {
-        // Use pre-computed from server
-        bbUpperRef.current.setData(mapIndicatorToChartData(indicators.bbUpper, fullData));
-        bbMiddleRef.current.setData(mapIndicatorToChartData(indicators.bbMiddle, fullData));
-        bbLowerRef.current.setData(mapIndicatorToChartData(indicators.bbLower, fullData));
+  const applyRange = useCallback(() => {
+    const chart = chartRef.current;
+    if (!chart || data.length === 0) return;
+    const def = RANGES.find((r) => r.key === range);
+    try {
+      if (!def || def.days === Infinity) {
+        chart.timeScale().fitContent();
       } else {
-        // Fallback to calculation
-        const bb = bollingerBands(closes);
-        bbUpperRef.current.setData(mapIndicatorToChartData(bb.upper, filteredData));
-        bbMiddleRef.current.setData(mapIndicatorToChartData(bb.middle, filteredData));
-        bbLowerRef.current.setData(mapIndicatorToChartData(bb.lower, filteredData));
-      }
-    }
-
-    // SMA 50
-    if (indicatorToggles.sma50 && sma50Ref.current) {
-      const sma50Data = indicators?.sma50 ?? sma(closes, 50);
-      const sourceData = indicators ? fullData : filteredData;
-      sma50Ref.current.setData(mapIndicatorToChartData(sma50Data, sourceData));
-    }
-
-    // SMA 200
-    if (indicatorToggles.sma200 && sma200Ref.current) {
-      const sma200Data = indicators?.sma200 ?? sma(closes, 200);
-      const sourceData = indicators ? fullData : filteredData;
-      sma200Ref.current.setData(mapIndicatorToChartData(sma200Data, sourceData));
-    }
-
-    // RSI
-    if (indicatorToggles.rsi && rsiSeriesRef.current) {
-      const rsiData = indicators?.rsi ?? rsi(closes);
-      const sourceData = indicators ? fullData : filteredData;
-      rsiSeriesRef.current.setData(mapIndicatorToChartData(rsiData, sourceData));
-    }
-
-    // MACD
-    if (indicatorToggles.macd && macdLineRef.current && macdSignalRef.current && macdHistogramRef.current) {
-      if (indicators) {
-        // Use pre-computed from server
-        macdLineRef.current.setData(mapIndicatorToChartData(indicators.macdLine, fullData));
-        macdSignalRef.current.setData(mapIndicatorToChartData(indicators.macdSignal, fullData));
-        macdHistogramRef.current.setData(
-          indicators.macdHistogram
-            .map((val, i) =>
-              val !== null
-                ? {
-                    time: fullData[i].time as Time,
-                    value: val,
-                    color: val >= 0 ? theme.macdHistogramPos : theme.macdHistogramNeg,
-                  }
-                : null
-            )
-            .filter((d): d is { time: Time; value: number; color: string } => d !== null)
-        );
-      } else {
-        // Fallback to calculation
-        const macdData = macd(closes);
-        macdLineRef.current.setData(mapIndicatorToChartData(macdData.line, filteredData));
-        macdSignalRef.current.setData(mapIndicatorToChartData(macdData.signal, filteredData));
-        macdHistogramRef.current.setData(
-          macdData.histogram
-            .map((val, i) =>
-              val !== null
-                ? {
-                    time: filteredData[i].time as Time,
-                    value: val,
-                    color: val >= 0 ? theme.macdHistogramPos : theme.macdHistogramNeg,
-                  }
-                : null
-            )
-            .filter((d): d is { time: Time; value: number } => d !== null)
-        );
-      }
-    }
-
-    chartRef.current.timeScale().fitContent();
-  }, [fullData, timeRange, indicatorToggles]);
-
-  useEffect(() => {
-    if (!mounted || !chartContainerRef.current) return;
-
-    const container = chartContainerRef.current;
-    const theme = _getTheme();
-
-    // Calculate main price pane margins based on enabled sub-panes
-    let bottomMargin = 0.25; // Default for volume
-    if (indicatorToggles.rsi && indicatorToggles.macd) {
-      bottomMargin = 0.45;
-    } else if (indicatorToggles.rsi || indicatorToggles.macd) {
-      bottomMargin = 0.35;
-    }
-
-    // Create chart
-    const chart = createChart(container, {
-      layout: {
-        background: { type: ColorType.Solid, color: theme.background },
-        textColor: theme.text,
-      },
-      grid: {
-        vertLines: { color: theme.grid, style: 1 },
-        horzLines: { color: theme.grid, style: 1 },
-      },
-      width: container.clientWidth,
-      height: mainChartHeight,
-      rightPriceScale: {
-        borderColor: theme.border,
-        scaleMargins: { top: 0.1, bottom: bottomMargin },
-      },
-      timeScale: {
-        borderColor: theme.border,
-        timeVisible: true,
-        secondsVisible: false,
-      },
-      crosshair: {
-        mode: 1,
-        vertLine: {
-          color: theme.crosshair,
-          width: 1,
-          style: 2,
-          labelBackgroundColor: "#475569",
-        },
-        horzLine: {
-          color: theme.crosshair,
-          width: 1,
-          style: 2,
-          labelBackgroundColor: "#475569",
-        },
-      },
-      handleScroll: {
-        mouseWheel: true,
-        pressedMouseMove: true,
-        horzTouchDrag: true,
-        vertTouchDrag: false,
-      },
-      handleScale: {
-        mouseWheel: true,
-        pinch: true,
-        axisPressedMouseMove: true,
-      },
-    });
-
-    chartRef.current = chart;
-
-    // Add candlestick series
-    const candlestickSeries = chart.addSeries(CandlestickSeries, {
-      upColor: theme.upColor,
-      downColor: theme.downColor,
-      borderUpColor: theme.upColor,
-      borderDownColor: theme.downColor,
-      wickUpColor: theme.upColor,
-      wickDownColor: theme.downColor,
-      priceScaleId: "right",
-    });
-    candleSeriesRef.current = candlestickSeries;
-
-    // Add volume histogram
-    const volumeSeries = chart.addSeries(HistogramSeries, {
-      priceFormat: { type: "volume" },
-      priceScaleId: "volume",
-    });
-    volumeSeriesRef.current = volumeSeries;
-
-    chart.priceScale("volume").applyOptions({
-      scaleMargins: { top: 0.85, bottom: 0 },
-      borderVisible: false,
-    });
-
-    // Add main chart overlays
-    if (indicatorToggles.bb) {
-      bbUpperRef.current = chart.addSeries(LineSeries, {
-        color: theme.bbUpper,
-        lineWidth: 1,
-        priceScaleId: "right",
-      });
-      bbMiddleRef.current = chart.addSeries(LineSeries, {
-        color: theme.bbMiddle,
-        lineWidth: 2,
-        priceScaleId: "right",
-      });
-      bbLowerRef.current = chart.addSeries(LineSeries, {
-        color: theme.bbLower,
-        lineWidth: 1,
-        priceScaleId: "right",
-      });
-    }
-
-    if (indicatorToggles.sma50) {
-      sma50Ref.current = chart.addSeries(LineSeries, {
-        color: theme.sma50,
-        lineWidth: 2,
-        priceScaleId: "right",
-      });
-    }
-
-    if (indicatorToggles.sma200) {
-      sma200Ref.current = chart.addSeries(LineSeries, {
-        color: theme.sma200,
-        lineWidth: 2,
-        priceScaleId: "right",
-      });
-    }
-
-    // Add RSI pane
-    if (indicatorToggles.rsi) {
-      rsiSeriesRef.current = chart.addSeries(LineSeries, {
-        color: theme.rsi,
-        lineWidth: 2,
-        priceScaleId: "rsi",
-      });
-
-      chart.priceScale("rsi").applyOptions({
-        scaleMargins: indicatorToggles.macd
-          ? { top: 0.75, bottom: 0.25 }
-          : { top: 0.75, bottom: 0.05 },
-        borderVisible: false,
-      });
-    }
-
-    // Add MACD pane
-    if (indicatorToggles.macd) {
-      macdLineRef.current = chart.addSeries(LineSeries, {
-        color: theme.macdLine,
-        lineWidth: 2,
-        priceScaleId: "macd",
-      });
-      macdSignalRef.current = chart.addSeries(LineSeries, {
-        color: theme.macdSignal,
-        lineWidth: 2,
-        priceScaleId: "macd",
-      });
-      macdHistogramRef.current = chart.addSeries(HistogramSeries, {
-        priceScaleId: "macd",
-      });
-
-      chart.priceScale("macd").applyOptions({
-        scaleMargins: { top: 0.9, bottom: 0 },
-        borderVisible: false,
-      });
-    }
-
-    // Set initial data
-    const filteredData = _filterDataByRange(fullData, timeRange);
-    const candleData: CandlestickData<Time>[] = filteredData.map((d) => ({
-      time: d.time as Time,
-      open: d.open,
-      high: d.high,
-      low: d.low,
-      close: d.close,
-    }));
-    const volumeData = filteredData.map((d, i) => {
-      const prevClose = i > 0 ? filteredData[i - 1].close : d.open;
-      const isUp = d.close >= prevClose;
-      return {
-        time: d.time as Time,
-        value: d.volume ?? 0,
-        color: isUp ? theme.volumeUp : theme.volumeDown,
-      };
-    });
-    candlestickSeries.setData(candleData);
-    volumeSeries.setData(volumeData);
-
-    // Subscribe to crosshair move
-    chart.subscribeCrosshairMove((param) => {
-      if (!param.time || !param.seriesData) {
-        setHoveredData(null);
-        return;
-      }
-
-      const candleData = param.seriesData.get(candlestickSeries) as CandlestickData<Time> | undefined;
-      const volumeData = param.seriesData.get(volumeSeries) as { value: number } | undefined;
-
-      if (candleData) {
-        const timeStr = param.time as string;
-        const dataPoint = fullData.find((d) => d.time === timeStr);
-        const prevPoint = fullData.find((d, i) => fullData[i + 1]?.time === timeStr);
-        const prevClose = prevPoint?.close ?? candleData.open;
-        const change = candleData.close - prevClose;
-        const changePercent = (change / prevClose) * 100;
-
-        setHoveredData({
-          time: timeStr,
-          open: candleData.open,
-          high: candleData.high,
-          low: candleData.low,
-          close: candleData.close,
-          volume: volumeData?.value ?? dataPoint?.volume ?? 0,
-          change,
-          changePercent,
+        chart.timeScale().setVisibleRange({
+          from: _rangeStart(data, def.days) as Time,
+          to: data[data.length - 1].time as Time,
         });
       }
-    });
+    } catch {
+      chart.timeScale().fitContent();
+    }
+  }, [data, range]);
 
-    // Handle resize
-    const resizeObserver = new ResizeObserver((entries) => {
-      for (const entry of entries) {
-        const { width } = entry.contentRect;
-        if (width > 0) {
-          chart.applyOptions({ width });
-        }
-      }
-    });
-    resizeObserver.observe(container);
-
-    // Watch for theme changes
-    const themeObserver = new MutationObserver(() => {
-      const newTheme = _getTheme();
-      chart.applyOptions({
-        layout: {
-          background: { type: ColorType.Solid, color: newTheme.background },
-          textColor: newTheme.text,
-        },
-        grid: {
-          vertLines: { color: newTheme.grid },
-          horzLines: { color: newTheme.grid },
-        },
-        rightPriceScale: { borderColor: newTheme.border },
-        timeScale: { borderColor: newTheme.border },
-      });
-      candlestickSeries.applyOptions({
-        upColor: newTheme.upColor,
-        downColor: newTheme.downColor,
-        borderUpColor: newTheme.upColor,
-        borderDownColor: newTheme.downColor,
-        wickUpColor: newTheme.upColor,
-        wickDownColor: newTheme.downColor,
-      });
-      updateChart();
-    });
-    themeObserver.observe(document.documentElement, {
-      attributes: true,
-      attributeFilter: ["data-theme"],
-    });
-
-    // Cleanup
-    return () => {
-      resizeObserver.disconnect();
-      themeObserver.disconnect();
-      chart.remove();
-    };
-  }, [mounted, mainChartHeight, fullData, timeRange, indicatorToggles]);
-
+  // Create the chart once per dataset.
   useEffect(() => {
-    updateChart();
-  }, [timeRange, updateChart]);
+    if (!mounted || !containerRef.current || data.length === 0) return;
+    const theme = _readTheme();
+    const chart = createChart(containerRef.current, {
+      autoSize: true,
+      layout: {
+        background: { type: ColorType.Solid, color: theme.bg },
+        textColor: theme.text,
+        fontSize: 11,
+        attributionLogo: true,
+      },
+      grid: { vertLines: { color: theme.grid }, horzLines: { color: theme.grid } },
+      rightPriceScale: { borderColor: theme.border },
+      timeScale: { borderColor: theme.border, timeVisible: false },
+      crosshair: { mode: 1 },
+    });
+    chartRef.current = chart;
 
-  const toggleIndicator = (indicator: keyof typeof indicatorToggles) => {
-    setIndicatorToggles((prev) => ({
-      ...prev,
-      [indicator]: !prev[indicator],
-    }));
-  };
+    const candle = chart.addSeries(CandlestickSeries, {
+      upColor: theme.up,
+      downColor: theme.down,
+      borderUpColor: theme.up,
+      borderDownColor: theme.down,
+      wickUpColor: theme.up,
+      wickDownColor: theme.down,
+    });
+    candle.priceScale().applyOptions({ scaleMargins: { top: 0.06, bottom: 0.22 } });
+    candleRef.current = candle;
 
-  // Calculate current stats
-  const latestData = fullData[fullData.length - 1];
-  const prevData = fullData[fullData.length - 2];
-  const currentChange = latestData && prevData ? latestData.close - prevData.close : 0;
-  const currentChangePercent = prevData ? (currentChange / prevData.close) * 100 : 0;
+    const volume = chart.addSeries(HistogramSeries, { priceFormat: { type: "volume" }, priceScaleId: "" });
+    volume.priceScale().applyOptions({ scaleMargins: { top: 0.84, bottom: 0 } });
+    volumeRef.current = volume;
 
-  if (!mounted) {
+    applyData(theme);
+
+    chart.subscribeCrosshairMove((p) => {
+      const t = p.time as string | undefined;
+      setHover(t && p.seriesData.size > 0 ? (indexByTime.get(t) ?? null) : null);
+    });
+
+    const restyle = () => {
+      const t = _readTheme();
+      chart.applyOptions({
+        layout: { background: { type: ColorType.Solid, color: t.bg }, textColor: t.text },
+        grid: { vertLines: { color: t.grid }, horzLines: { color: t.grid } },
+        rightPriceScale: { borderColor: t.border },
+        timeScale: { borderColor: t.border },
+      });
+      candle.applyOptions({
+        upColor: t.up,
+        downColor: t.down,
+        borderUpColor: t.up,
+        borderDownColor: t.down,
+        wickUpColor: t.up,
+        wickDownColor: t.down,
+      });
+      applyData(t);
+    };
+    const mo = new MutationObserver(restyle);
+    mo.observe(document.documentElement, { attributes: true, attributeFilter: ["data-theme"] });
+    const mq = window.matchMedia("(prefers-color-scheme: dark)");
+    mq.addEventListener("change", restyle);
+
+    return () => {
+      mo.disconnect();
+      mq.removeEventListener("change", restyle);
+      chart.remove();
+      chartRef.current = null;
+      candleRef.current = null;
+      volumeRef.current = null;
+      overlayRef.current = [];
+    };
+  }, [mounted, data, applyData, indexByTime]);
+
+  // Rebuild indicator series whenever a toggle flips (keeps pane indices simple).
+  useEffect(() => {
+    const chart = chartRef.current;
+    if (!chart) return;
+    for (const s of overlayRef.current) chart.removeSeries(s);
+    overlayRef.current = [];
+    if (!indicators) return;
+
+    const add = (
+      def: Parameters<IChartApi["addSeries"]>[0],
+      opts: object,
+      values: { time: Time; value: number; color?: string }[],
+      pane = 0,
+    ) => {
+      const s = chart.addSeries(def, opts, pane);
+      s.setData(values as never);
+      overlayRef.current.push(s);
+      return s;
+    };
+    const line = (color: string, extra: object = {}) => ({
+      color,
+      lineWidth: 1 as const,
+      priceLineVisible: false,
+      lastValueVisible: false,
+      crosshairMarkerVisible: false,
+      ...extra,
+    });
+
+    if (on.sma50) add(LineSeries, line("#3b82f6"), _toLine(indicators.sma50, data));
+    if (on.sma200) add(LineSeries, line("#f59e0b"), _toLine(indicators.sma200, data));
+    if (on.bb) {
+      const band = line("#8b5cf6", { lineStyle: LineStyle.Dashed });
+      add(LineSeries, band, _toLine(indicators.bbUpper, data));
+      add(LineSeries, line("#8b5cf6", { lineStyle: LineStyle.Dotted }), _toLine(indicators.bbMiddle, data));
+      add(LineSeries, band, _toLine(indicators.bbLower, data));
+    }
+    let pane = 1;
+    if (on.rsi) {
+      const s = add(LineSeries, line("#a855f7", { lastValueVisible: true }), _toLine(indicators.rsi, data), pane);
+      for (const level of [30, 70]) {
+        s.createPriceLine({
+          price: level,
+          color: "#a855f7",
+          lineWidth: 1,
+          lineStyle: LineStyle.Dotted,
+          axisLabelVisible: false,
+          title: "",
+        });
+      }
+      pane += 1;
+    }
+    if (on.macd) {
+      const theme = _readTheme();
+      const hist = indicators.macdHistogram
+        .map((v, i) =>
+          v !== null && Number.isFinite(v) && data[i]
+            ? { time: data[i].time as Time, value: v, color: _alpha(v >= 0 ? theme.up : theme.down, 0.55) }
+            : null,
+        )
+        .filter((d): d is { time: Time; value: number; color: string } => d !== null);
+      add(HistogramSeries, { priceLineVisible: false, lastValueVisible: false }, hist, pane);
+      add(LineSeries, line("#14b8a6"), _toLine(indicators.macdLine, data), pane);
+      add(LineSeries, line("#f59e0b"), _toLine(indicators.macdSignal, data), pane);
+    }
+    const sizePanes = () => {
+      const panes = chart.panes();
+      for (let i = 1; i < panes.length; i++) panes[i].setHeight(SUB_PANE_HEIGHT);
+    };
+    sizePanes();
+    applyRange();
+    // The container grows after React re-renders; re-apply once layout has settled.
+    const raf = requestAnimationFrame(sizePanes);
+    return () => cancelAnimationFrame(raf);
+  }, [on, indicators, data, mounted, applyRange]);
+
+  useEffect(applyRange, [applyRange, mounted]);
+
+  if (data.length === 0) {
     return (
-      <div
-        className="bg-bg-surface rounded-lg animate-pulse flex items-center justify-center"
-        style={{ height: mainChartHeight + 60 }}
-      >
-        <span className="text-text-secondary text-sm">Loading chart...</span>
+      <div className="flex items-center justify-center text-sm text-text-secondary" style={{ height }}>
+        Price history unavailable for {ticker}.
       </div>
     );
   }
 
-  const displayData = hoveredData ?? {
-    time: latestData?.time ?? "",
-    open: latestData?.open ?? 0,
-    high: latestData?.high ?? 0,
-    low: latestData?.low ?? 0,
-    close: latestData?.close ?? 0,
-    volume: latestData?.volume ?? 0,
-    change: currentChange,
-    changePercent: currentChangePercent,
-  };
-
-  const isPositive = displayData.change >= 0;
+  const last = data[data.length - 1];
+  const idx = hover ?? data.length - 1;
+  const bar = data[idx];
+  const prev = idx > 0 ? data[idx - 1] : undefined;
+  const chg = bar && prev ? bar.close - prev.close : null;
+  const chgPct = chg !== null && prev ? (chg / prev.close) * 100 : null;
+  const up = (chg ?? 0) >= 0;
 
   return (
-    <div className="space-y-3">
-      {/* Header with OHLC data and controls */}
-      <div className="flex flex-wrap items-start justify-between gap-2">
-        <div>
-          <div className="flex items-baseline gap-2">
-            <span className="text-2xl font-bold text-text-primary">
-              {_formatPrice(displayData.close)}
-            </span>
-            <span className={`text-sm font-medium ${isPositive ? "text-success" : "text-danger"}`}>
-              {isPositive ? "+" : ""}
-              {displayData.change.toFixed(2)} ({isPositive ? "+" : ""}
-              {displayData.changePercent.toFixed(2)}%)
-            </span>
-          </div>
-          <div className="flex flex-wrap gap-x-4 gap-y-1 text-xs text-text-secondary mt-1">
-            <span>O: {_formatPrice(displayData.open)}</span>
-            <span>H: {_formatPrice(displayData.high)}</span>
-            <span>L: {_formatPrice(displayData.low)}</span>
-            <span>Vol: {_formatVolume(displayData.volume)}</span>
-            {displayData.time && (
-              <span className="text-text-muted">
-                {new Date(displayData.time).toLocaleDateString("en-US", {
-                  month: "short",
-                  day: "numeric",
-                  year: "numeric",
-                })}
-              </span>
-            )}
-          </div>
+    <div>
+      <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1 mb-1.5">
+        <div className="flex items-center gap-1" role="group" aria-label="Range">
+          {RANGES.map((r) => {
+            const ok = supported.includes(r.key);
+            return (
+              <button
+                key={r.key}
+                type="button"
+                disabled={!ok}
+                title={ok ? undefined : `Not enough history (${Math.round(_spanDays(data))} days available)`}
+                onClick={() => setRange(r.key)}
+                className={`px-2 py-0.5 text-[11px] font-medium rounded border tabular-nums ${
+                  range === r.key
+                    ? "bg-text-primary text-bg-base border-text-primary"
+                    : "border-border text-text-secondary hover:text-text-primary"
+                } disabled:opacity-35 disabled:cursor-not-allowed disabled:hover:text-text-secondary`}
+              >
+                {r.key}
+              </button>
+            );
+          })}
         </div>
-
-        {/* Time range selector */}
-        <div className="flex gap-1 bg-bg-surface rounded-lg p-1">
-          {(["1W", "1M", "3M", "6M", "1Y", "ALL"] as TimeRange[]).map((range) => (
+        <div className="flex items-center gap-1" role="group" aria-label="Indicators">
+          {TOGGLES.map((t) => (
             <button
-              key={range}
-              onClick={() => setTimeRange(range)}
-              className={`px-3 py-1 text-xs font-medium rounded transition-colors ${
-                timeRange === range
-                  ? "bg-text-primary text-bg-base"
-                  : "text-text-secondary hover:text-text-primary hover:bg-bg-elevated"
-              }`}
+              key={t.key}
+              type="button"
+              aria-pressed={on[t.key]}
+              disabled={!hasIndicators}
+              title={hasIndicators ? undefined : "Indicators are precomputed for tracked tickers only"}
+              onClick={() => setOn((p) => ({ ...p, [t.key]: !p[t.key] }))}
+              className={`inline-flex items-center gap-1 px-2 py-0.5 text-[11px] font-medium rounded border ${
+                on[t.key]
+                  ? "border-text-primary text-text-primary bg-bg-elevated"
+                  : "border-border text-text-secondary hover:text-text-primary"
+              } disabled:opacity-35 disabled:cursor-not-allowed disabled:hover:text-text-secondary`}
             >
-              {range}
+              <span
+                className="inline-block w-2 h-2 rounded-full"
+                style={{ background: t.color, opacity: on[t.key] ? 1 : 0.5 }}
+              />
+              {t.label}
             </button>
           ))}
         </div>
       </div>
 
-      {/* Indicator toggles */}
-      <div className="flex flex-wrap gap-2">
-        <button
-          onClick={() => toggleIndicator("bb")}
-          className={`px-3 py-1 text-xs font-medium rounded transition-colors ${
-            indicatorToggles.bb
-              ? "bg-yellow-500/20 text-yellow-600 dark:text-yellow-400"
-              : "bg-bg-surface text-text-secondary hover:bg-bg-elevated"
-          }`}
-        >
-          Bollinger Bands
-        </button>
-        <button
-          onClick={() => toggleIndicator("sma50")}
-          className={`px-3 py-1 text-xs font-medium rounded transition-colors ${
-            indicatorToggles.sma50
-              ? "bg-blue-500/20 text-blue-600 dark:text-blue-400"
-              : "bg-bg-surface text-text-secondary hover:bg-bg-elevated"
-          }`}
-        >
-          SMA 50
-        </button>
-        <button
-          onClick={() => toggleIndicator("sma200")}
-          className={`px-3 py-1 text-xs font-medium rounded transition-colors ${
-            indicatorToggles.sma200
-              ? "bg-red-500/20 text-red-600 dark:text-red-400"
-              : "bg-bg-surface text-text-secondary hover:bg-bg-elevated"
-          }`}
-        >
-          SMA 200
-        </button>
-        <button
-          onClick={() => toggleIndicator("rsi")}
-          className={`px-3 py-1 text-xs font-medium rounded transition-colors ${
-            indicatorToggles.rsi
-              ? "bg-purple-500/20 text-purple-600 dark:text-purple-400"
-              : "bg-bg-surface text-text-secondary hover:bg-bg-elevated"
-          }`}
-        >
-          RSI
-        </button>
-        <button
-          onClick={() => toggleIndicator("macd")}
-          className={`px-3 py-1 text-xs font-medium rounded transition-colors ${
-            indicatorToggles.macd
-              ? "bg-blue-500/20 text-blue-600 dark:text-blue-400"
-              : "bg-bg-surface text-text-secondary hover:bg-bg-elevated"
-          }`}
-        >
-          MACD
-        </button>
+      <div className="relative">
+        {bar && (
+          <div className="absolute left-2 top-1 z-10 pointer-events-none text-[11px] tabular-nums text-text-secondary bg-bg-surface/80 rounded px-1">
+            <span className="text-text-primary font-medium">{ticker}</span> {bar.time} O{" "}
+            <span className="text-text-primary">{_money(bar.open)}</span> H{" "}
+            <span className="text-text-primary">{_money(bar.high)}</span> L{" "}
+            <span className="text-text-primary">{_money(bar.low)}</span> C{" "}
+            <span className="text-text-primary">{_money(bar.close)}</span>{" "}
+            {chg !== null && chgPct !== null && (
+              <span className={up ? "text-success" : "text-danger"}>
+                {up ? "+" : "−"}
+                {Math.abs(chg).toFixed(2)} ({up ? "+" : "−"}
+                {Math.abs(chgPct).toFixed(2)}%)
+              </span>
+            )}{" "}
+            Vol <span className="text-text-primary">{bar.volume ? _vol(bar.volume) : "—"}</span>
+          </div>
+        )}
+        {!mounted ? (
+          <div className="animate-pulse bg-bg-elevated rounded" style={{ height: totalHeight }} />
+        ) : (
+          <div
+            ref={containerRef}
+            style={{ height: totalHeight }}
+            role="img"
+            aria-label={`Candlestick chart for ${ticker}${companyName ? ` (${companyName})` : ""}`}
+          />
+        )}
       </div>
 
-      {/* Chart container */}
-      <div
-        ref={chartContainerRef}
-        className="w-full rounded-lg overflow-hidden"
-        style={{ height: mainChartHeight }}
-        role="img"
-        aria-label={`Interactive candlestick price chart for ${ticker}${
-          companyName ? ` (${companyName})` : ""
-        } with technical indicators`}
-      />
+      <p className="mt-1 text-[10px] text-text-secondary">
+        Daily bars, {data[0].time} to {last.time}.{" "}
+        {hasIndicators
+          ? "SMA, Bollinger (20, 2), RSI (14) and MACD precomputed on the full history."
+          : "Indicators are precomputed for tracked tickers only."}{" "}
+        Charts by{" "}
+        <a href="https://www.tradingview.com/" target="_blank" rel="noopener noreferrer" className="underline">
+          TradingView Lightweight Charts
+        </a>
+        .
+      </p>
     </div>
   );
 }

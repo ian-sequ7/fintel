@@ -6,6 +6,7 @@
  */
 import Layout from "../layouts/Layout.astro";
 import { getPolicyScreen } from "../data/report";
+import { RANK_LABELS } from "../data/policyLabels";
 import type { PolicyRow, PolicyCheck, PolicyContext } from "../data/types";
 
 const screen = getPolicyScreen();
@@ -28,12 +29,6 @@ function _cap(v?: number | null): string {
 function _short(c: PolicyCheck): string {
   return c.result === "PASS" ? "✓" : c.result === "FAIL" ? "✗" : c.result === "N/A" ? "–" : "?";
 }
-const RANK_LABELS: Record<string, string> = {
-  "roic_proxy_%": "ROIC proxy %", "opm_avg_%": "Op margin avg %", "fcf_conversion": "FCF / net income",
-  "fcf_margin_avg_%": "FCF margin avg %", "rev_decline_yrs": "Revenue-decline yrs", "opm_min_%": "Worst op margin %",
-  "maxdd_10y_%": "Worst 10y drop %", "rev_cagr_5y_%": "Revenue CAGR 5y %", "fcf_yield_%": "FCF yield %",
-  "fwd_pe": "Forward P/E", "shares_chg_4y_%": "Share count chg 4y %",
-};
 function _rankTip(r: PolicyRow): string {
   const m = Object.entries(r.rankMetrics ?? {}).map(([k, v]) => `${RANK_LABELS[k] ?? k}: ${v ?? "n/a"}`).join("\n");
   return `Score ${r.rankScore} of 100, relative to the other passing names (missing data counts as neutral).\n${m}${r.rankSource?.startsWith("UNVERIFIED") ? `\n${r.rankSource}` : ""}`;
