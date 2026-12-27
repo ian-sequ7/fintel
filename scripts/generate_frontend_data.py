@@ -1050,6 +1050,9 @@ def main():
     )
     args = parser.parse_args()
     run_start = time.monotonic()
+    from adapters import sec_form4
+
+    sec_form4.enable_run_cache()  # insider context and SEC shards share Form 4 fetches
     print("Running fintel pipeline...")
 
     # Get database reference

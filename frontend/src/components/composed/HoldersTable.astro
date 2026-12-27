@@ -10,6 +10,7 @@ interface Props {
 const { shard, limit = 20 } = Astro.props;
 const h = shard?.holders13f ?? null;
 const rows = (h?.rows ?? []).slice(0, limit);
+const noChanges = rows.length > 0 && rows.every((r) => r.changeShares === null);
 const changeClass: Record<string, string> = { ADDED: "text-success", TRIMMED: "text-danger" };
 
 function change(r: { changeShares: number | null; changeType: string | null }): string {
@@ -60,6 +61,7 @@ function change(r: { changeShares: number | null; changeType: string | null }): 
     </div>
   )}
 
+  {noChanges && <p class="mt-1 text-[11px] text-text-secondary">Q/Q change available next quarter.</p>}
   <p class="mt-2 text-[11px] text-text-secondary">
     Source: SEC Form 13F data set ({h?.datasetFile ?? "n/a"}), as filed; values at the period end.
     Filers up to ~2 weeks after the window may be missing. Parent firms and sub-advisers can report the same shares,

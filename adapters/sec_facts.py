@@ -401,7 +401,9 @@ def frames_revenue_growth(today: dt.date | None = None) -> tuple[dict[int, float
 
 def ticker_cik_map() -> dict[str, int]:
     data = _cached("company_tickers.json", TICKERS_URL, 24 * 7)
-    return {row["ticker"].upper(): int(row["cik_str"]) for row in data.values()}
+    return {
+        row["ticker"].upper().replace(".", "-"): int(row["cik_str"]) for row in data.values()
+    }
 
 
 # ---------------------------------------------------------------------------

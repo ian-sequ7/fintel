@@ -29,7 +29,7 @@ import re
 import time
 import urllib.request
 import zipfile
-from collections import defaultdict
+from collections import Counter, defaultdict
 from collections.abc import Callable, Iterator
 from pathlib import Path
 
@@ -136,7 +136,9 @@ def read_submissions(zf: zipfile.ZipFile) -> tuple[str, dict[str, dict]]:
             }
     if not subs:
         raise sec_facts.SecError("no 13F-HR filings in data set SUBMISSION.tsv")
-    latest = max(s["period"] for s in subs.values())
+    # Most filings, not max(): a few filers report forward-dated or stray periods.
+    counts = Counter(s["period"] for s in subs.values())
+    latest = max(counts, key=lambda p: (counts[p], p))
     return latest, {a: s for a, s in subs.items() if s["period"] == latest}
 
 

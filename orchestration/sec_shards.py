@@ -99,13 +99,16 @@ def insider_window_summary(
 ) -> dict:
     """Open-market buys (P) and sells (S) by transaction date within the window."""
     start = (as_of - dt.timedelta(days=days)).isoformat()
-    out = {"buys": 0, "sells": 0, "buyValue": 0.0, "sellValue": 0.0}
+    out: dict = {"buys": 0, "sells": 0, "buyValue": 0.0, "sellValue": 0.0}
+    partial = False
     for r in rows:
         d = r.get("transaction_date") or ""
         code = (r.get("transaction_code") or "").upper()
         if not start <= d <= as_of.isoformat() or code not in ("P", "S"):
             continue
-        value = (r.get("shares_change") or 0) * (r.get("transaction_price") or 0)
+        price = r.get("transaction_price")
+        partial = partial or not price  # no price: counted in buys/sells, absent from the value
+        value = (r.get("shares_change") or 0) * (price or 0)
         key = "buy" if code == "P" else "sell"
         out[f"{key}s"] += 1
         out[f"{key}Value"] += value
@@ -113,6 +116,8 @@ def insider_window_summary(
         round(out["buyValue"], 2),
         round(out["sellValue"], 2),
     )
+    if partial:
+        out["valuePartial"] = True
     return out
 
 
@@ -234,7 +239,7 @@ def build_shard(
     gates: list[dict] | None = None,
 ) -> dict:
     """One ticker. Raises SecError if the submissions call fails (caller keeps the old shard)."""
-    sub = sec_facts._get_json(sec_form4.SUBMISSIONS_URL.format(cik=cik))
+    sub = sec_form4.get_submissions(cik)
     source = newest_source_filing(sub)
 
     # Financials: only when the newest periodic filing changed.
@@ -310,6 +315,19 @@ def write_shard(shard: dict, shard_dir: Path = SHARD_DIR) -> bool:
     return True
 
 
+def newest_dataset_name() -> str:
+    """File name of the newest 13F data set zip (one page fetch)."""
+    page = sec_facts.get_text(sec_13f_dataset.DATASETS_PAGE)
+    return sec_13f_dataset.newest_zip_url(page).rsplit("/", 1)[-1]
+
+
+def read_index(shard_dir: Path = SHARD_DIR) -> dict:
+    try:
+        return json.loads((shard_dir / "_index.json").read_text())
+    except (OSError, json.JSONDecodeError):
+        return {}
+
+
 def load_holders(universe: set[str], cache_dir: Path = HOLDERS_CACHE) -> dict:
     """Processed 13F data set for the universe; parsed once per zip and cached next to it."""
     page = sec_facts.get_text(sec_13f_dataset.DATASETS_PAGE)
@@ -354,17 +372,32 @@ def build_shards(
     if deadline is not None and deadline - time.monotonic() < HOLDERS_MIN_REMAINING_S:
         with_holders = False  # 13F zip + CUSIP resolution can take ~20 min cold
         errors.append("13F data set skipped: not enough time left before the deadline")
+    prev_index = read_index(shard_dir)
+    prev_dataset = prev_index.get("holdersDataset")
+    dataset_name = prev_dataset  # carried forward unless this run loads or confirms a new one
     if holders is None and with_holders:
         try:
-            holders = load_holders(set(universe))
-            errors.extend(holders.get("errors", []))
+            dataset_name = newest_dataset_name()
+            if dataset_name == prev_dataset and all(
+                read_shard(t, shard_dir) for t in universe
+            ):
+                pass  # same data set, every shard exists: holders are carried forward
+            else:
+                holders = load_holders(set(universe))
+                errors.extend(holders.get("errors", []))
         except Exception as e:  # noqa: BLE001
+            dataset_name = prev_dataset
             errors.append(f"13F data set unavailable: {type(e).__name__}: {e}")
-    result["holdersPeriod"] = (holders or {}).get("period")
+    elif holders is not None:
+        dataset_name = holders.get("datasetFile", prev_dataset)
+    result["holdersPeriod"] = (holders or {}).get("period") or prev_index.get(
+        "holdersPeriod"
+    )
     rows_by_ticker = {r["ticker"]: r for r in policy_rows or []}
 
     start = time.monotonic()
     consecutive = 0
+    skipped = False
     for t in universe:
         if (
             consecutive >= MAX_CONSECUTIVE_FAILURES
@@ -372,8 +405,9 @@ def build_shards(
             or (deadline is not None and time.monotonic() > deadline)
         ):
             errors.append(f"{t}: skipped (SEC unavailable or time budget exceeded)")
+            skipped = True
             continue
-        cik = cik_map.get(t.upper())
+        cik = cik_map.get(t.upper().replace(".", "-"))
         if cik is None:
             errors.append(f"{t}: no CIK in SEC ticker list")
             continue
@@ -391,6 +425,7 @@ def build_shards(
             consecutive = 0
         except Exception as e:  # noqa: BLE001 - one ticker must not stop the run
             consecutive += 1
+            skipped = True  # this ticker may lack the new holders block
             errors.append(f"{t}: {type(e).__name__}: {e}")
     index = {
         "schema": SCHEMA,
@@ -398,6 +433,8 @@ def build_shards(
         "count": len(list(shard_dir.glob("*.json")))
         - (1 if (shard_dir / "_index.json").exists() else 0),
         "holdersPeriod": result["holdersPeriod"],
+        # Set only after a loop that skipped nothing, so a partial run retries the data set.
+        "holdersDataset": prev_dataset if skipped else dataset_name,
         "errorCount": len(errors),
     }
     shard_dir.mkdir(parents=True, exist_ok=True)

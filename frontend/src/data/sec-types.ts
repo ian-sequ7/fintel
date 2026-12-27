@@ -32,7 +32,7 @@ export interface SecInsiders {
   asOf: string;
   accessions: string[];
   rows: SecInsiderRow[];
-  summary: { buys: number; sells: number; buyValue: number; sellValue: number };
+  summary: { buys: number; sells: number; buyValue: number; sellValue: number; valuePartial?: boolean };
   error?: string;
 }
 

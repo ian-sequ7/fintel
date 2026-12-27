@@ -25,6 +25,44 @@ ARCHIVE_URL = "https://www.sec.gov/Archives/edgar/data/{cik}/{acc}/{name}"
 FORM = "4"
 
 
+# Opt-in per-run cache (enable_run_cache) so insider_context and sec_shards fetch each submissions
+# JSON and Form 4 XML once per process. Off by default: nothing is retained between calls.
+_RUN_CACHE: dict[str, object] | None = None
+_RECENT_KEYS = ("accessionNumber", "form", "filingDate", "primaryDocument")
+
+
+def enable_run_cache() -> None:
+    global _RUN_CACHE
+    _RUN_CACHE = {}
+
+
+def disable_run_cache() -> None:
+    global _RUN_CACHE
+    _RUN_CACHE = None
+
+
+def get_submissions(cik: int) -> dict:
+    """Issuer submissions JSON (trimmed to the filings.recent columns when the run cache is on)."""
+    url = SUBMISSIONS_URL.format(cik=cik)
+    if _RUN_CACHE is not None and url in _RUN_CACHE:
+        return _RUN_CACHE[url]  # type: ignore[return-value]
+    sub = sec_facts._get_json(url)
+    if _RUN_CACHE is not None:
+        recent = sub.get("filings", {}).get("recent", {})
+        sub = {"filings": {"recent": {k: recent.get(k, []) for k in _RECENT_KEYS}}}
+        _RUN_CACHE[url] = sub
+    return sub
+
+
+def _get_xml(url: str) -> str:
+    if _RUN_CACHE is not None and url in _RUN_CACHE:
+        return _RUN_CACHE[url]  # type: ignore[return-value]
+    xml = sec_facts.get_text(url)
+    if _RUN_CACHE is not None:
+        _RUN_CACHE[url] = xml
+    return xml
+
+
 @dataclass(frozen=True)
 class Form4Ref:
     accession: str
@@ -145,7 +183,7 @@ def fetch_rows(cik: int, refs: list[Form4Ref]) -> list[dict]:
     out: list[dict] = []
     for ref in refs:
         try:
-            xml = sec_facts.get_text(raw_xml_url(cik, ref))
+            xml = _get_xml(raw_xml_url(cik, ref))
             rows = parse_form4(xml, ref.accession)
         except ET.ParseError as e:
             raise sec_facts.SecError(
@@ -159,5 +197,5 @@ def fetch_rows(cik: int, refs: list[Form4Ref]) -> list[dict]:
 
 def fetch_form4(cik: int, as_of: dt.date, days: int = 90) -> list[dict]:
     """All non-derivative rows for filings in the last `days` days (one submissions call)."""
-    sub = sec_facts._get_json(SUBMISSIONS_URL.format(cik=cik))
+    sub = get_submissions(cik)
     return fetch_rows(cik, list_form4(sub, as_of - dt.timedelta(days=days)))

@@ -137,7 +137,7 @@ const src = shard?.sourceFiling;
     Source: SEC EDGAR XBRL company facts (us-gaap).
     {src && <> Latest filing: {src.form} filed {src.filed} ({src.accession}).</>}
     {shard && <> Shard updated {shard.generatedAt.slice(0, 10)}.</>}
-    Annual = 10-K facts. Quarterly Q4 = fiscal year minus Q1 to Q3. One XBRL tag per line, so a line is blank for years filed under a different tag.
+    Annual = 10-K facts. Q4 derived as FY minus Q1..Q3 (not filed directly); cash-flow quarters are differenced from year-to-date figures. One XBRL tag per line, so a line is blank for years filed under a different tag.
   </p>
 </section>
 
