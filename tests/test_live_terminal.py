@@ -1,6 +1,6 @@
 """Terminal wiring: sidecar health probe and the 3y daily range used for SMA200 lookback."""
 
-from tests.test_live_server import _get, base_url, svc  # noqa: F401
+from tests._live_fakes import _get
 
 
 def test_health_probe(base_url):
