@@ -145,7 +145,7 @@ export default function AnalysisPanel({ ticker }: Props) {
     return () => ctrl.abort();
   }, [ticker, attempt]);
 
-  const heading = <h2 className="mb-3 text-sm font-semibold uppercase tracking-wide">Analysis</h2>;
+  const heading = <div className="mb-2 text-[11px] font-semibold uppercase tracking-wider text-text-secondary">Analysis</div>;
 
   if (error && !data) {
     return (

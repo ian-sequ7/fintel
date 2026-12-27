@@ -8,7 +8,7 @@ export type LiveSection = (typeof LIVE_SECTIONS)[number];
 
 const SIDECAR = `http://127.0.0.1:${process.env.FINTEL_LIVE_PORT ?? '8765'}`;
 const TICKER_RE = /^[A-Z0-9.-]{1,10}$/;
-const RANGES = new Set(['1d', '5d', '1mo', '6mo', '1y', '5y', '10y', 'max']);
+const RANGES = new Set(['1d', '5d', '1mo', '6mo', '1y', '3y', '5y', '10y', 'max']);
 
 const JSON_HEADERS = { 'Content-Type': 'application/json', 'Cache-Control': 'no-store' };
 

@@ -41,7 +41,7 @@ export interface LiveBar {
   volume: number | null;
 }
 
-export type ChartRange = '1d' | '5d' | '1mo' | '6mo' | '1y' | '5y' | '10y' | 'max';
+export type ChartRange = '1d' | '5d' | '1mo' | '6mo' | '1y' | '3y' | '5y' | '10y' | 'max';
 
 export interface LiveChart extends LiveMeta {
   range: ChartRange;

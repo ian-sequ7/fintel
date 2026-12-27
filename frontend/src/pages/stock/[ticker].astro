@@ -2,72 +2,33 @@
 import Layout from "../../layouts/Layout.astro";
 import Badge from "../../components/primitives/Badge.astro";
 import Panel from "../../components/primitives/Panel.astro";
-import RangeBar from "../../components/primitives/RangeBar.astro";
 import PolicyPanel from "../../components/composed/PolicyPanel.astro";
 import SmartMoneyPanel from "../../components/composed/SmartMoneyPanel.astro";
 import KeyStats from "../../components/composed/KeyStats.astro";
 import IndicatorChart from "../../components/islands/IndicatorChart";
+import QuoteHeaderLive from "../../components/islands/QuoteHeaderLive";
+import AnalysisPanel from "../../components/islands/AnalysisPanel";
+import ProfileLive from "../../components/islands/ProfileLive";
+import NewsLive from "../../components/islands/NewsLive";
 import { WatchlistButton } from "../../components/islands/WatchlistManager";
-import { getPicks, getAllStocks, getNewsForStock, getPolicyScreen, formatRelativeTime, getReportSync } from "../../data/report";
-import { DASH, fmtCap, fmtCount, fmtMultiple, fmtPct, fmtPrice, fmtSigned } from "../../data/stockView";
+import { getPicks, getAllStocks, getNewsForStock, getPolicyScreen, getReportSync, getStockDetail } from "../../data/report";
+import { DASH, fmtPrice, fmtSigned } from "../../data/stockView";
 import type { StockPick, StockDetail, LiteStock, PolicyRow, PricePoint } from "../../data/types";
-// Import stockDetails directly for SSG (it's split from report.json)
-import stockDetailsData from "../../../public/data/stockDetails.json";
+// Render per request so any ticker works; the committed report is the instant baseline.
+export const prerender = false;
 
-// Prerender this page statically at build time
-export const prerender = true;
+const ticker = String(Astro.params.ticker ?? "").toUpperCase();
+if (!/^[A-Z0-9.-]{1,10}$/.test(ticker)) return Astro.rewrite("/404");
 
-export function getStaticPaths() {
-  // Type the imported data
-  const stockDetails = stockDetailsData as Record<string, StockDetail>;
-  const allPicks = getPicks("all");
-  const allStocks = getAllStocks();
-
-  // Create a map of ticker -> priceHistory from allStocks
-  const priceHistoryByTicker = new Map(
-    allStocks.map((s) => [s.ticker, s.priceHistory ?? []])
-  );
-
-  // Create a set of pick tickers for quick lookup
-  const pickTickers = new Set(allPicks.map((p) => p.ticker));
-
-  // Map picks to paths (full data) - include priceHistory from allStocks
-  const pickPaths = allPicks.map((pick) => ({
-    params: { ticker: pick.ticker },
-    props: {
-      stock: pick,
-      isPick: true,
-      // Indicators are index-aligned with the detail record's 1Y history, so prefer it over allStocks' 90d
-      priceHistory: stockDetails[pick.ticker]?.priceHistory ?? priceHistoryByTicker.get(pick.ticker) ?? [],
-      stockDetail: stockDetails[pick.ticker] ?? null,
-    },
-  }));
-
-  // Map lite stocks (non-picks) to paths
-  const litePaths = allStocks
-    .filter((stock) => !pickTickers.has(stock.ticker))
-    .map((stock) => ({
-      params: { ticker: stock.ticker },
-      props: {
-        stock,
-        isPick: false,
-        // Non-pick detail (policy PASS rows, watchlist) carries 365d history; fall back to allStocks' 90d
-        priceHistory: stockDetails[stock.ticker]?.priceHistory ?? stock.priceHistory ?? [],
-        stockDetail: stockDetails[stock.ticker] ?? null,
-      },
-    }));
-
-  return [...pickPaths, ...litePaths];
-}
-
-interface Props {
-  stock: StockPick | LiteStock;
-  isPick: boolean;
-  priceHistory: PricePoint[];
-  stockDetail: StockDetail | null;
-}
-
-const { stock, isPick, priceHistory, stockDetail } = Astro.props;
+const allPicks = getPicks("all");
+const pickStock = allPicks.find((p) => p.ticker === ticker) ?? null;
+const liteMatch = getAllStocks().find((s) => s.ticker === ticker) ?? null;
+const stock: StockPick | LiteStock | null = pickStock ?? liteMatch;
+if (!stock) return Astro.rewrite("/404");
+const isPick = pickStock !== null;
+const stockDetail: StockDetail | null = getStockDetail(ticker);
+// Indicators are index-aligned with the detail record's 1Y history, so prefer it over allStocks' 90d
+const priceHistory: PricePoint[] = stockDetail?.priceHistory ?? liteMatch?.priceHistory ?? [];
 const pick = stock as StockPick;
 const liteStock = stock as LiteStock;
 const fundamentals = stockDetail?.fundamentals ?? liteStock.fundamentals ?? null;
@@ -79,7 +40,20 @@ const asOf = lastBar?.time ?? getReportSync().generatedAt.slice(0, 10);
 const up = stock.priceChange >= 0;
 const sector = String(stock.sector ?? "").replace(/_/g, " ").replace(/^./, (c) => c.toUpperCase());
 const indices = (stock as { indices?: string[] }).indices ?? [];
-const rel = stock.volume != null && fundamentals?.avgVolume ? stock.volume / fundamentals.avgVolume : null;
+const snapshot = {
+  price: stock.currentPrice,
+  change: stock.priceChange,
+  changePct: stock.priceChangePercent,
+  dayLow: lastBar?.low ?? null,
+  dayHigh: lastBar?.high ?? null,
+  yearLow: fundamentals?.fiftyTwoWeekLow ?? null,
+  yearHigh: fundamentals?.fiftyTwoWeekHigh ?? null,
+  volume: stock.volume ?? null,
+  avgVolume: fundamentals?.avgVolume ?? null,
+  marketCap: stock.marketCap ?? null,
+  asOf,
+  source: "Yahoo Finance via report.json (daily)",
+};
 const verdictVariant = { PASS: "bullish", FAIL: "bearish", INCOMPLETE: "caution" } as const;
 
 const timeframeLabels = { short: "Short-term", medium: "Medium-term", long: "Long-term" } as const;
@@ -115,25 +89,7 @@ const trade = isPick ? _tradeProgress() : null;
       <div class="ml-auto"><WatchlistButton client:load ticker={stock.ticker} companyName={stock.companyName} size="md" variant="icon" /></div>
     </div>
     <div class="flex flex-wrap items-end gap-x-6 gap-y-2 mt-2">
-      <div class="flex items-baseline gap-2 tabular-nums">
-        <span class="text-3xl font-semibold text-text-primary leading-none">{fmtPrice(stock.currentPrice)}</span>
-        <span class:list={["text-sm font-medium", up ? "text-success" : "text-danger"]}>
-          {up ? "\u25b2" : "\u25bc"} {fmtSigned(stock.priceChange)} ({fmtSigned(stock.priceChangePercent, 2, "%")})
-        </span>
-      </div>
-      <RangeBar label="Day range" low={lastBar?.low} high={lastBar?.high} value={stock.currentPrice} note={`Daily bar ${asOf}`} />
-      <RangeBar label="52-week range" low={fundamentals?.fiftyTwoWeekLow} high={fundamentals?.fiftyTwoWeekHigh} value={stock.currentPrice} />
-      <div class="tabular-nums">
-        <div class="text-[10px] uppercase tracking-wider text-text-secondary">Market cap</div>
-        <div class="text-sm font-medium text-text-primary">{fmtCap(stock.marketCap)}</div>
-      </div>
-      <div class="tabular-nums">
-        <div class="text-[10px] uppercase tracking-wider text-text-secondary">Volume / avg</div>
-        <div class="text-sm font-medium text-text-primary">
-          {fmtCount(stock.volume)} <span class="text-text-secondary font-normal">/ {fmtCount(fundamentals?.avgVolume)}</span>
-          {rel != null && <span class:list={["ml-1 text-xs", rel >= 1.5 ? "text-warning font-semibold" : "text-text-secondary"]}>{fmtMultiple(rel)}</span>}
-        </div>
-      </div>
+      <QuoteHeaderLive client:load ticker={stock.ticker} companyName={stock.companyName} bare fallback={snapshot} />
       {trade && (
         <div class="tabular-nums border-l border-border pl-4 flex gap-4 text-sm">
           <div><div class="text-[10px] uppercase tracking-wider text-text-secondary">Entry</div>{fmtPrice(pick.entryPrice)}</div>
@@ -146,18 +102,18 @@ const trade = isPick ? _tradeProgress() : null;
         </div>
       )}
     </div>
-    <div class="text-[10px] text-text-secondary mt-1.5">Yahoo Finance via report.json {"\u00b7"} daily data as of {asOf}</div>
   </div>
 
   <!-- Above the fold: chart + smart money -->
   <div class="grid lg:grid-cols-[minmax(0,1fr)_26rem] gap-3 mb-3">
-    <Panel title="Price chart" source="Yahoo Finance daily OHLCV via report.json" asOf={asOf}>
+    <Panel title="Price chart" source="Live Yahoo bars via local sidecar; falls back to report.json daily snapshot">
       <IndicatorChart client:load ticker={stock.ticker} companyName={stock.companyName} data={priceHistory} indicators={stockDetail?.indicators ?? null} height={380} />
     </Panel>
     <SmartMoneyPanel ticker={stock.ticker} policyRow={policyRow} />
   </div>
 
   <KeyStats
+    ticker={stock.ticker}
     price={stock.currentPrice}
     priceChange={stock.priceChange}
     marketCap={stock.marketCap}
@@ -167,17 +123,21 @@ const trade = isPick ? _tradeProgress() : null;
     asOf={asOf}
   />
 
+  <div class="mt-3"><AnalysisPanel client:load ticker={stock.ticker} /></div>
+
   <div class="grid lg:grid-cols-3 gap-3 mt-3">
     <div class="lg:col-span-2 space-y-3">
       <PolicyPanel row={policyRow} marketCap={stock.marketCap} revenueGrowth={fundamentals?.revenueGrowth} />
-      <Panel title="Profile" source="Report data; no business description in the current dataset">
-        <dl class="grid grid-cols-[auto_1fr] gap-x-3 gap-y-0.5 text-xs">
-          <dt class="text-text-secondary">Company</dt><dd class="text-text-primary text-right">{stock.companyName}</dd>
-          <dt class="text-text-secondary">Sector</dt><dd class="text-text-primary text-right">{sector || DASH}</dd>
-          <dt class="text-text-secondary">Indices</dt><dd class="text-text-primary text-right">{indices.length ? indices.join(", ") : DASH}</dd>
-          <dt class="text-text-secondary">Policy screen</dt><dd class="text-text-primary text-right">{policyRow ? policyRow.verdict : "not screened"}</dd>
-        </dl>
-      </Panel>
+      <ProfileLive
+        client:load
+        ticker={stock.ticker}
+        rows={[
+          ["Company", stock.companyName],
+          ["Sector", sector || DASH],
+          ["Indices", indices.length ? indices.join(", ") : DASH],
+          ["Policy screen", policyRow ? policyRow.verdict : "not screened"],
+        ]}
+      />
       {isPick && (
         <Panel title="Thesis and risks" source="Fintel pick model" asOf={getReportSync().generatedAt.slice(0, 10)}>
           <div class="text-sm text-text-primary leading-snug">{pick.thesis}</div>
@@ -190,20 +150,12 @@ const trade = isPick ? _tradeProgress() : null;
       )}
     </div>
     <div class="space-y-3">
-      <Panel title="News" source="Report news feed (RSS headlines)" asOf={companyNews[0] ? companyNews[0].publishedAt.slice(0, 10) : undefined}>
-        {companyNews.length === 0 ? (
-          <div class="text-xs text-text-secondary">No recent headlines mention {stock.ticker}.</div>
-        ) : (
-          <ul class="space-y-1.5">
-            {companyNews.map((n) => (
-              <li class="text-xs leading-snug">
-                <a href={n.url} target="_blank" rel="noopener noreferrer" class="text-text-primary hover:underline">{n.headline}</a>
-                <div class="text-[10px] text-text-secondary">{n.source} {"\u00b7"} {formatRelativeTime(n.publishedAt)}</div>
-              </li>
-            ))}
-          </ul>
-        )}
-      </Panel>
+      <NewsLive
+        client:load
+        ticker={stock.ticker}
+        fallbackAsOf={companyNews[0]?.publishedAt.slice(0, 10)}
+        fallback={companyNews.map((n) => ({ title: n.headline, publisher: n.source, link: n.url, publishedAt: n.publishedAt }))}
+      />
     </div>
   </div>
 </Layout>

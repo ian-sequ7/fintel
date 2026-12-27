@@ -12,6 +12,8 @@ import {
   type SeriesType,
   type Time,
 } from "lightweight-charts";
+import { computeIndicators } from "../../data/liveIndicators";
+import { live, type ChartRange, type LiveBar } from "../../data/live";
 import type { PrecomputedIndicators, PricePoint } from "../../data/types";
 
 interface IndicatorChartProps {
@@ -24,16 +26,43 @@ interface IndicatorChartProps {
   height?: number;
 }
 
-type RangeKey = "1M" | "3M" | "6M" | "1Y" | "MAX";
+type RangeKey = "1D" | "5D" | "1M" | "3M" | "6M" | "1Y" | "5Y" | "MAX";
 type ToggleKey = "sma50" | "sma200" | "bb" | "rsi" | "macd";
 
-const RANGES: { key: RangeKey; days: number }[] = [
-  { key: "1M", days: 30 },
-  { key: "3M", days: 91 },
-  { key: "6M", days: 182 },
-  { key: "1Y", days: 365 },
-  { key: "MAX", days: Infinity },
+// `api` is the sidecar range that supplies the bars. 1M..1Y share one 3y daily fetch so SMA200 has
+// lookback; the visible window is then sliced client-side. 5Y is weekly and MAX is monthly (Yahoo intervals).
+const RANGES: { key: RangeKey; days: number; api: ChartRange; intraday?: boolean }[] = [
+  { key: "1D", days: 1, api: "1d", intraday: true },
+  { key: "5D", days: 5, api: "5d", intraday: true },
+  { key: "1M", days: 30, api: "3y" },
+  { key: "3M", days: 91, api: "3y" },
+  { key: "6M", days: 182, api: "3y" },
+  { key: "1Y", days: 365, api: "3y" },
+  { key: "5Y", days: 1826, api: "5y" },
+  { key: "MAX", days: Infinity, api: "max" },
 ];
+
+interface LiveSet {
+  bars: PricePoint[];
+  interval: string;
+  intraday: boolean;
+  asOf: string;
+  source: string;
+}
+
+function _toPoints(bars: LiveBar[]): PricePoint[] {
+  return bars.map((b) => ({
+    time: b.time as string,
+    open: b.open ?? b.close,
+    high: b.high ?? b.close,
+    low: b.low ?? b.close,
+    close: b.close,
+    volume: b.volume ?? undefined,
+  }));
+}
+
+const _fmtTime = (t: string | number) =>
+  typeof t === "number" ? new Date(t * 1000).toLocaleString("en-US", { month: "short", day: "numeric", hour: "2-digit", minute: "2-digit" }) : t;
 
 const TOGGLES: { key: ToggleKey; label: string; color: string }[] = [
   { key: "sma50", label: "SMA50", color: "#3b82f6" },
@@ -105,20 +134,83 @@ function _vol(v: number): string {
   return v.toFixed(0);
 }
 
-export default function IndicatorChart({ ticker, data, indicators, companyName, height = 330 }: IndicatorChartProps) {
+export default function IndicatorChart({
+  ticker,
+  data: staticData,
+  indicators: staticIndicators,
+  companyName,
+  height = 330,
+}: IndicatorChartProps) {
   const containerRef = useRef<HTMLDivElement>(null);
   const chartRef = useRef<IChartApi | null>(null);
   const candleRef = useRef<ISeriesApi<"Candlestick"> | null>(null);
   const volumeRef = useRef<ISeriesApi<"Histogram"> | null>(null);
   const overlayRef = useRef<ISeriesApi<SeriesType>[]>([]);
 
-  const supported = useMemo(() => {
-    const span = _spanDays(data);
-    return RANGES.filter((r) => r.key === "MAX" || span >= r.days - 7).map((r) => r.key);
-  }, [data]);
-  const defaultRange: RangeKey = supported.includes("6M") ? "6M" : supported.includes("3M") ? "3M" : "MAX";
+  const [sets, setSets] = useState<Partial<Record<ChartRange, LiveSet>>>({});
+  const [liveOk, setLiveOk] = useState(false);
+  const [loading, setLoading] = useState<ChartRange | null>(null);
+  const [failed, setFailed] = useState<string | null>(null);
+  const [range, setRange] = useState<RangeKey>("6M");
+  const rangeDef = RANGES.find((r) => r.key === range) ?? RANGES[4];
+  const wanted = sets[rangeDef.api];
+  const dailySet = sets["3y"];
 
-  const [range, setRange] = useState<RangeKey>(defaultRange);
+  // Bars shown: the live set for the chosen range when loaded, else the live daily set, else the static baseline.
+  const shown = wanted ?? (rangeDef.intraday ? undefined : dailySet);
+  const isLive = !!shown;
+  const data: PricePoint[] = shown ? shown.bars : staticData;
+  const intraday = !!shown?.intraday;
+  const indicators = useMemo<PrecomputedIndicators | null>(
+    () => (shown ? computeIndicators(shown.bars.map((b) => b.close)) : (staticIndicators ?? null)),
+    [shown, staticIndicators],
+  );
+
+  const supported = useMemo(() => {
+    const span = intraday ? Infinity : _spanDays(data);
+    return RANGES.filter((r) => {
+      if (r.intraday) return liveOk;
+      if (r.key === "MAX") return true;
+      if (r.key === "5Y") return liveOk;
+      return isLive ? true : span >= r.days - 7;
+    }).map((r) => r.key);
+  }, [data, intraday, isLive, liveOk]);
+
+  const fetchRange = useCallback(
+    (api: ChartRange, signal?: AbortSignal) => {
+      setLoading(api);
+      live.chart(ticker, api, signal).then(
+        (c) => {
+          setSets((p) => ({
+            ...p,
+            [api]: { bars: _toPoints(c.bars), interval: c.interval, intraday: c.intraday, asOf: c.asOf, source: c.source },
+          }));
+          setLiveOk(true);
+          setFailed(null);
+          setLoading((l) => (l === api ? null : l));
+        },
+        (e: Error) => {
+          if (signal?.aborted) return;
+          setLoading((l) => (l === api ? null : l));
+          setFailed(e.message);
+        },
+      );
+    },
+    [ticker],
+  );
+
+  // Live daily set on mount (also tells us whether the sidecar is up); static baseline stays until it lands.
+  useEffect(() => {
+    const ctrl = new AbortController();
+    fetchRange("3y", ctrl.signal);
+    return () => ctrl.abort();
+  }, [fetchRange]);
+
+  const pickRange = (key: RangeKey) => {
+    setRange(key);
+    const def = RANGES.find((r) => r.key === key);
+    if (def && !sets[def.api]) fetchRange(def.api);
+  };
   const [on, setOn] = useState<Record<ToggleKey, boolean>>({
     sma50: false,
     sma200: false,
@@ -133,7 +225,7 @@ export default function IndicatorChart({ ticker, data, indicators, companyName, 
   const totalHeight = height + subPanes * SUB_PANE_HEIGHT;
   const hasIndicators = !!indicators;
 
-  const indexByTime = useMemo(() => new Map(data.map((d, i) => [d.time, i])), [data]);
+  const indexByTime = useMemo(() => new Map<string | number, number>(data.map((d, i) => [d.time, i])), [data]);
 
   useEffect(() => setMounted(true), []);
 
@@ -167,7 +259,7 @@ export default function IndicatorChart({ ticker, data, indicators, companyName, 
     if (!chart || data.length === 0) return;
     const def = RANGES.find((r) => r.key === range);
     try {
-      if (!def || def.days === Infinity) {
+      if (!def || def.days === Infinity || intraday || def.api === "5y" || def.api === "max") {
         chart.timeScale().fitContent();
       } else {
         chart.timeScale().setVisibleRange({
@@ -178,7 +270,7 @@ export default function IndicatorChart({ ticker, data, indicators, companyName, 
     } catch {
       chart.timeScale().fitContent();
     }
-  }, [data, range]);
+  }, [data, range, intraday]);
 
   // Create the chart once per dataset.
   useEffect(() => {
@@ -194,7 +286,7 @@ export default function IndicatorChart({ ticker, data, indicators, companyName, 
       },
       grid: { vertLines: { color: theme.grid }, horzLines: { color: theme.grid } },
       rightPriceScale: { borderColor: theme.border },
-      timeScale: { borderColor: theme.border, timeVisible: false },
+      timeScale: { borderColor: theme.border, timeVisible: intraday },
       crosshair: { mode: 1 },
     });
     chartRef.current = chart;
@@ -217,8 +309,8 @@ export default function IndicatorChart({ ticker, data, indicators, companyName, 
     applyData(theme);
 
     chart.subscribeCrosshairMove((p) => {
-      const t = p.time as string | undefined;
-      setHover(t && p.seriesData.size > 0 ? (indexByTime.get(t) ?? null) : null);
+      const t = p.time as string | number | undefined;
+      setHover(t !== undefined && p.seriesData.size > 0 ? (indexByTime.get(t) ?? null) : null);
     });
 
     const restyle = () => {
@@ -253,7 +345,7 @@ export default function IndicatorChart({ ticker, data, indicators, companyName, 
       volumeRef.current = null;
       overlayRef.current = [];
     };
-  }, [mounted, data, applyData, indexByTime]);
+  }, [mounted, data, applyData, indexByTime, intraday]);
 
   // Rebuild indicator series whenever a toggle flips (keeps pane indices simple).
   useEffect(() => {
@@ -332,6 +424,16 @@ export default function IndicatorChart({ ticker, data, indicators, companyName, 
 
   useEffect(applyRange, [applyRange, mounted]);
 
+  const attribution = (
+    <>
+      {" "}
+      Charts by{" "}
+      <a href="https://www.tradingview.com/" target="_blank" rel="noopener noreferrer" className="underline">
+        TradingView Lightweight Charts
+      </a>
+      .
+    </>
+  );
   if (data.length === 0) {
     return (
       <div className="flex items-center justify-center text-sm text-text-secondary" style={{ height }}>
@@ -359,8 +461,10 @@ export default function IndicatorChart({ ticker, data, indicators, companyName, 
                 key={r.key}
                 type="button"
                 disabled={!ok}
-                title={ok ? undefined : `Not enough history (${Math.round(_spanDays(data))} days available)`}
-                onClick={() => setRange(r.key)}
+                title={
+                  ok ? undefined : r.intraday || r.key === "5Y" ? "Needs the live sidecar (npm run terminal)" : "Not enough history in the snapshot"
+                }
+                onClick={() => pickRange(r.key)}
                 className={`px-2 py-0.5 text-[11px] font-medium rounded border tabular-nums ${
                   range === r.key
                     ? "bg-text-primary text-bg-base border-text-primary"
@@ -379,7 +483,7 @@ export default function IndicatorChart({ ticker, data, indicators, companyName, 
               type="button"
               aria-pressed={on[t.key]}
               disabled={!hasIndicators}
-              title={hasIndicators ? undefined : "Indicators are precomputed for tracked tickers only"}
+              title={hasIndicators ? undefined : "Indicators need price history"}
               onClick={() => setOn((p) => ({ ...p, [t.key]: !p[t.key] }))}
               className={`inline-flex items-center gap-1 px-2 py-0.5 text-[11px] font-medium rounded border ${
                 on[t.key]
@@ -400,7 +504,7 @@ export default function IndicatorChart({ ticker, data, indicators, companyName, 
       <div className="relative">
         {bar && (
           <div className="absolute left-2 top-1 z-10 pointer-events-none text-[11px] tabular-nums text-text-secondary bg-bg-surface/80 rounded px-1">
-            <span className="text-text-primary font-medium">{ticker}</span> {bar.time} O{" "}
+            <span className="text-text-primary font-medium">{ticker}</span> {_fmtTime(bar.time)} O{" "}
             <span className="text-text-primary">{_money(bar.open)}</span> H{" "}
             <span className="text-text-primary">{_money(bar.high)}</span> L{" "}
             <span className="text-text-primary">{_money(bar.low)}</span> C{" "}
@@ -428,15 +532,22 @@ export default function IndicatorChart({ ticker, data, indicators, companyName, 
       </div>
 
       <p className="mt-1 text-[10px] text-text-secondary">
-        Daily bars, {data[0].time} to {last.time}.{" "}
-        {hasIndicators
-          ? "SMA, Bollinger (20, 2), RSI (14) and MACD precomputed on the full history."
-          : "Indicators are precomputed for tracked tickers only."}{" "}
-        Charts by{" "}
-        <a href="https://www.tradingview.com/" target="_blank" rel="noopener noreferrer" className="underline">
-          TradingView Lightweight Charts
-        </a>
-        .
+        {shown ? (
+          <>
+            Live {shown.interval} bars, {shown.source} {"\u00b7"} as of{" "}
+            {new Date(shown.asOf).toLocaleTimeString("en-US", { hour: "2-digit", minute: "2-digit" })}. SMA, Bollinger (20, 2), RSI (14)
+            and MACD computed in the browser from these closes{shown.interval === "1d" ? "" : ` (per ${shown.interval} bar)`}.
+          </>
+        ) : (
+          <>
+            Snapshot: daily bars from the committed report, {_fmtTime(data[0].time)} to {_fmtTime(last.time)}.{" "}
+            {hasIndicators ? "Indicators precomputed on the full history." : ""}
+            {failed ? " Live chart unavailable (sidecar down?)." : loading ? " Loading live chart..." : ""}
+          </>
+        )}
+        {shown && loading && " Loading..."}
+        {rangeDef.intraday && !wanted && loading && " Loading intraday..."}
+        {attribution}
       </p>
     </div>
   );
