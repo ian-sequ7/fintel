@@ -1,4 +1,5 @@
 ---
+import HotkeyNav from "../islands/HotkeyNav";
 import ThemeToggle from "../islands/ThemeToggle";
 import { WatchlistBadge } from "../islands/WatchlistManager";
 import PriceFreshness from "../composed/PriceFreshness.astro";
@@ -113,6 +114,9 @@ function _isGroupActive(group: NavGroup): boolean {
 
       <!-- Right side -->
       <div class="flex items-center gap-3">
+        <div class="hidden sm:block">
+          <HotkeyNav client:load />
+        </div>
         <div class="hidden sm:block">
           <PriceFreshness />
         </div>

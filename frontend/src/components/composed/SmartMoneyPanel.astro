@@ -1,0 +1,155 @@
+---
+/**
+ * Smart money for one ticker: tracked-fund 13F positions (smartMoneyV2), NANC weight and the
+ * 90-day insider summary from the policy context. Context only (IPS rule 12).
+ */
+import Panel from "../primitives/Panel.astro";
+import { getSmartMoneyV2, quarterLabel } from "../../data/report";
+import {
+  DASH,
+  changeText,
+  fmtCap,
+  fmtCount,
+  fmtPct,
+  fundAnchor,
+  fundHoldings,
+} from "../../data/stockView";
+import type { PolicyRow, SmartMoneyChange } from "../../data/types";
+
+interface Props {
+  ticker: string;
+  policyRow: PolicyRow | null;
+}
+
+const { ticker, policyRow } = Astro.props;
+const sm = getSmartMoneyV2();
+const unavailable = !sm || sm.funds.length === 0;
+const rows = fundHoldings(sm, ticker);
+const fresh = rows.filter((r) => !r.stale);
+const trackedCount = sm?.funds.length ?? 0;
+const freshTracked = sm?.funds.filter((f) => !f.stale).length ?? 0;
+const failedFunds = sm?.errors?.length ?? 0;
+const count = (c: SmartMoneyChange) => fresh.filter((r) => r.change === c).length;
+const summary = [
+  count("NEW") && `${count("NEW")} new`,
+  count("ADDED") && `${count("ADDED")} added`,
+  count("TRIMMED") && `${count("TRIMMED")} trimmed`,
+  count("SOLD_OUT") && `${count("SOLD_OUT")} sold out`,
+].filter(Boolean) as string[];
+
+const chipClass: Record<SmartMoneyChange, string> = {
+  NEW: "text-success border-success/40",
+  ADDED: "text-success border-success/40",
+  TRIMMED: "text-danger border-danger/40",
+  SOLD_OUT: "text-danger border-danger/40",
+  UNCHANGED: "text-text-secondary border-border",
+};
+
+const nanc = sm?.congress?.nanc ?? null;
+const nancHolding = nanc?.holdings.find((h) => h.ticker === ticker) ?? null;
+const ctx = policyRow?.context;
+const money = (v?: number | null) => (v == null ? "" : fmtCap(v));
+const latest = sm ? quarterLabel(sm.latestPeriod) : "";
+---
+
+<Panel
+  title="Smart money"
+  source={sm ? `SEC 13F, tracked funds (latest quarter ${latest}); NANC from N-PORT` : "SEC 13F"}
+  asOf={sm?.generatedAt?.slice(0, 10)}
+  class="h-full"
+>
+  <Fragment slot="aside">
+    {!unavailable && `${trackedCount} funds tracked`}
+  </Fragment>
+
+  <div class="text-[10px] text-text-secondary border border-border rounded px-1.5 py-0.5 mb-2 bg-bg-elevated" data-testid="smart-money-context">
+    Context only. Does not affect verdict or rank (IPS rule 12).
+  </div>
+
+  {unavailable ? (
+    <div class="text-xs text-warning" data-testid="smart-money-unavailable">
+      Smart money data unavailable this refresh{failedFunds ? ` (${failedFunds} fund fetch error${failedFunds === 1 ? "" : "s"})` : ""}.
+    </div>
+  ) : rows.length === 0 ? (
+    <>
+    <div class="text-xs text-text-primary" data-testid="smart-money-none">
+      Not held by any of the {trackedCount} tracked funds ({latest}).
+      {failedFunds > 0 && <span class="text-warning"> {failedFunds} fund fetch error{failedFunds === 1 ? "" : "s"}: absence may be incomplete.</span>}
+    </div>
+    <ul class="mt-2 text-[11px] text-text-secondary space-y-0.5" data-testid="smart-money-checked">
+      <li class="text-[10px] uppercase tracking-wider">Funds checked</li>
+      {sm?.funds.map((f) => (
+        <li class="flex justify-between">
+          <a href={`/smartmoney#${fundAnchor(f.cik)}`} class="hover:underline">{f.name}</a>
+          <span class="tabular-nums">{quarterLabel(f.period)}{f.stale ? " (stale)" : ""}</span>
+        </li>
+      ))}
+    </ul>
+    </>
+  ) : (
+    <>
+      <div class="text-xs text-text-primary mb-1.5">
+        Held by <b>{fresh.length}</b> of {freshTracked} current tracked funds{summary.length > 0 && <span class="text-text-secondary"> {"·"} {summary.join(", ")}</span>}
+      </div>
+      <table class="w-full text-[11px] tabular-nums" data-testid="smart-money-table">
+        <thead>
+          <tr class="text-left text-text-secondary border-b border-border">
+            <th class="py-0.5 pr-1 font-medium">Fund</th>
+            <th class="py-0.5 px-1 font-medium text-right">Shares</th>
+            <th class="py-0.5 px-1 font-medium text-right">Value</th>
+            <th class="py-0.5 px-1 font-medium text-right" title="Share of the fund's reported portfolio">% fund</th>
+            <th class="py-0.5 pl-1 font-medium text-right" title="Quarter over quarter change in shares">Q/Q</th>
+          </tr>
+        </thead>
+        <tbody>
+          {rows.map((r) => (
+            <tr class:list={["border-b border-border/60 align-top", r.stale && "opacity-60"]}>
+              <td class="py-1 pr-1">
+                <a href={`/smartmoney#${fundAnchor(r.cik)}`} class="text-text-primary font-medium hover:underline">{r.fund}</a>
+                <div class="text-[10px] text-text-secondary">
+                  {quarterLabel(r.period)}
+                  {r.stale && <span class="ml-1 px-1 border border-warning/50 rounded text-warning" title="Latest filing is older than the newest quarter">STALE</span>}
+                </div>
+              </td>
+              <td class="py-1 px-1 text-right text-text-primary">{r.change === "SOLD_OUT" ? DASH : fmtCount(r.shares)}</td>
+              <td class="py-1 px-1 text-right text-text-primary">{r.change === "SOLD_OUT" ? DASH : fmtCap(r.value)}</td>
+              <td class="py-1 px-1 text-right text-text-primary">{r.change === "SOLD_OUT" ? DASH : fmtPct(r.weightPct)}</td>
+              <td class="py-1 pl-1 text-right whitespace-nowrap">
+                <span class:list={["inline-block px-1 border rounded text-[10px] font-medium", chipClass[r.change]]}>{changeText(r.change, r.changePct)}</span>
+              </td>
+            </tr>
+          ))}
+        </tbody>
+      </table>
+      {rows.some((r) => r.stale) && (
+        <div class="text-[10px] text-text-secondary mt-1">STALE: fund's newest filing predates {latest}; excluded from the count above.</div>
+      )}
+    </>
+  )}
+
+  <div class="mt-2 pt-2 border-t border-border space-y-1 text-[11px]">
+    <div class="flex justify-between gap-2" data-testid="nanc-line">
+      <span class="text-text-secondary">NANC weight</span>
+      <span class="text-text-primary tabular-nums text-right">
+        {!nanc
+          ? "unavailable"
+          : nancHolding
+            ? `${fmtPct(nancHolding.weightPct)} of NANC (as of ${nanc.asOf})`
+            : `not held by NANC (as of ${nanc.asOf})`}
+      </span>
+    </div>
+    <div class="flex justify-between gap-2" data-testid="insider-line">
+      <span class="text-text-secondary">Insiders, 90d</span>
+      <span class="text-text-primary tabular-nums text-right">
+        {!policyRow
+          ? "not screened"
+          : !ctx
+            ? "unavailable"
+            : ctx.error
+              ? `unavailable (${ctx.error})`
+              : `${ctx.insiderBuys90d ?? DASH} buys${ctx.insiderBuyValue90d ? ` (${money(ctx.insiderBuyValue90d)})` : ""} · ${ctx.insiderSellsS90d ?? DASH} sells`}
+      </span>
+    </div>
+    {ctx && !ctx.error && <div class="text-[10px] text-text-secondary text-right">{ctx.source}, as of {ctx.asOf}. Open-market buys (P) and sells (S) only.</div>}
+  </div>
+</Panel>

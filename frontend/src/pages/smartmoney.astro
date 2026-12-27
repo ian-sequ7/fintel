@@ -6,6 +6,7 @@ import SmartMoneyCard from "../components/composed/SmartMoneyCard.astro";
 import MetricCard from "../components/primitives/MetricCard.astro";
 import Badge from "../components/primitives/Badge.astro";
 import { getAllStocks, getPicks, getSmartMoneySignals, getSmartMoneySummary, getSmartMoneyV2, quarterLabel } from "../data/report";
+import { fundAnchor } from "../data/stockView";
 
 // Flip to true to re-enable the 13F, congress, options and sentiment sections
 // once fund matching and the data sources are fixed.
@@ -172,6 +173,7 @@ const sentimentBg = getSentimentBg(sentimentRatio);
                 .slice(0, 10);
               const changes = f.positions.filter((p) => p.change !== "UNCHANGED");
               return (
+                <div id={fundAnchor(f.cik)} class="scroll-mt-24 target:ring-2 target:ring-border rounded-lg">
                 <Card>
                   <div class="flex flex-wrap items-center gap-2 mb-1">
                     <h3 class="font-semibold text-text-primary">{f.name}</h3>
@@ -217,6 +219,7 @@ const sentimentBg = getSentimentBg(sentimentRatio);
                     </ul>
                   )}
                 </Card>
+                </div>
               );
             })}
           </div>

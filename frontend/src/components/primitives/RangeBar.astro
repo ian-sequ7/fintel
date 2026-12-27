@@ -1,0 +1,35 @@
+---
+/** Low/high range with a marker for where `value` sits inside it. */
+import { DASH, fmtPrice } from "../../data/stockView";
+
+interface Props {
+  label: string;
+  low: number | null | undefined;
+  high: number | null | undefined;
+  value: number | null | undefined;
+  note?: string;
+}
+
+const { label, low, high, value, note } = Astro.props;
+const valid = low != null && high != null && value != null && high > low;
+const pct = valid ? Math.min(100, Math.max(0, ((value - low) / (high - low)) * 100)) : 0;
+---
+
+<div class="min-w-[9.5rem]" title={note}>
+  <div class="text-[10px] uppercase tracking-wider text-text-secondary">
+    {label}
+    {valid && <span class="normal-case tracking-normal"> {"·"} {pct.toFixed(0)}%</span>}
+  </div>
+  <div class="relative h-1.5 mt-1.5 mb-1 rounded-full bg-bg-elevated border border-border">
+    {valid && (
+      <span
+        class="absolute top-1/2 -translate-y-1/2 -translate-x-1/2 w-2 h-3 rounded-sm bg-text-primary"
+        style={`left:${pct}%`}
+      />
+    )}
+  </div>
+  <div class="flex justify-between text-[11px] tabular-nums text-text-primary">
+    <span>{low != null ? fmtPrice(low) : DASH}</span>
+    <span>{high != null ? fmtPrice(high) : DASH}</span>
+  </div>
+</div>

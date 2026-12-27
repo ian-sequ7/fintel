@@ -1,0 +1,26 @@
+---
+/**
+ * Dense terminal panel: small caps header, optional right-hand aside, and a
+ * "source · as of" footnote. Uses div/span (not headings or paragraphs) so the global typography
+ * rules in global.css do not override the compact sizing.
+ */
+interface Props {
+  title: string;
+  source?: string;
+  asOf?: string;
+  class?: string;
+  id?: string;
+}
+
+const { title, source, asOf, class: className = "", id } = Astro.props;
+const foot = [source, asOf ? `as of ${asOf}` : undefined].filter(Boolean).join(" · ");
+---
+
+<section id={id} class:list={["bg-bg-surface border border-border rounded-md flex flex-col scroll-mt-20", className]}>
+  <div class="flex items-center justify-between gap-2 px-3 py-1.5 border-b border-border">
+    <div class="text-[11px] font-semibold uppercase tracking-wider text-text-secondary">{title}</div>
+    <div class="text-[11px] text-text-secondary"><slot name="aside" /></div>
+  </div>
+  <div class="px-3 py-2 flex-1 min-w-0"><slot /></div>
+  {foot && <div class="px-3 py-1 border-t border-border text-[10px] text-text-secondary">{foot}</div>}
+</section>

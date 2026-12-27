@@ -1,15 +1,16 @@
 ---
 import Layout from "../../layouts/Layout.astro";
-import Card from "../../components/primitives/Card.astro";
 import Badge from "../../components/primitives/Badge.astro";
-import ConvictionBar from "../../components/primitives/ConvictionBar.astro";
-import NewsCard from "../../components/composed/NewsCard.astro";
+import Panel from "../../components/primitives/Panel.astro";
+import RangeBar from "../../components/primitives/RangeBar.astro";
 import PolicyPanel from "../../components/composed/PolicyPanel.astro";
-import SmartMoneyLine from "../../components/composed/SmartMoneyLine.astro";
-import PriceChart from "../../components/islands/PriceChart";
+import SmartMoneyPanel from "../../components/composed/SmartMoneyPanel.astro";
+import KeyStats from "../../components/composed/KeyStats.astro";
+import IndicatorChart from "../../components/islands/IndicatorChart";
 import { WatchlistButton } from "../../components/islands/WatchlistManager";
-import { getPicks, getAllStocks, getNewsForStock, getPolicyScreen, formatChange, formatPrice, formatLargeNumber } from "../../data/report";
-import type { StockPick, StockDetail, LiteStock, PolicyRow } from "../../data/types";
+import { getPicks, getAllStocks, getNewsForStock, getPolicyScreen, formatRelativeTime, getReportSync } from "../../data/report";
+import { DASH, fmtCap, fmtCount, fmtMultiple, fmtPct, fmtPrice, fmtSigned } from "../../data/stockView";
+import type { StockPick, StockDetail, LiteStock, PolicyRow, PricePoint } from "../../data/types";
 // Import stockDetails directly for SSG (it's split from report.json)
 import stockDetailsData from "../../../public/data/stockDetails.json";
 
@@ -36,7 +37,8 @@ export function getStaticPaths() {
     props: {
       stock: pick,
       isPick: true,
-      priceHistory: priceHistoryByTicker.get(pick.ticker) ?? [],
+      // Indicators are index-aligned with the detail record's 1Y history, so prefer it over allStocks' 90d
+      priceHistory: stockDetails[pick.ticker]?.priceHistory ?? priceHistoryByTicker.get(pick.ticker) ?? [],
       stockDetail: stockDetails[pick.ticker] ?? null,
     },
   }));
@@ -61,419 +63,147 @@ export function getStaticPaths() {
 interface Props {
   stock: StockPick | LiteStock;
   isPick: boolean;
-  priceHistory: import("../../data/types").PricePoint[];
+  priceHistory: PricePoint[];
   stockDetail: StockDetail | null;
 }
 
 const { stock, isPick, priceHistory, stockDetail } = Astro.props;
-// Cast to StockPick for pick-specific fields (only accessed when isPick is true)
 const pick = stock as StockPick;
-// Cast to LiteStock to access fundamentals for non-picks
 const liteStock = stock as LiteStock;
-
-// Get fundamentals from either stockDetail (for picks) or directly from stock (for all stocks)
 const fundamentals = stockDetail?.fundamentals ?? liteStock.fundamentals ?? null;
+const policyRow: PolicyRow | null = getPolicyScreen()?.rows.find((r) => r.ticker === stock.ticker) ?? null;
+const companyNews = getNewsForStock(stock.ticker).slice(0, 6);
 
-// Policy screen row for this ticker (null = not screened)
-const policyRow: PolicyRow | null =
-  getPolicyScreen()?.rows.find((r) => r.ticker === stock.ticker) ?? null;
+const lastBar = priceHistory[priceHistory.length - 1];
+const asOf = lastBar?.time ?? getReportSync().generatedAt.slice(0, 10);
+const up = stock.priceChange >= 0;
+const sector = String(stock.sector ?? "").replace(/_/g, " ").replace(/^./, (c) => c.toUpperCase());
+const indices = (stock as { indices?: string[] }).indices ?? [];
+const rel = stock.volume != null && fundamentals?.avgVolume ? stock.volume / fundamentals.avgVolume : null;
+const verdictVariant = { PASS: "bullish", FAIL: "bearish", INCOMPLETE: "caution" } as const;
 
-// Get company news for this ticker
-const companyNews = getNewsForStock(stock.ticker);
+const timeframeLabels = { short: "Short-term", medium: "Medium-term", long: "Long-term" } as const;
 
-const timeframeLabels = {
-  short: "Short-term",
-  medium: "Medium-term",
-  long: "Long-term",
-};
-
-const timeframeColors = {
-  short: "info",
-  medium: "caution",
-  long: "bullish",
-} as const;
-
-function _formatPrice(price: number | undefined): string {
-  if (price === undefined) return "-";
-  return formatPrice(price);
-}
-
-function _formatLargeNumber(num: number | undefined): string {
-  if (num === undefined) return "-";
-  return formatLargeNumber(num);
-}
-
-// Calculate trade progress metrics
-function _calculateTradeProgress() {
-  const entry = pick.entryPrice;
-  const target = pick.targetPrice;
-  const stop = pick.stopLoss;
-  const current = pick.currentPrice;
-
+function _tradeProgress() {
+  const { entryPrice: entry, targetPrice: target, stopLoss: stop, currentPrice: current } = pick;
   if (!entry || !target) return null;
-
-  const gainFromEntry = current - entry;
-  const gainPctFromEntry = (gainFromEntry / entry) * 100;
-  const potentialGain = target - entry;
-  const progressToTarget = potentialGain > 0 ? Math.min(100, Math.max(0, ((current - entry) / potentialGain) * 100)) : 0;
-
-  // Risk/reward ratio
-  const riskAmount = stop ? entry - stop : entry * 0.1; // Assume 10% if no stop
-  const rewardAmount = target - entry;
-  const riskReward = riskAmount > 0 ? rewardAmount / riskAmount : 0;
-
+  const gain = current - entry;
+  const potential = target - entry;
+  const progress = potential > 0 ? Math.min(100, Math.max(0, (gain / potential) * 100)) : 0;
+  const risk = stop ? entry - stop : entry * 0.1;
   return {
-    gainFromEntry,
-    gainPctFromEntry,
-    progressToTarget,
-    riskReward,
-    isInProfit: gainFromEntry >= 0,
-    targetReached: current >= target,
-    stopTriggered: stop ? current <= stop : false,
+    gain,
+    gainPct: (gain / entry) * 100,
+    progress,
+    riskReward: risk > 0 ? potential / risk : 0,
+    status: current >= target ? "Target hit" : stop && current <= stop ? "Stop triggered" : gain >= 0 ? "In profit" : "Below entry",
   };
 }
-
-const tradeProgress = isPick ? _calculateTradeProgress() : null;
+const trade = isPick ? _tradeProgress() : null;
 ---
 
-<Layout title={`${stock.ticker} - ${stock.companyName}`} description={`${stock.companyName} (${stock.ticker}) stock analysis${isPick ? " with investment thesis, risk factors, and key metrics" : ""}.`}>
-  <!-- 1. Back link -->
-  <a
-    href={isPick ? "/policy" : "/heatmap"}
-    class="inline-flex items-center gap-1 text-sm text-text-secondary hover:text-accent transition-colors mb-6"
-  >
-    ← Back to {isPick ? "Policy Screen" : "Heat Map"}
-  </a>
-
-  <!-- 2. Stock header -->
-  <div class="bg-bg-surface border border-border rounded-lg p-6 mb-6">
-    <div class="flex flex-col lg:flex-row lg:items-start justify-between gap-6">
-      <!-- Left: Ticker, name, price -->
-      <div class="flex-1">
-        <div class="flex items-center justify-between mb-2">
-          <div class="flex items-center gap-3">
-            <h1 class="text-3xl font-bold text-text-primary font-mono">{stock.ticker}</h1>
-            {isPick && <Badge text={timeframeLabels[pick.timeframe]} variant={timeframeColors[pick.timeframe]} />}
-            {!isPick && <Badge text="S&P 500" variant="default" />}
-          </div>
-          <div class="flex items-center gap-2">
-            <WatchlistButton client:load ticker={stock.ticker} companyName={stock.companyName} size="md" variant="icon" />
-          </div>
-        </div>
-        <p class="text-lg text-text-secondary mb-4">{stock.companyName}</p>
-
-        <!-- Price and change -->
-        <div class="flex items-baseline gap-3 mb-4">
-          <span class="text-4xl font-bold text-text-primary">
-            {_formatPrice(stock.currentPrice)}
-          </span>
-          <span
-            class:list={[
-              "text-lg font-medium flex items-center gap-1",
-              stock.priceChange >= 0 ? "text-success" : "text-danger",
-            ]}
-          >
-            <span>{stock.priceChange >= 0 ? "↑" : "↓"}</span>
-            {formatChange(stock.priceChange)} ({formatChange(stock.priceChangePercent, true)})
-          </span>
-        </div>
-
-        <!-- Conviction bar (picks only) -->
-        {isPick && (
-          <div class="max-w-xs">
-            <p class="text-xs font-medium text-text-secondary uppercase tracking-wide mb-2">
-              Conviction Score
-            </p>
-            <ConvictionBar score={pick.convictionScore} showLabel />
-          </div>
-        )}
+<Layout title={`${stock.ticker} - ${stock.companyName}`} description={`${stock.companyName} (${stock.ticker}) quote, chart, tracked-fund holdings and policy screen.`}>
+  <!-- Quote header -->
+  <div class="bg-bg-surface border border-border rounded-md px-3 py-2 mb-3" data-testid="quote-header">
+    <div class="flex flex-wrap items-center gap-x-3 gap-y-1">
+      <span class="text-2xl font-bold font-mono text-text-primary leading-none">{stock.ticker}</span>
+      <span class="text-sm text-text-primary">{stock.companyName}</span>
+      <Badge text={sector || "Unclassified"} variant="neutral" />
+      {indices.map((i) => <Badge text={i} variant="neutral" />)}
+      {policyRow && <Badge text={`Policy ${policyRow.verdict}`} variant={verdictVariant[policyRow.verdict]} />}
+      {isPick && <Badge text={`Pick \u00b7 ${timeframeLabels[pick.timeframe]}`} variant="info" />}
+      <div class="ml-auto"><WatchlistButton client:load ticker={stock.ticker} companyName={stock.companyName} size="md" variant="icon" /></div>
+    </div>
+    <div class="flex flex-wrap items-end gap-x-6 gap-y-2 mt-2">
+      <div class="flex items-baseline gap-2 tabular-nums">
+        <span class="text-3xl font-semibold text-text-primary leading-none">{fmtPrice(stock.currentPrice)}</span>
+        <span class:list={["text-sm font-medium", up ? "text-success" : "text-danger"]}>
+          {up ? "\u25b2" : "\u25bc"} {fmtSigned(stock.priceChange)} ({fmtSigned(stock.priceChangePercent, 2, "%")})
+        </span>
       </div>
-
-      <!-- Right: Entry/Target/Stop prices (picks only) -->
-      {isPick && (
-        <div class="flex gap-6 lg:gap-8">
-          {pick.entryPrice && (
-            <div class="text-center">
-              <p class="text-xs text-text-secondary uppercase tracking-wide mb-1">Entry</p>
-              <p class="text-xl font-semibold text-text-primary">{_formatPrice(pick.entryPrice)}</p>
-            </div>
-          )}
-          {pick.targetPrice && (
-            <div class="text-center">
-              <p class="text-xs text-text-secondary uppercase tracking-wide mb-1">Target</p>
-              <p class="text-xl font-semibold text-success">{_formatPrice(pick.targetPrice)}</p>
-            </div>
-          )}
-          {pick.stopLoss && (
-            <div class="text-center">
-              <p class="text-xs text-text-secondary uppercase tracking-wide mb-1">Stop</p>
-              <p class="text-xl font-semibold text-danger">{_formatPrice(pick.stopLoss)}</p>
-            </div>
-          )}
+      <RangeBar label="Day range" low={lastBar?.low} high={lastBar?.high} value={stock.currentPrice} note={`Daily bar ${asOf}`} />
+      <RangeBar label="52-week range" low={fundamentals?.fiftyTwoWeekLow} high={fundamentals?.fiftyTwoWeekHigh} value={stock.currentPrice} />
+      <div class="tabular-nums">
+        <div class="text-[10px] uppercase tracking-wider text-text-secondary">Market cap</div>
+        <div class="text-sm font-medium text-text-primary">{fmtCap(stock.marketCap)}</div>
+      </div>
+      <div class="tabular-nums">
+        <div class="text-[10px] uppercase tracking-wider text-text-secondary">Volume / avg</div>
+        <div class="text-sm font-medium text-text-primary">
+          {fmtCount(stock.volume)} <span class="text-text-secondary font-normal">/ {fmtCount(fundamentals?.avgVolume)}</span>
+          {rel != null && <span class:list={["ml-1 text-xs", rel >= 1.5 ? "text-warning font-semibold" : "text-text-secondary"]}>{fmtMultiple(rel)}</span>}
+        </div>
+      </div>
+      {trade && (
+        <div class="tabular-nums border-l border-border pl-4 flex gap-4 text-sm">
+          <div><div class="text-[10px] uppercase tracking-wider text-text-secondary">Entry</div>{fmtPrice(pick.entryPrice)}</div>
+          <div><div class="text-[10px] uppercase tracking-wider text-text-secondary">Target</div><span class="text-success">{fmtPrice(pick.targetPrice)}</span></div>
+          <div><div class="text-[10px] uppercase tracking-wider text-text-secondary">Stop</div><span class="text-danger">{fmtPrice(pick.stopLoss)}</span></div>
+          <div><div class="text-[10px] uppercase tracking-wider text-text-secondary">Since entry</div><span class:list={[trade.gain >= 0 ? "text-success" : "text-danger"]}>{fmtSigned(trade.gainPct, 2, "%")}</span></div>
+          <div><div class="text-[10px] uppercase tracking-wider text-text-secondary">To target</div>{trade.progress.toFixed(0)}%</div>
+          <div><div class="text-[10px] uppercase tracking-wider text-text-secondary">R:R</div>1:{trade.riskReward.toFixed(1)}</div>
+          <div><div class="text-[10px] uppercase tracking-wider text-text-secondary">Status</div>{trade.status}</div>
         </div>
       )}
     </div>
+    <div class="text-[10px] text-text-secondary mt-1.5">Yahoo Finance via report.json {"\u00b7"} daily data as of {asOf}</div>
   </div>
 
-  <!-- Trade Progress Section -->
-  {tradeProgress && (
-    <div class="bg-bg-surface border border-border rounded-lg p-6 mb-6">
-      <h2 class="text-lg font-semibold text-text-primary mb-4">Trade Progress</h2>
+  <!-- Above the fold: chart + smart money -->
+  <div class="grid lg:grid-cols-[minmax(0,1fr)_26rem] gap-3 mb-3">
+    <Panel title="Price chart" source="Yahoo Finance daily OHLCV via report.json" asOf={asOf}>
+      <IndicatorChart client:load ticker={stock.ticker} companyName={stock.companyName} data={priceHistory} indicators={stockDetail?.indicators ?? null} height={380} />
+    </Panel>
+    <SmartMoneyPanel ticker={stock.ticker} policyRow={policyRow} />
+  </div>
 
-      <div class="grid sm:grid-cols-2 lg:grid-cols-4 gap-6">
-        <!-- Performance since entry -->
-        <div>
-          <p class="text-xs text-text-secondary uppercase tracking-wide mb-1">Since Entry</p>
-          <p class:list={[
-            "text-2xl font-bold",
-            tradeProgress.isInProfit ? "text-success" : "text-danger"
-          ]}>
-            {tradeProgress.isInProfit ? "+" : ""}{tradeProgress.gainPctFromEntry.toFixed(2)}%
-          </p>
-          <p class:list={[
-            "text-sm",
-            tradeProgress.isInProfit ? "text-success" : "text-danger"
-          ]}>
-            {tradeProgress.isInProfit ? "+" : ""}{formatChange(tradeProgress.gainFromEntry)}
-          </p>
-        </div>
+  <KeyStats
+    price={stock.currentPrice}
+    priceChange={stock.priceChange}
+    marketCap={stock.marketCap}
+    volume={stock.volume}
+    fundamentals={fundamentals}
+    history={priceHistory}
+    asOf={asOf}
+  />
 
-        <!-- Progress to target -->
-        <div>
-          <p class="text-xs text-text-secondary uppercase tracking-wide mb-1">Progress to Target</p>
-          <div class="flex items-center gap-3">
-            <div class="flex-1 h-3 bg-bg-elevated rounded-full overflow-hidden">
-              <div
-                class:list={[
-                  "h-full rounded-full transition-all",
-                  tradeProgress.targetReached ? "bg-success" : tradeProgress.isInProfit ? "bg-accent" : "bg-danger"
-                ]}
-                style={`width: ${Math.max(0, tradeProgress.progressToTarget)}%`}
-              />
-            </div>
-            <span class="text-lg font-bold text-text-primary">
-              {Math.round(tradeProgress.progressToTarget)}%
-            </span>
-          </div>
-          {tradeProgress.targetReached && (
-            <p class="text-sm text-success font-medium mt-1">Target Reached!</p>
-          )}
-        </div>
-
-        <!-- Risk/Reward ratio -->
-        <div>
-          <p class="text-xs text-text-secondary uppercase tracking-wide mb-1">Risk/Reward</p>
-          <p class="text-2xl font-bold text-text-primary">
-            1:{tradeProgress.riskReward.toFixed(1)}
-          </p>
-          <p class="text-sm text-text-secondary">
-            {tradeProgress.riskReward >= 2 ? "Favorable" : tradeProgress.riskReward >= 1 ? "Neutral" : "Unfavorable"}
-          </p>
-        </div>
-
-        <!-- Status -->
-        <div>
-          <p class="text-xs text-text-secondary uppercase tracking-wide mb-1">Status</p>
-          {tradeProgress.targetReached ? (
-            <div class="flex items-center gap-2">
-              <span class="w-3 h-3 rounded-full bg-success" />
-              <span class="text-lg font-bold text-success">Target Hit</span>
-            </div>
-          ) : tradeProgress.stopTriggered ? (
-            <div class="flex items-center gap-2">
-              <span class="w-3 h-3 rounded-full bg-danger" />
-              <span class="text-lg font-bold text-danger">Stop Triggered</span>
-            </div>
-          ) : tradeProgress.isInProfit ? (
-            <div class="flex items-center gap-2">
-              <span class="w-3 h-3 rounded-full bg-success animate-pulse" />
-              <span class="text-lg font-bold text-success">In Profit</span>
-            </div>
-          ) : (
-            <div class="flex items-center gap-2">
-              <span class="w-3 h-3 rounded-full bg-warning" />
-              <span class="text-lg font-bold text-warning">Below Entry</span>
-            </div>
-          )}
-        </div>
-      </div>
-    </div>
-  )}
-
-  <div class="grid lg:grid-cols-3 gap-6">
-    <!-- Main content (2 cols) -->
-    <div class="lg:col-span-2 space-y-6">
-      <!-- 3. Price chart -->
-      <Card title="Price Chart">
-        <div class="h-[480px] overflow-hidden">
-          {priceHistory.length > 0 ? (
-            <PriceChart ticker={stock.ticker} data={priceHistory} height={400} client:visible />
-          ) : (
-            <div class="h-full flex items-center justify-center text-text-secondary">
-              <div class="text-center">
-                <p class="text-lg mb-2">Historical price data not available</p>
-                <p class="text-sm">Chart data is being fetched. Try refreshing the page.</p>
-              </div>
-            </div>
-          )}
-        </div>
-      </Card>
-
-      <!-- 4. Thesis card (picks only) -->
-      {isPick && pick.thesis && (
-        <Card title="Investment Thesis">
-          <p class="text-text-primary leading-relaxed text-base">{pick.thesis}</p>
-        </Card>
-      )}
-
-      <!-- 5. Risk factors card (picks only) -->
+  <div class="grid lg:grid-cols-3 gap-3 mt-3">
+    <div class="lg:col-span-2 space-y-3">
+      <PolicyPanel row={policyRow} marketCap={stock.marketCap} revenueGrowth={fundamentals?.revenueGrowth} />
+      <Panel title="Profile" source="Report data; no business description in the current dataset">
+        <dl class="grid grid-cols-[auto_1fr] gap-x-3 gap-y-0.5 text-xs">
+          <dt class="text-text-secondary">Company</dt><dd class="text-text-primary text-right">{stock.companyName}</dd>
+          <dt class="text-text-secondary">Sector</dt><dd class="text-text-primary text-right">{sector || DASH}</dd>
+          <dt class="text-text-secondary">Indices</dt><dd class="text-text-primary text-right">{indices.length ? indices.join(", ") : DASH}</dd>
+          <dt class="text-text-secondary">Policy screen</dt><dd class="text-text-primary text-right">{policyRow ? policyRow.verdict : "not screened"}</dd>
+        </dl>
+      </Panel>
       {isPick && (
-        <Card title="Risk Factors">
-          {pick.riskFactors.length === 0 ? (
-            <p class="text-text-secondary">No specific risk factors identified.</p>
-          ) : (
-            <ul class="space-y-3">
-              {pick.riskFactors.map((risk) => (
-                <li class="flex items-start gap-3">
-                  <span class="flex-shrink-0 w-6 h-6 rounded-full bg-danger/15 text-danger flex items-center justify-center text-sm">!</span>
-                  <span class="text-text-primary">{risk}</span>
-                </li>
-              ))}
+        <Panel title="Thesis and risks" source="Fintel pick model" asOf={getReportSync().generatedAt.slice(0, 10)}>
+          <div class="text-sm text-text-primary leading-snug">{pick.thesis}</div>
+          {pick.riskFactors.length > 0 && (
+            <ul class="mt-2 space-y-0.5 text-xs text-text-primary list-disc pl-4">
+              {pick.riskFactors.map((r) => <li>{r}</li>)}
             </ul>
           )}
-        </Card>
-      )}
-
-      <!-- Policy screen (all stocks) -->
-      <PolicyPanel row={policyRow} />
-      <SmartMoneyLine ticker={stock.ticker} />
-
-      <!-- Lite stock notice -->
-      {!isPick && (
-        <Card title="AI Analysis">
-          <div class="text-center py-6">
-            <p class="text-text-secondary mb-3">
-              This stock is part of the S&P 500 index but hasn't been selected as an AI pick.
-            </p>
-            <a href="/policy" class="text-accent hover:underline">
-              View Policy Screen →
-            </a>
-          </div>
-        </Card>
+        </Panel>
       )}
     </div>
-
-    <!-- Sidebar (1 col) -->
-    <div class="space-y-6">
-      <!-- Key metrics - show for ALL stocks with fundamentals -->
-      <Card title="Key Metrics">
-        <div class="space-y-0">
-          {/* Market Cap - available for all stocks */}
-          <div class="flex justify-between py-3 border-b border-border">
-            <span class="text-text-secondary">Market Cap</span>
-            <span class="font-medium text-text-primary">
-              {_formatLargeNumber(stock.marketCap)}
-            </span>
-          </div>
-          {/* Volume - available for all stocks */}
-          <div class="flex justify-between py-3 border-b border-border">
-            <span class="text-text-secondary">Volume</span>
-            <span class="font-medium text-text-primary">
-              {_formatLargeNumber(stock.volume)}
-            </span>
-          </div>
-          {/* Additional metrics - now available for ALL stocks */}
-          {fundamentals && (
-            <>
-              <div class="flex justify-between py-3 border-b border-border">
-                <span class="text-text-secondary">P/E (Trailing)</span>
-                <span class="font-medium text-text-primary">
-                  {fundamentals.peTrailing?.toFixed(1) ?? "-"}
-                </span>
-              </div>
-              <div class="flex justify-between py-3 border-b border-border">
-                <span class="text-text-secondary">P/E (Forward)</span>
-                <span class="font-medium text-text-primary">
-                  {fundamentals.peForward?.toFixed(1) ?? "-"}
-                </span>
-              </div>
-              <div class="flex justify-between py-3 border-b border-border">
-                <span class="text-text-secondary">52W High</span>
-                <span class="font-medium text-text-primary">
-                  {_formatPrice(fundamentals.fiftyTwoWeekHigh)}
-                </span>
-              </div>
-              <div class="flex justify-between py-3 border-b border-border">
-                <span class="text-text-secondary">52W Low</span>
-                <span class="font-medium text-text-primary">
-                  {_formatPrice(fundamentals.fiftyTwoWeekLow)}
-                </span>
-              </div>
-              {fundamentals.revenueGrowth !== undefined && (
-                <div class="flex justify-between py-3 border-b border-border">
-                  <span class="text-text-secondary">Revenue Growth</span>
-                  <span class="font-medium text-text-primary">
-                    {(fundamentals.revenueGrowth * 100).toFixed(1)}%
-                  </span>
-                </div>
-              )}
-              {fundamentals.profitMargin !== undefined && (
-                <div class="flex justify-between py-3 border-b border-border">
-                  <span class="text-text-secondary">Profit Margin</span>
-                  <span class="font-medium text-text-primary">
-                    {(fundamentals.profitMargin * 100).toFixed(1)}%
-                  </span>
-                </div>
-              )}
-              {fundamentals.priceToBook !== undefined && fundamentals.priceToBook !== null && (
-                <div class="flex justify-between py-3 border-b border-border">
-                  <span class="text-text-secondary">P/B Ratio</span>
-                  <span class="font-medium text-text-primary">
-                    {fundamentals.priceToBook.toFixed(2)}
-                  </span>
-                </div>
-              )}
-              {fundamentals.dividendYield !== undefined && fundamentals.dividendYield !== null && (
-                <div class="flex justify-between py-3 border-b border-border">
-                  <span class="text-text-secondary">Dividend Yield</span>
-                  <span class="font-medium text-text-primary">
-                    {fundamentals.dividendYield.toFixed(2)}%
-                  </span>
-                </div>
-              )}
-              {fundamentals.beta !== undefined && fundamentals.beta !== null && (
-                <div class="flex justify-between py-3 border-b border-border">
-                  <span class="text-text-secondary">Beta</span>
-                  <span class="font-medium text-text-primary">
-                    {fundamentals.beta.toFixed(2)}
-                  </span>
-                </div>
-              )}
-              {fundamentals.avgVolume !== undefined && (
-                <div class="flex justify-between py-3">
-                  <span class="text-text-secondary">Avg Volume</span>
-                  <span class="font-medium text-text-primary">
-                    {_formatLargeNumber(fundamentals.avgVolume)}
-                  </span>
-                </div>
-              )}
-            </>
-          )}
-        </div>
-      </Card>
-
-      <!-- 6. Related news card -->
-      <Card title="Related News">
+    <div class="space-y-3">
+      <Panel title="News" source="Report news feed (RSS headlines)" asOf={companyNews[0] ? companyNews[0].publishedAt.slice(0, 10) : undefined}>
         {companyNews.length === 0 ? (
-          <p class="text-text-secondary text-sm py-4 text-center">No recent news for this stock.</p>
+          <div class="text-xs text-text-secondary">No recent headlines mention {stock.ticker}.</div>
         ) : (
-          <div class="space-y-3">
-            {companyNews.slice(0, 5).map((news) => (
-              <NewsCard news={news} compact />
+          <ul class="space-y-1.5">
+            {companyNews.map((n) => (
+              <li class="text-xs leading-snug">
+                <a href={n.url} target="_blank" rel="noopener noreferrer" class="text-text-primary hover:underline">{n.headline}</a>
+                <div class="text-[10px] text-text-secondary">{n.source} {"\u00b7"} {formatRelativeTime(n.publishedAt)}</div>
+              </li>
             ))}
-          </div>
+          </ul>
         )}
-      </Card>
+      </Panel>
     </div>
   </div>
 </Layout>
