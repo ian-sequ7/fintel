@@ -1,16 +1,9 @@
 ---
 import Layout from "../layouts/Layout.astro";
 import Card from "../components/primitives/Card.astro";
-import FilterBar from "../components/composed/FilterBar.astro";
-import SmartMoneyCard from "../components/composed/SmartMoneyCard.astro";
-import MetricCard from "../components/primitives/MetricCard.astro";
 import Badge from "../components/primitives/Badge.astro";
-import { getAllStocks, getPicks, getSmartMoneySignals, getSmartMoneySummary, getSmartMoneyV2, quarterLabel } from "../data/report";
+import { getSmartMoneyV2, getUniverse, quarterLabel } from "../data/report";
 import { fundAnchor } from "../data/stockView";
-
-// Flip to true to re-enable the 13F, congress, options and sentiment sections
-// once fund matching and the data sources are fixed.
-const SHOW_UNVERIFIED_SMART_MONEY = false;
 
 // Verified section: SEC 13F filings of tracked funds plus NANC (N-PORT).
 const SHOW_VERIFIED_13F = true;
@@ -25,8 +18,8 @@ const chipVariant = {
 } as const;
 const chipLabel = { NEW: "NEW", ADDED: "ADDED", TRIMMED: "TRIMMED", SOLD_OUT: "SOLD OUT" } as const;
 
-// Stock pages are prerendered only for picks and allStocks (see stock/[ticker].astro getStaticPaths)
-const stockPages = new Set([...getPicks("all"), ...getAllStocks()].map((s) => s.ticker));
+// Every universe ticker has a stock page (rendered per request).
+const stockPages = new Set(getUniverse().map((s) => s.ticker));
 
 const funds = sm?.funds ?? [];
 const mostHeld = Object.entries(sm?.byTicker ?? {})
@@ -39,55 +32,9 @@ const nancHoldings = [...(nanc?.holdings ?? [])].sort((a, b) => b.weightPct - a.
 const allStale = funds.length > 0 && funds.every((f) => f.stale);
 const _fmtPct = (v: number | null | undefined, d = 1) => (v == null ? "n/a" : `${v.toFixed(d)}%`);
 
-// Get filter from URL query param
-const url = Astro.url;
-const filterParam = url.searchParams.get("filter") || "all";
-const validFilters = ["all", "congress", "options", "13f"] as const;
-const currentFilter = validFilters.includes(filterParam as any) ? filterParam : "all";
-
-// Get signals based on filter and summary
-const allSignals = getSmartMoneySignals(currentFilter as any);
-const summary = getSmartMoneySummary();
-
-// Filter tabs
-const filterTabs = [
-  { value: "all", label: "All Signals", href: "/smartmoney" },
-  { value: "congress", label: `Congress (${summary.congress})`, href: "/smartmoney?filter=congress" },
-  { value: "options", label: `Options (${summary.options})`, href: "/smartmoney?filter=options" },
-  { value: "13f", label: `13F Holdings (${summary.hedgeFunds})`, href: "/smartmoney?filter=13f" },
-];
-
-// Calculate sentiment (more buys than sells = bullish)
-const sentimentRatio = summary.total > 0
-  ? summary.buySignals / summary.total
-  : 0.5;
-
-function getSentimentLabel(ratio: number): string {
-  if (ratio >= 0.7) return "Strongly Bullish";
-  if (ratio >= 0.55) return "Mildly Bullish";
-  if (ratio <= 0.3) return "Strongly Bearish";
-  if (ratio <= 0.45) return "Mildly Bearish";
-  return "Neutral";
-}
-
-function getSentimentColor(ratio: number): string {
-  if (ratio >= 0.6) return "text-success";
-  if (ratio <= 0.4) return "text-danger";
-  return "text-warning";
-}
-
-function getSentimentBg(ratio: number): string {
-  if (ratio >= 0.6) return "bg-success/15 border-success/30";
-  if (ratio <= 0.4) return "bg-danger/15 border-danger/30";
-  return "bg-warning/15 border-warning/30";
-}
-
-const sentimentLabel = getSentimentLabel(sentimentRatio);
-const sentimentColor = getSentimentColor(sentimentRatio);
-const sentimentBg = getSentimentBg(sentimentRatio);
 ---
 
-<Layout title="Smart Money Radar" description="Track institutional activity including Congress trades, unusual options activity, and hedge fund 13F filings.">
+<Layout title="Smart Money Radar" description="SEC 13F filings of tracked funds and the NANC fund holdings.">
   <!-- Page header -->
   <div class="mb-6">
     <h1 class="text-2xl font-bold text-text-primary">Smart Money Radar</h1>
@@ -259,102 +206,20 @@ const sentimentBg = getSentimentBg(sentimentRatio);
     </section>
   )}
 
-  {!SHOW_UNVERIFIED_SMART_MONEY ? (
+  {!showVerified && (
     <Card>
       <div class="text-center py-8">
-        <p class="text-text-secondary">
-          The 13F, Congress and unusual-options sections are hidden while their data is being fixed.
-        </p>
-        <p class="text-text-secondary text-sm mt-2">
-          Insider buying and selling context is shown on each stock's Policy Screen panel.
-        </p>
+        <p class="text-text-secondary">No SEC 13F smart money data in this report.</p>
         <a href="/policy" class="text-accent hover:underline text-sm mt-3 inline-block">Go to Policy Screen →</a>
       </div>
     </Card>
-  ) : (
-    <Fragment>
-  <!-- Summary cards row -->
-  <section class="mb-8">
-    <div class="grid grid-cols-2 md:grid-cols-5 gap-4">
-      <!-- Sentiment overview card -->
-      <div class:list={["rounded-lg border p-4", sentimentBg]}>
-        <div class="text-sm text-text-secondary mb-1">Net Sentiment</div>
-        <div class:list={["text-2xl font-bold", sentimentColor]}>
-          {sentimentLabel}
-        </div>
-        <div class="text-xs text-text-secondary mt-1">
-          {summary.buySignals} buys / {summary.sellSignals} sells
-        </div>
-      </div>
-
-      <!-- Total signals -->
-      <MetricCard
-        title="Total Signals"
-        value={summary.total.toString()}
-        subtitle="All sources"
-      />
-
-      <!-- Congress trades -->
-      <MetricCard
-        title="Congress Trades"
-        value={summary.congress.toString()}
-        subtitle="Politician transactions"
-      />
-
-      <!-- Unusual options -->
-      <MetricCard
-        title="Unusual Options"
-        value={summary.options.toString()}
-        subtitle="High volume/OI ratio"
-      />
-
-      <!-- 13F hedge fund holdings -->
-      <MetricCard
-        title="13F Holdings"
-        value={summary.hedgeFunds.toString()}
-        subtitle="Hedge fund activity"
-      />
-    </div>
-  </section>
-
-  <!-- Filters -->
-  <div class="mb-6">
-    <FilterBar
-      tabs={filterTabs}
-      currentValue={currentFilter}
-    />
-  </div>
-
-  <!-- Signals list -->
-  {allSignals.length === 0 ? (
-    <Card>
-      <div class="text-center py-12">
-        <div class="text-4xl mb-4">📡</div>
-        <p class="text-text-secondary">
-          No smart money signals detected recently.
-        </p>
-        <p class="text-text-secondary text-sm mt-2">
-          Check back later for Congress trades and unusual options activity.
-        </p>
-      </div>
-    </Card>
-  ) : (
-    <div class="space-y-4">
-      {allSignals.map((signal) => (
-        <SmartMoneyCard signal={signal} />
-      ))}
-    </div>
-  )}
-
-    </Fragment>
   )}
 
   <!-- Disclaimer -->
   <div class="mt-8 p-4 bg-bg-elevated rounded-lg border border-border">
     <p class="text-xs text-text-secondary">
-      <strong>Disclaimer:</strong> Smart money signals are for informational purposes only.
-      Congress trades are disclosed 45 days after transaction. Unusual options activity
-      may reflect hedging rather than directional bets. 13F filings are released quarterly
+      <strong>Disclaimer:</strong> Smart money data is for informational purposes only.
+      13F filings are released quarterly
       and may be 45+ days delayed. Always do your own research.
     </p>
   </div>

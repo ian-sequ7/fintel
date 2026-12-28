@@ -1,0 +1,10429 @@
+{
+ "generatedAt": "2026-12-27T05:04:31+00:00",
+ "rule": "US-listed, market cap >= $10B \u222a S&P500/Dow/NDX",
+ "count": 927,
+ "tickers": [
+  {
+   "ticker": "A",
+   "cik": 1090872,
+   "exchange": "NYQ",
+   "name": "Agilent Technologies, Inc.",
+   "indices": [
+    "S&P 500"
+   ],
+   "foreign": false,
+   "primary": true,
+   "sector": "healthcare"
+  },
+  {
+   "ticker": "AAPL",
+   "cik": 320193,
+   "exchange": "NMS",
+   "name": "Apple Inc.",
+   "indices": [
+    "Dow 30",
+    "NASDAQ-100",
+    "S&P 500"
+   ],
+   "foreign": false,
+   "primary": true,
+   "sector": "technology"
+  },
+  {
+   "ticker": "ABBV",
+   "cik": 1551152,
+   "exchange": "NYQ",
+   "name": "AbbVie Inc.",
+   "indices": [
+    "S&P 500"
+   ],
+   "foreign": false,
+   "primary": true,
+   "sector": "healthcare"
+  },
+  {
+   "ticker": "ABEV",
+   "cik": 1565025,
+   "exchange": "NYQ",
+   "name": "Ambev S.A.",
+   "indices": [],
+   "foreign": true,
+   "primary": true,
+   "sector": null
+  },
+  {
+   "ticker": "ABNB",
+   "cik": 1559720,
+   "exchange": "NMS",
+   "name": "Airbnb, Inc.",
+   "indices": [
+    "NASDAQ-100",
+    "S&P 500"
+   ],
+   "foreign": false,
+   "primary": true,
+   "sector": "consumer"
+  },
+  {
+   "ticker": "ABT",
+   "cik": 1800,
+   "exchange": "NYQ",
+   "name": "Abbott Laboratories",
+   "indices": [
+    "S&P 500"
+   ],
+   "foreign": false,
+   "primary": true,
+   "sector": "healthcare"
+  },
+  {
+   "ticker": "ACGL",
+   "cik": 947484,
+   "exchange": "NMS",
+   "name": "Arch Capital Group Ltd.",
+   "indices": [
+    "S&P 500"
+   ],
+   "foreign": false,
+   "primary": true,
+   "sector": "finance"
+  },
+  {
+   "ticker": "ACM",
+   "cik": 868857,
+   "exchange": "NYQ",
+   "name": "AECOM",
+   "indices": [],
+   "foreign": false,
+   "primary": true,
+   "sector": null
+  },
+  {
+   "ticker": "ACN",
+   "cik": 1467373,
+   "exchange": "NYQ",
+   "name": "Accenture plc",
+   "indices": [
+    "S&P 500"
+   ],
+   "foreign": false,
+   "primary": true,
+   "sector": "technology"
+  },
+  {
+   "ticker": "ADBE",
+   "cik": 796343,
+   "exchange": "NMS",
+   "name": "Adobe Inc.",
+   "indices": [
+    "NASDAQ-100",
+    "S&P 500"
+   ],
+   "foreign": false,
+   "primary": true,
+   "sector": "technology"
+  },
+  {
+   "ticker": "ADI",
+   "cik": 6281,
+   "exchange": "NMS",
+   "name": "Analog Devices, Inc.",
+   "indices": [
+    "NASDAQ-100",
+    "S&P 500"
+   ],
+   "foreign": false,
+   "primary": true,
+   "sector": "technology"
+  },
+  {
+   "ticker": "ADM",
+   "cik": 7084,
+   "exchange": "NYQ",
+   "name": "Archer-Daniels-Midland Company",
+   "indices": [
+    "S&P 500"
+   ],
+   "foreign": false,
+   "primary": true,
+   "sector": "consumer"
+  },
+  {
+   "ticker": "ADP",
+   "cik": 8670,
+   "exchange": "NMS",
+   "name": "Automatic Data Processing, Inc.",
+   "indices": [
+    "NASDAQ-100",
+    "S&P 500"
+   ],
+   "foreign": false,
+   "primary": true,
+   "sector": "industrials"
+  },
+  {
+   "ticker": "ADSK",
+   "cik": 769397,
+   "exchange": "NMS",
+   "name": "Autodesk, Inc.",
+   "indices": [
+    "NASDAQ-100",
+    "S&P 500"
+   ],
+   "foreign": false,
+   "primary": true,
+   "sector": "technology"
+  },
+  {
+   "ticker": "AEE",
+   "cik": 1002910,
+   "exchange": "NYQ",
+   "name": "Ameren Corporation",
+   "indices": [
+    "S&P 500"
+   ],
+   "foreign": false,
+   "primary": true,
+   "sector": "utilities"
+  },
+  {
+   "ticker": "AEG",
+   "cik": 769218,
+   "exchange": "NYQ",
+   "name": "Aegon Ltd.",
+   "indices": [],
+   "foreign": true,
+   "primary": true,
+   "sector": null
+  },
+  {
+   "ticker": "AEM",
+   "cik": 2809,
+   "exchange": "NYQ",
+   "name": "Agnico Eagle Mines Limited",
+   "indices": [],
+   "foreign": false,
+   "primary": true,
+   "sector": null
+  },
+  {
+   "ticker": "AEP",
+   "cik": 4904,
+   "exchange": "NMS",
+   "name": "American Electric Power Company, Inc.",
+   "indices": [
+    "NASDAQ-100",
+    "S&P 500"
+   ],
+   "foreign": false,
+   "primary": true,
+   "sector": "utilities"
+  },
+  {
+   "ticker": "AER",
+   "cik": 1378789,
+   "exchange": "NYQ",
+   "name": "AerCap Holdings N.V.",
+   "indices": [],
+   "foreign": false,
+   "primary": true,
+   "sector": null
+  },
+  {
+   "ticker": "AES",
+   "cik": null,
+   "exchange": null,
+   "name": "AES",
+   "indices": [
+    "S&P 500"
+   ],
+   "foreign": false,
+   "primary": true,
+   "sector": null
+  },
+  {
+   "ticker": "AFG",
+   "cik": 1042046,
+   "exchange": "NYQ",
+   "name": "American Financial Group, Inc.",
+   "indices": [],
+   "foreign": false,
+   "primary": true,
+   "sector": null
+  },
+  {
+   "ticker": "AFL",
+   "cik": 4977,
+   "exchange": "NYQ",
+   "name": "Aflac Incorporated",
+   "indices": [
+    "S&P 500"
+   ],
+   "foreign": false,
+   "primary": true,
+   "sector": "finance"
+  },
+  {
+   "ticker": "AFRM",
+   "cik": 1820953,
+   "exchange": "NMS",
+   "name": "Affirm Holdings, Inc.",
+   "indices": [],
+   "foreign": false,
+   "primary": true,
+   "sector": null
+  },
+  {
+   "ticker": "AGI",
+   "cik": 1178819,
+   "exchange": "NYQ",
+   "name": "Alamos Gold Inc.",
+   "indices": [],
+   "foreign": false,
+   "primary": true,
+   "sector": null
+  },
+  {
+   "ticker": "AGNC",
+   "cik": 1423689,
+   "exchange": "NMS",
+   "name": "AGNC Investment Corp.",
+   "indices": [],
+   "foreign": false,
+   "primary": true,
+   "sector": null
+  },
+  {
+   "ticker": "AHR",
+   "cik": 1632970,
+   "exchange": "NYQ",
+   "name": "American Healthcare REIT, Inc.",
+   "indices": [],
+   "foreign": false,
+   "primary": true,
+   "sector": null
+  },
+  {
+   "ticker": "AIG",
+   "cik": 5272,
+   "exchange": "NYQ",
+   "name": "American International Group, Inc.",
+   "indices": [
+    "S&P 500"
+   ],
+   "foreign": false,
+   "primary": true,
+   "sector": "finance"
+  },
+  {
+   "ticker": "AIT",
+   "cik": 109563,
+   "exchange": "NYQ",
+   "name": "Applied Industrial Technologies, Inc.",
+   "indices": [],
+   "foreign": false,
+   "primary": true,
+   "sector": null
+  },
+  {
+   "ticker": "AIZ",
+   "cik": 1267238,
+   "exchange": "NYQ",
+   "name": "Assurant, Inc.",
+   "indices": [
+    "S&P 500"
+   ],
+   "foreign": false,
+   "primary": true,
+   "sector": "finance"
+  },
+  {
+   "ticker": "AJG",
+   "cik": 354190,
+   "exchange": "NYQ",
+   "name": "Arthur J. Gallagher & Co.",
+   "indices": [
+    "S&P 500"
+   ],
+   "foreign": false,
+   "primary": true,
+   "sector": "finance"
+  },
+  {
+   "ticker": "AKAM",
+   "cik": 1086222,
+   "exchange": "NMS",
+   "name": "Akamai Technologies, Inc.",
+   "indices": [
+    "S&P 500"
+   ],
+   "foreign": false,
+   "primary": true,
+   "sector": "technology"
+  },
+  {
+   "ticker": "ALAB",
+   "cik": 1736297,
+   "exchange": "NMS",
+   "name": "Astera Labs, Inc.",
+   "indices": [
+    "NASDAQ-100"
+   ],
+   "foreign": false,
+   "primary": true,
+   "sector": "technology"
+  },
+  {
+   "ticker": "ALB",
+   "cik": 915913,
+   "exchange": null,
+   "name": "Albemarle Corporation",
+   "indices": [
+    "S&P 500"
+   ],
+   "foreign": false,
+   "primary": true,
+   "sector": "materials"
+  },
+  {
+   "ticker": "ALC",
+   "cik": 1167379,
+   "exchange": "NYQ",
+   "name": "Alcon Inc.",
+   "indices": [],
+   "foreign": false,
+   "primary": true,
+   "sector": null
+  },
+  {
+   "ticker": "ALGN",
+   "cik": 1097149,
+   "exchange": "NMS",
+   "name": "Align Technology, Inc.",
+   "indices": [
+    "S&P 500"
+   ],
+   "foreign": false,
+   "primary": true,
+   "sector": "healthcare"
+  },
+  {
+   "ticker": "ALKS",
+   "cik": 1520262,
+   "exchange": "NMS",
+   "name": "Alkermes plc",
+   "indices": [],
+   "foreign": false,
+   "primary": true,
+   "sector": null
+  },
+  {
+   "ticker": "ALL",
+   "cik": 899051,
+   "exchange": "NYQ",
+   "name": "The Allstate Corporation",
+   "indices": [
+    "S&P 500"
+   ],
+   "foreign": false,
+   "primary": true,
+   "sector": "finance"
+  },
+  {
+   "ticker": "ALLE",
+   "cik": 1579241,
+   "exchange": "NYQ",
+   "name": "Allegion plc",
+   "indices": [
+    "S&P 500"
+   ],
+   "foreign": false,
+   "primary": true,
+   "sector": "industrials"
+  },
+  {
+   "ticker": "ALLY",
+   "cik": 40729,
+   "exchange": "NYQ",
+   "name": "Ally Financial Inc.",
+   "indices": [],
+   "foreign": false,
+   "primary": true,
+   "sector": null
+  },
+  {
+   "ticker": "ALNY",
+   "cik": 1178670,
+   "exchange": "NMS",
+   "name": "Alnylam Pharmaceuticals, Inc.",
+   "indices": [
+    "NASDAQ-100"
+   ],
+   "foreign": false,
+   "primary": true,
+   "sector": "technology"
+  },
+  {
+   "ticker": "ALSN",
+   "cik": 1411207,
+   "exchange": "NYQ",
+   "name": "Allison Transmission Holdings, Inc.",
+   "indices": [],
+   "foreign": false,
+   "primary": true,
+   "sector": null
+  },
+  {
+   "ticker": "AM",
+   "cik": 1623925,
+   "exchange": "NYQ",
+   "name": "Antero Midstream Corporation",
+   "indices": [],
+   "foreign": false,
+   "primary": true,
+   "sector": null
+  },
+  {
+   "ticker": "AMAT",
+   "cik": 6951,
+   "exchange": "NMS",
+   "name": "Applied Materials, Inc.",
+   "indices": [
+    "NASDAQ-100",
+    "S&P 500"
+   ],
+   "foreign": false,
+   "primary": true,
+   "sector": "technology"
+  },
+  {
+   "ticker": "AMCR",
+   "cik": 1748790,
+   "exchange": "NYQ",
+   "name": "Amcor plc",
+   "indices": [
+    "S&P 500"
+   ],
+   "foreign": false,
+   "primary": true,
+   "sector": "materials"
+  },
+  {
+   "ticker": "AMD",
+   "cik": 2488,
+   "exchange": "NMS",
+   "name": "Advanced Micro Devices, Inc.",
+   "indices": [
+    "NASDAQ-100",
+    "S&P 500"
+   ],
+   "foreign": false,
+   "primary": true,
+   "sector": "technology"
+  },
+  {
+   "ticker": "AME",
+   "cik": 1037868,
+   "exchange": "NYQ",
+   "name": "AMETEK, Inc.",
+   "indices": [
+    "S&P 500"
+   ],
+   "foreign": false,
+   "primary": true,
+   "sector": "industrials"
+  },
+  {
+   "ticker": "AMGN",
+   "cik": 318154,
+   "exchange": "NMS",
+   "name": "Amgen Inc.",
+   "indices": [
+    "Dow 30",
+    "NASDAQ-100",
+    "S&P 500"
+   ],
+   "foreign": false,
+   "primary": true,
+   "sector": "healthcare"
+  },
+  {
+   "ticker": "AMH",
+   "cik": 1562401,
+   "exchange": "NYQ",
+   "name": "American Homes 4 Rent",
+   "indices": [],
+   "foreign": false,
+   "primary": true,
+   "sector": null
+  },
+  {
+   "ticker": "AMP",
+   "cik": 820027,
+   "exchange": "NYQ",
+   "name": "Ameriprise Financial, Inc.",
+   "indices": [
+    "S&P 500"
+   ],
+   "foreign": false,
+   "primary": true,
+   "sector": "finance"
+  },
+  {
+   "ticker": "AMRZ",
+   "cik": 2035989,
+   "exchange": "NYQ",
+   "name": "Amrize Ltd",
+   "indices": [],
+   "foreign": false,
+   "primary": true,
+   "sector": null
+  },
+  {
+   "ticker": "AMT",
+   "cik": 1053507,
+   "exchange": "NYQ",
+   "name": "American Tower Corporation",
+   "indices": [
+    "S&P 500"
+   ],
+   "foreign": false,
+   "primary": true,
+   "sector": "real_estate"
+  },
+  {
+   "ticker": "AMX",
+   "cik": 1129137,
+   "exchange": "NYQ",
+   "name": "Am\u00e9rica M\u00f3vil, S.A.B. de C.V.",
+   "indices": [],
+   "foreign": true,
+   "primary": true,
+   "sector": null
+  },
+  {
+   "ticker": "AMZN",
+   "cik": 1018724,
+   "exchange": "NMS",
+   "name": "Amazon.com, Inc.",
+   "indices": [
+    "Dow 30",
+    "NASDAQ-100",
+    "S&P 500"
+   ],
+   "foreign": false,
+   "primary": true,
+   "sector": "consumer"
+  },
+  {
+   "ticker": "ANET",
+   "cik": 1596532,
+   "exchange": "NYQ",
+   "name": "Arista Networks, Inc.",
+   "indices": [
+    "S&P 500"
+   ],
+   "foreign": false,
+   "primary": true,
+   "sector": "technology"
+  },
+  {
+   "ticker": "ANT",
+   "cik": 2130357,
+   "exchange": "NMS",
+   "name": "Anthropic, PBC Class A Common Stock",
+   "indices": [],
+   "foreign": false,
+   "primary": true,
+   "sector": null
+  },
+  {
+   "ticker": "AON",
+   "cik": 315293,
+   "exchange": "NYQ",
+   "name": "Aon plc",
+   "indices": [
+    "S&P 500"
+   ],
+   "foreign": false,
+   "primary": true,
+   "sector": "finance"
+  },
+  {
+   "ticker": "AOS",
+   "cik": 91142,
+   "exchange": null,
+   "name": "A. O. Smith",
+   "indices": [
+    "S&P 500"
+   ],
+   "foreign": false,
+   "primary": true,
+   "sector": "industrials"
+  },
+  {
+   "ticker": "APA",
+   "cik": 1841666,
+   "exchange": "NMS",
+   "name": "APA Corporation",
+   "indices": [
+    "S&P 500"
+   ],
+   "foreign": false,
+   "primary": true,
+   "sector": "energy"
+  },
+  {
+   "ticker": "APD",
+   "cik": 2969,
+   "exchange": "NYQ",
+   "name": "Air Products and Chemicals, Inc.",
+   "indices": [
+    "S&P 500"
+   ],
+   "foreign": false,
+   "primary": true,
+   "sector": "materials"
+  },
+  {
+   "ticker": "APG",
+   "cik": 1796209,
+   "exchange": "NYQ",
+   "name": "APi Group Corporation",
+   "indices": [],
+   "foreign": false,
+   "primary": true,
+   "sector": null
+  },
+  {
+   "ticker": "APH",
+   "cik": 820313,
+   "exchange": "NYQ",
+   "name": "Amphenol Corporation",
+   "indices": [
+    "S&P 500"
+   ],
+   "foreign": false,
+   "primary": true,
+   "sector": "technology"
+  },
+  {
+   "ticker": "APO",
+   "cik": 1858681,
+   "exchange": "NYQ",
+   "name": "Apollo Global Management, Inc.",
+   "indices": [
+    "S&P 500"
+   ],
+   "foreign": false,
+   "primary": true,
+   "sector": "finance"
+  },
+  {
+   "ticker": "APP",
+   "cik": 1751008,
+   "exchange": "NMS",
+   "name": "AppLovin Corporation",
+   "indices": [
+    "NASDAQ-100",
+    "S&P 500"
+   ],
+   "foreign": false,
+   "primary": true,
+   "sector": "communications"
+  },
+  {
+   "ticker": "APTV",
+   "cik": 1521332,
+   "exchange": null,
+   "name": "Aptiv",
+   "indices": [
+    "S&P 500"
+   ],
+   "foreign": false,
+   "primary": true,
+   "sector": "consumer"
+  },
+  {
+   "ticker": "AR",
+   "cik": 1433270,
+   "exchange": "NYQ",
+   "name": "Antero Resources Corporation",
+   "indices": [],
+   "foreign": false,
+   "primary": true,
+   "sector": null
+  },
+  {
+   "ticker": "ARCC",
+   "cik": 1287750,
+   "exchange": "NMS",
+   "name": "Ares Capital Corporation",
+   "indices": [],
+   "foreign": false,
+   "primary": true,
+   "sector": null
+  },
+  {
+   "ticker": "ARE",
+   "cik": 1035443,
+   "exchange": null,
+   "name": "ARE",
+   "indices": [
+    "S&P 500"
+   ],
+   "foreign": false,
+   "primary": true,
+   "sector": "technology"
+  },
+  {
+   "ticker": "ARES",
+   "cik": 1176948,
+   "exchange": "NYQ",
+   "name": "Ares Management Corporation",
+   "indices": [
+    "S&P 500"
+   ],
+   "foreign": false,
+   "primary": true,
+   "sector": "finance"
+  },
+  {
+   "ticker": "ARGX",
+   "cik": 1697862,
+   "exchange": "NMS",
+   "name": "argenx SE",
+   "indices": [],
+   "foreign": false,
+   "primary": true,
+   "sector": null
+  },
+  {
+   "ticker": "ARM",
+   "cik": 1973239,
+   "exchange": "NMS",
+   "name": "Arm Holdings plc",
+   "indices": [
+    "NASDAQ-100"
+   ],
+   "foreign": false,
+   "primary": true,
+   "sector": "technology"
+  },
+  {
+   "ticker": "ARMK",
+   "cik": 1584509,
+   "exchange": "NYQ",
+   "name": "Aramark",
+   "indices": [],
+   "foreign": false,
+   "primary": true,
+   "sector": null
+  },
+  {
+   "ticker": "ARXS",
+   "cik": 2093536,
+   "exchange": "NMS",
+   "name": "Arxis, Inc.",
+   "indices": [],
+   "foreign": false,
+   "primary": true,
+   "sector": null
+  },
+  {
+   "ticker": "AS",
+   "cik": 1988894,
+   "exchange": "NYQ",
+   "name": "Amer Sports, Inc.",
+   "indices": [],
+   "foreign": false,
+   "primary": true,
+   "sector": null
+  },
+  {
+   "ticker": "ASML",
+   "cik": 937966,
+   "exchange": "NMS",
+   "name": "ASML Holding N.V.",
+   "indices": [
+    "NASDAQ-100"
+   ],
+   "foreign": true,
+   "primary": true,
+   "sector": "technology"
+  },
+  {
+   "ticker": "ASND",
+   "cik": 1612042,
+   "exchange": "NMS",
+   "name": "Ascendis Pharma A/S",
+   "indices": [],
+   "foreign": true,
+   "primary": true,
+   "sector": null
+  },
+  {
+   "ticker": "ASX",
+   "cik": 1122411,
+   "exchange": "NYQ",
+   "name": "ASE Technology Holding Co., Ltd.",
+   "indices": [],
+   "foreign": true,
+   "primary": true,
+   "sector": null
+  },
+  {
+   "ticker": "ATI",
+   "cik": 1018963,
+   "exchange": "NYQ",
+   "name": "ATI Inc.",
+   "indices": [],
+   "foreign": false,
+   "primary": true,
+   "sector": null
+  },
+  {
+   "ticker": "ATO",
+   "cik": 731802,
+   "exchange": "NYQ",
+   "name": "Atmos Energy Corporation",
+   "indices": [
+    "S&P 500"
+   ],
+   "foreign": false,
+   "primary": true,
+   "sector": "utilities"
+  },
+  {
+   "ticker": "AU",
+   "cik": 1973832,
+   "exchange": "NYQ",
+   "name": "AngloGold Ashanti plc",
+   "indices": [],
+   "foreign": false,
+   "primary": true,
+   "sector": null
+  },
+  {
+   "ticker": "AVGO",
+   "cik": 1730168,
+   "exchange": "NMS",
+   "name": "Broadcom Inc.",
+   "indices": [
+    "NASDAQ-100",
+    "S&P 500"
+   ],
+   "foreign": false,
+   "primary": true,
+   "sector": "technology"
+  },
+  {
+   "ticker": "AVY",
+   "cik": 8818,
+   "exchange": "NYQ",
+   "name": "Avery Dennison Corporation",
+   "indices": [
+    "S&P 500"
+   ],
+   "foreign": false,
+   "primary": true,
+   "sector": "materials"
+  },
+  {
+   "ticker": "AWK",
+   "cik": 1410636,
+   "exchange": "NYQ",
+   "name": "American Water Works Company, Inc.",
+   "indices": [
+    "S&P 500"
+   ],
+   "foreign": false,
+   "primary": true,
+   "sector": "utilities"
+  },
+  {
+   "ticker": "AXON",
+   "cik": 1069183,
+   "exchange": "NMS",
+   "name": "Axon Enterprise, Inc.",
+   "indices": [
+    "NASDAQ-100",
+    "S&P 500"
+   ],
+   "foreign": false,
+   "primary": true,
+   "sector": "industrials"
+  },
+  {
+   "ticker": "AXP",
+   "cik": 4962,
+   "exchange": "NYQ",
+   "name": "American Express Company",
+   "indices": [
+    "Dow 30",
+    "S&P 500"
+   ],
+   "foreign": false,
+   "primary": true,
+   "sector": "finance"
+  },
+  {
+   "ticker": "AZN",
+   "cik": 901832,
+   "exchange": "NYQ",
+   "name": "AstraZeneca PLC",
+   "indices": [],
+   "foreign": false,
+   "primary": true,
+   "sector": null
+  },
+  {
+   "ticker": "AZO",
+   "cik": 866787,
+   "exchange": "NYQ",
+   "name": "AutoZone, Inc.",
+   "indices": [
+    "S&P 500"
+   ],
+   "foreign": false,
+   "primary": true,
+   "sector": "consumer"
+  },
+  {
+   "ticker": "B",
+   "cik": 756894,
+   "exchange": "NYQ",
+   "name": "Barrick Mining Corporation",
+   "indices": [],
+   "foreign": false,
+   "primary": true,
+   "sector": null
+  },
+  {
+   "ticker": "BA",
+   "cik": 12927,
+   "exchange": "NYQ",
+   "name": "The Boeing Company",
+   "indices": [
+    "Dow 30",
+    "S&P 500"
+   ],
+   "foreign": false,
+   "primary": true,
+   "sector": "industrials"
+  },
+  {
+   "ticker": "BABA",
+   "cik": 1577552,
+   "exchange": "NYQ",
+   "name": "Alibaba Group Holding Limited",
+   "indices": [],
+   "foreign": true,
+   "primary": true,
+   "sector": null
+  },
+  {
+   "ticker": "BAC",
+   "cik": 70858,
+   "exchange": "NYQ",
+   "name": "Bank of America Corporation",
+   "indices": [
+    "S&P 500"
+   ],
+   "foreign": false,
+   "primary": true,
+   "sector": "finance"
+  },
+  {
+   "ticker": "BAH",
+   "cik": 1443646,
+   "exchange": "NYQ",
+   "name": "Booz Allen Hamilton Holding Corporation",
+   "indices": [],
+   "foreign": false,
+   "primary": true,
+   "sector": null
+  },
+  {
+   "ticker": "BALL",
+   "cik": 9389,
+   "exchange": "NYQ",
+   "name": "Ball Corporation",
+   "indices": [
+    "S&P 500"
+   ],
+   "foreign": false,
+   "primary": true,
+   "sector": "materials"
+  },
+  {
+   "ticker": "BAM",
+   "cik": 1937926,
+   "exchange": "NYQ",
+   "name": "Brookfield Asset Management Ltd.",
+   "indices": [],
+   "foreign": false,
+   "primary": true,
+   "sector": null
+  },
+  {
+   "ticker": "BAP",
+   "cik": 1001290,
+   "exchange": "NYQ",
+   "name": "Credicorp Ltd.",
+   "indices": [],
+   "foreign": true,
+   "primary": true,
+   "sector": null
+  },
+  {
+   "ticker": "BAX",
+   "cik": 10456,
+   "exchange": "NYQ",
+   "name": "Baxter International Inc.",
+   "indices": [
+    "S&P 500"
+   ],
+   "foreign": false,
+   "primary": true,
+   "sector": "healthcare"
+  },
+  {
+   "ticker": "BBD",
+   "cik": 1160330,
+   "exchange": "NYQ",
+   "name": "Banco Bradesco S.A.",
+   "indices": [],
+   "foreign": true,
+   "primary": true,
+   "sector": null
+  },
+  {
+   "ticker": "BBDO",
+   "cik": 1160330,
+   "exchange": "NYQ",
+   "name": "Banco Bradesco S.A.",
+   "indices": [],
+   "foreign": true,
+   "primary": false,
+   "sector": null
+  },
+  {
+   "ticker": "BBIO",
+   "cik": 1743881,
+   "exchange": "NMS",
+   "name": "BridgeBio Pharma, Inc.",
+   "indices": [],
+   "foreign": false,
+   "primary": true,
+   "sector": null
+  },
+  {
+   "ticker": "BBVA",
+   "cik": 842180,
+   "exchange": "NYQ",
+   "name": "Banco Bilbao Vizcaya Argentaria, S.A.",
+   "indices": [],
+   "foreign": true,
+   "primary": true,
+   "sector": null
+  },
+  {
+   "ticker": "BBY",
+   "cik": 764478,
+   "exchange": "NYQ",
+   "name": "Best Buy Co., Inc.",
+   "indices": [
+    "S&P 500"
+   ],
+   "foreign": false,
+   "primary": true,
+   "sector": "consumer"
+  },
+  {
+   "ticker": "BCE",
+   "cik": 718940,
+   "exchange": "NYQ",
+   "name": "BCE Inc.",
+   "indices": [],
+   "foreign": true,
+   "primary": true,
+   "sector": null
+  },
+  {
+   "ticker": "BCH",
+   "cik": 1161125,
+   "exchange": "NYQ",
+   "name": "Banco de Chile",
+   "indices": [],
+   "foreign": true,
+   "primary": true,
+   "sector": null
+  },
+  {
+   "ticker": "BCS",
+   "cik": 312069,
+   "exchange": "NYQ",
+   "name": "Barclays PLC",
+   "indices": [],
+   "foreign": true,
+   "primary": true,
+   "sector": null
+  },
+  {
+   "ticker": "BDX",
+   "cik": 10795,
+   "exchange": "NYQ",
+   "name": "Becton, Dickinson and Company",
+   "indices": [
+    "S&P 500"
+   ],
+   "foreign": false,
+   "primary": true,
+   "sector": "healthcare"
+  },
+  {
+   "ticker": "BE",
+   "cik": 1664703,
+   "exchange": "NYQ",
+   "name": "Bloom Energy Corporation",
+   "indices": [
+    "S&P 500"
+   ],
+   "foreign": false,
+   "primary": true,
+   "sector": "industrials"
+  },
+  {
+   "ticker": "BEKE",
+   "cik": 1809587,
+   "exchange": "NYQ",
+   "name": "KE Holdings Inc.",
+   "indices": [],
+   "foreign": true,
+   "primary": true,
+   "sector": null
+  },
+  {
+   "ticker": "BEN",
+   "cik": 38777,
+   "exchange": "NYQ",
+   "name": "Franklin Templeton Inc.",
+   "indices": [
+    "S&P 500"
+   ],
+   "foreign": false,
+   "primary": true,
+   "sector": "finance"
+  },
+  {
+   "ticker": "BEP",
+   "cik": 1533232,
+   "exchange": "NYQ",
+   "name": "Brookfield Renewable Partners Inc.",
+   "indices": [],
+   "foreign": false,
+   "primary": true,
+   "sector": null
+  },
+  {
+   "ticker": "BF-A",
+   "cik": 14693,
+   "exchange": "NYQ",
+   "name": "Brown-Forman Corporation",
+   "indices": [],
+   "foreign": false,
+   "primary": false,
+   "sector": null
+  },
+  {
+   "ticker": "BF-B",
+   "cik": 14693,
+   "exchange": "NYQ",
+   "name": "Brown-Forman Corporation",
+   "indices": [
+    "S&P 500"
+   ],
+   "foreign": false,
+   "primary": true,
+   "sector": "technology"
+  },
+  {
+   "ticker": "BG",
+   "cik": 1996862,
+   "exchange": "NYQ",
+   "name": "Bunge Global SA",
+   "indices": [
+    "S&P 500"
+   ],
+   "foreign": false,
+   "primary": true,
+   "sector": "consumer"
+  },
+  {
+   "ticker": "BHP",
+   "cik": 811809,
+   "exchange": "NYQ",
+   "name": "BHP Group Limited",
+   "indices": [],
+   "foreign": false,
+   "primary": true,
+   "sector": null
+  },
+  {
+   "ticker": "BIDU",
+   "cik": 1329099,
+   "exchange": "NMS",
+   "name": "Baidu, Inc.",
+   "indices": [],
+   "foreign": true,
+   "primary": true,
+   "sector": null
+  },
+  {
+   "ticker": "BIIB",
+   "cik": 875045,
+   "exchange": "NMS",
+   "name": "Biogen Inc.",
+   "indices": [
+    "S&P 500"
+   ],
+   "foreign": false,
+   "primary": true,
+   "sector": "healthcare"
+  },
+  {
+   "ticker": "BIP",
+   "cik": 2155396,
+   "exchange": "NYQ",
+   "name": "Brookfield Infrastructure Partners Inc.",
+   "indices": [],
+   "foreign": false,
+   "primary": true,
+   "sector": null
+  },
+  {
+   "ticker": "BJ",
+   "cik": 1531152,
+   "exchange": "NYQ",
+   "name": "BJ's Wholesale Club Holdings, Inc.",
+   "indices": [],
+   "foreign": false,
+   "primary": true,
+   "sector": null
+  },
+  {
+   "ticker": "BKNG",
+   "cik": 1075531,
+   "exchange": "NMS",
+   "name": "Booking Holdings Inc.",
+   "indices": [
+    "NASDAQ-100",
+    "S&P 500"
+   ],
+   "foreign": false,
+   "primary": true,
+   "sector": "consumer"
+  },
+  {
+   "ticker": "BKR",
+   "cik": 1701605,
+   "exchange": "NMS",
+   "name": "Baker Hughes Company",
+   "indices": [
+    "NASDAQ-100",
+    "S&P 500"
+   ],
+   "foreign": false,
+   "primary": true,
+   "sector": "energy"
+  },
+  {
+   "ticker": "BLK",
+   "cik": 2012383,
+   "exchange": "NYQ",
+   "name": "BlackRock, Inc.",
+   "indices": [
+    "S&P 500"
+   ],
+   "foreign": false,
+   "primary": true,
+   "sector": "finance"
+  },
+  {
+   "ticker": "BMO",
+   "cik": 927971,
+   "exchange": "NYQ",
+   "name": "Bank of Montreal",
+   "indices": [],
+   "foreign": true,
+   "primary": true,
+   "sector": null
+  },
+  {
+   "ticker": "BMRN",
+   "cik": 1048477,
+   "exchange": "NMS",
+   "name": "BioMarin Pharmaceutical Inc.",
+   "indices": [],
+   "foreign": false,
+   "primary": true,
+   "sector": null
+  },
+  {
+   "ticker": "BMY",
+   "cik": 14272,
+   "exchange": "NYQ",
+   "name": "Bristol-Myers Squibb Company",
+   "indices": [
+    "S&P 500"
+   ],
+   "foreign": false,
+   "primary": true,
+   "sector": "healthcare"
+  },
+  {
+   "ticker": "BN",
+   "cik": 2161815,
+   "exchange": "NYQ",
+   "name": "Brookfield Corporation Ltd.",
+   "indices": [],
+   "foreign": false,
+   "primary": true,
+   "sector": null
+  },
+  {
+   "ticker": "BNS",
+   "cik": 9631,
+   "exchange": "NYQ",
+   "name": "The Bank of Nova Scotia",
+   "indices": [],
+   "foreign": true,
+   "primary": true,
+   "sector": null
+  },
+  {
+   "ticker": "BNTX",
+   "cik": 1776985,
+   "exchange": "NMS",
+   "name": "BioNTech SE",
+   "indices": [],
+   "foreign": true,
+   "primary": true,
+   "sector": null
+  },
+  {
+   "ticker": "BNY",
+   "cik": 1390777,
+   "exchange": "NYQ",
+   "name": "The Bank of New York Mellon Corporation",
+   "indices": [
+    "S&P 500"
+   ],
+   "foreign": false,
+   "primary": true,
+   "sector": "finance"
+  },
+  {
+   "ticker": "BP",
+   "cik": 313807,
+   "exchange": "NYQ",
+   "name": "BP p.l.c.",
+   "indices": [],
+   "foreign": false,
+   "primary": true,
+   "sector": null
+  },
+  {
+   "ticker": "BR",
+   "cik": 1383312,
+   "exchange": "NYQ",
+   "name": "Broadridge Financial Solutions, Inc.",
+   "indices": [
+    "S&P 500"
+   ],
+   "foreign": false,
+   "primary": true,
+   "sector": "industrials"
+  },
+  {
+   "ticker": "BRK-A",
+   "cik": 1067983,
+   "exchange": "NYQ",
+   "name": "Berkshire Hathaway Inc.",
+   "indices": [],
+   "foreign": false,
+   "primary": false,
+   "sector": null
+  },
+  {
+   "ticker": "BRK-B",
+   "cik": 1067983,
+   "exchange": "NYQ",
+   "name": "Berkshire Hathaway Inc.",
+   "indices": [
+    "S&P 500"
+   ],
+   "foreign": false,
+   "primary": true,
+   "sector": "finance"
+  },
+  {
+   "ticker": "BRO",
+   "cik": 79282,
+   "exchange": "NYQ",
+   "name": "Brown & Brown, Inc.",
+   "indices": [
+    "S&P 500"
+   ],
+   "foreign": false,
+   "primary": true,
+   "sector": "finance"
+  },
+  {
+   "ticker": "BSAC",
+   "cik": 1027552,
+   "exchange": "NYQ",
+   "name": "Banco Santander-Chile",
+   "indices": [],
+   "foreign": true,
+   "primary": true,
+   "sector": null
+  },
+  {
+   "ticker": "BSBR",
+   "cik": 1471055,
+   "exchange": "NYQ",
+   "name": "Banco Santander (Brasil) S.A.",
+   "indices": [],
+   "foreign": true,
+   "primary": true,
+   "sector": null
+  },
+  {
+   "ticker": "BSP",
+   "cik": 2004711,
+   "exchange": "NMS",
+   "name": "Bending Spoons S.p.A.",
+   "indices": [],
+   "foreign": false,
+   "primary": true,
+   "sector": null
+  },
+  {
+   "ticker": "BSX",
+   "cik": 885725,
+   "exchange": "NYQ",
+   "name": "Boston Scientific Corporation",
+   "indices": [
+    "S&P 500"
+   ],
+   "foreign": false,
+   "primary": true,
+   "sector": "healthcare"
+  },
+  {
+   "ticker": "BSY",
+   "cik": 1031308,
+   "exchange": "NMS",
+   "name": "Bentley Systems, Incorporated",
+   "indices": [],
+   "foreign": false,
+   "primary": true,
+   "sector": null
+  },
+  {
+   "ticker": "BTI",
+   "cik": 1303523,
+   "exchange": "NYQ",
+   "name": "British American Tobacco p.l.c.",
+   "indices": [],
+   "foreign": true,
+   "primary": true,
+   "sector": null
+  },
+  {
+   "ticker": "BTSG",
+   "cik": 1865782,
+   "exchange": "NMS",
+   "name": "BrightSpring Health Services, Inc.",
+   "indices": [],
+   "foreign": false,
+   "primary": true,
+   "sector": null
+  },
+  {
+   "ticker": "BUD",
+   "cik": 1668717,
+   "exchange": "NYQ",
+   "name": "Anheuser-Busch InBev SA/NV",
+   "indices": [],
+   "foreign": false,
+   "primary": true,
+   "sector": null
+  },
+  {
+   "ticker": "BURL",
+   "cik": 1579298,
+   "exchange": "NYQ",
+   "name": "Burlington Stores, Inc.",
+   "indices": [],
+   "foreign": false,
+   "primary": true,
+   "sector": null
+  },
+  {
+   "ticker": "BWA",
+   "cik": 908255,
+   "exchange": "NYQ",
+   "name": "BorgWarner Inc.",
+   "indices": [],
+   "foreign": false,
+   "primary": true,
+   "sector": null
+  },
+  {
+   "ticker": "BWXT",
+   "cik": 1486957,
+   "exchange": "NYQ",
+   "name": "BWX Technologies, Inc.",
+   "indices": [],
+   "foreign": false,
+   "primary": true,
+   "sector": null
+  },
+  {
+   "ticker": "BX",
+   "cik": 1393818,
+   "exchange": "NYQ",
+   "name": "Blackstone Inc.",
+   "indices": [
+    "S&P 500"
+   ],
+   "foreign": false,
+   "primary": true,
+   "sector": "finance"
+  },
+  {
+   "ticker": "BXP",
+   "cik": 1037540,
+   "exchange": "NYQ",
+   "name": "BXP, Inc.",
+   "indices": [
+    "S&P 500"
+   ],
+   "foreign": false,
+   "primary": true,
+   "sector": "real_estate"
+  },
+  {
+   "ticker": "C",
+   "cik": 831001,
+   "exchange": "NYQ",
+   "name": "Citigroup Inc.",
+   "indices": [
+    "S&P 500"
+   ],
+   "foreign": false,
+   "primary": true,
+   "sector": "finance"
+  },
+  {
+   "ticker": "CACI",
+   "cik": 16058,
+   "exchange": "NYQ",
+   "name": "CACI International Inc",
+   "indices": [],
+   "foreign": false,
+   "primary": true,
+   "sector": null
+  },
+  {
+   "ticker": "CAH",
+   "cik": 721371,
+   "exchange": "NYQ",
+   "name": "Cardinal Health, Inc.",
+   "indices": [
+    "S&P 500"
+   ],
+   "foreign": false,
+   "primary": true,
+   "sector": "healthcare"
+  },
+  {
+   "ticker": "CARR",
+   "cik": 1783180,
+   "exchange": "NYQ",
+   "name": "Carrier Global Corporation",
+   "indices": [
+    "S&P 500"
+   ],
+   "foreign": false,
+   "primary": true,
+   "sector": "industrials"
+  },
+  {
+   "ticker": "CART",
+   "cik": 1579091,
+   "exchange": "NMS",
+   "name": "Maplebear Inc.",
+   "indices": [],
+   "foreign": false,
+   "primary": true,
+   "sector": null
+  },
+  {
+   "ticker": "CASY",
+   "cik": 726958,
+   "exchange": "NMS",
+   "name": "Casey's General Stores, Inc.",
+   "indices": [
+    "S&P 500"
+   ],
+   "foreign": false,
+   "primary": true,
+   "sector": "consumer"
+  },
+  {
+   "ticker": "CAT",
+   "cik": 18230,
+   "exchange": "NYQ",
+   "name": "Caterpillar Inc.",
+   "indices": [
+    "Dow 30",
+    "S&P 500"
+   ],
+   "foreign": false,
+   "primary": true,
+   "sector": "industrials"
+  },
+  {
+   "ticker": "CB",
+   "cik": 896159,
+   "exchange": "NYQ",
+   "name": "Chubb Limited",
+   "indices": [
+    "S&P 500"
+   ],
+   "foreign": false,
+   "primary": true,
+   "sector": "finance"
+  },
+  {
+   "ticker": "CBOE",
+   "cik": 1374310,
+   "exchange": null,
+   "name": "Cboe Global Markets",
+   "indices": [
+    "S&P 500"
+   ],
+   "foreign": false,
+   "primary": true,
+   "sector": "finance"
+  },
+  {
+   "ticker": "CBRE",
+   "cik": 1138118,
+   "exchange": "NYQ",
+   "name": "CBRE Group, Inc.",
+   "indices": [
+    "S&P 500"
+   ],
+   "foreign": false,
+   "primary": true,
+   "sector": "real_estate"
+  },
+  {
+   "ticker": "CBRS",
+   "cik": 2021728,
+   "exchange": "NMS",
+   "name": "Cerebras Systems Inc.",
+   "indices": [],
+   "foreign": false,
+   "primary": true,
+   "sector": null
+  },
+  {
+   "ticker": "CCEP",
+   "cik": 1650107,
+   "exchange": "NMS",
+   "name": "Coca-Cola Europacific Partners PLC",
+   "indices": [
+    "NASDAQ-100"
+   ],
+   "foreign": true,
+   "primary": true,
+   "sector": "technology"
+  },
+  {
+   "ticker": "CCI",
+   "cik": 1051470,
+   "exchange": "NYQ",
+   "name": "Crown Castle Inc.",
+   "indices": [
+    "S&P 500"
+   ],
+   "foreign": false,
+   "primary": true,
+   "sector": "real_estate"
+  },
+  {
+   "ticker": "CCJ",
+   "cik": 1009001,
+   "exchange": "NYQ",
+   "name": "Cameco Corporation",
+   "indices": [],
+   "foreign": true,
+   "primary": true,
+   "sector": null
+  },
+  {
+   "ticker": "CCK",
+   "cik": 1219601,
+   "exchange": "NYQ",
+   "name": "Crown Holdings, Inc.",
+   "indices": [],
+   "foreign": false,
+   "primary": true,
+   "sector": null
+  },
+  {
+   "ticker": "CCL",
+   "cik": 815097,
+   "exchange": "NYQ",
+   "name": "Carnival Corporation Ltd.",
+   "indices": [
+    "S&P 500"
+   ],
+   "foreign": false,
+   "primary": true,
+   "sector": "consumer"
+  },
+  {
+   "ticker": "CDE",
+   "cik": 215466,
+   "exchange": "NYQ",
+   "name": "Coeur Mining, Inc.",
+   "indices": [],
+   "foreign": false,
+   "primary": true,
+   "sector": null
+  },
+  {
+   "ticker": "CDNS",
+   "cik": 813672,
+   "exchange": "NMS",
+   "name": "Cadence Design Systems, Inc.",
+   "indices": [
+    "NASDAQ-100",
+    "S&P 500"
+   ],
+   "foreign": false,
+   "primary": true,
+   "sector": "technology"
+  },
+  {
+   "ticker": "CDW",
+   "cik": 1402057,
+   "exchange": "NMS",
+   "name": "CDW Corporation",
+   "indices": [
+    "S&P 500"
+   ],
+   "foreign": false,
+   "primary": true,
+   "sector": "technology"
+  },
+  {
+   "ticker": "CEG",
+   "cik": 1868275,
+   "exchange": "NMS",
+   "name": "Constellation Energy Corporation",
+   "indices": [
+    "NASDAQ-100",
+    "S&P 500"
+   ],
+   "foreign": false,
+   "primary": true,
+   "sector": "utilities"
+  },
+  {
+   "ticker": "CF",
+   "cik": 1324404,
+   "exchange": "NYQ",
+   "name": "CF Industries Holdings, Inc.",
+   "indices": [
+    "S&P 500"
+   ],
+   "foreign": false,
+   "primary": true,
+   "sector": "materials"
+  },
+  {
+   "ticker": "CFG",
+   "cik": 759944,
+   "exchange": "NYQ",
+   "name": "Citizens Financial Group, Inc.",
+   "indices": [
+    "S&P 500"
+   ],
+   "foreign": false,
+   "primary": true,
+   "sector": "finance"
+  },
+  {
+   "ticker": "CG",
+   "cik": 1527166,
+   "exchange": "NMS",
+   "name": "The Carlyle Group Inc.",
+   "indices": [],
+   "foreign": false,
+   "primary": true,
+   "sector": null
+  },
+  {
+   "ticker": "CHD",
+   "cik": 313927,
+   "exchange": "NYQ",
+   "name": "Church & Dwight Co., Inc.",
+   "indices": [
+    "S&P 500"
+   ],
+   "foreign": false,
+   "primary": true,
+   "sector": "consumer"
+  },
+  {
+   "ticker": "CHKP",
+   "cik": 1015922,
+   "exchange": "NMS",
+   "name": "Check Point Software Technologies Ltd.",
+   "indices": [],
+   "foreign": false,
+   "primary": true,
+   "sector": null
+  },
+  {
+   "ticker": "CHRW",
+   "cik": 1043277,
+   "exchange": "NMS",
+   "name": "C.H. Robinson Worldwide, Inc.",
+   "indices": [
+    "S&P 500"
+   ],
+   "foreign": false,
+   "primary": true,
+   "sector": "industrials"
+  },
+  {
+   "ticker": "CHT",
+   "cik": 1132924,
+   "exchange": "NYQ",
+   "name": "Chunghwa Telecom Co., Ltd.",
+   "indices": [],
+   "foreign": true,
+   "primary": true,
+   "sector": null
+  },
+  {
+   "ticker": "CHTR",
+   "cik": 1091667,
+   "exchange": "NMS",
+   "name": "Charter Communications, Inc.",
+   "indices": [
+    "S&P 500"
+   ],
+   "foreign": false,
+   "primary": true,
+   "sector": "communications"
+  },
+  {
+   "ticker": "CHWY",
+   "cik": 1766502,
+   "exchange": "NYQ",
+   "name": "Chewy, Inc.",
+   "indices": [],
+   "foreign": false,
+   "primary": true,
+   "sector": null
+  },
+  {
+   "ticker": "CHYM",
+   "cik": 1795586,
+   "exchange": "NMS",
+   "name": "Chime Financial, Inc.",
+   "indices": [],
+   "foreign": false,
+   "primary": true,
+   "sector": null
+  },
+  {
+   "ticker": "CI",
+   "cik": 1739940,
+   "exchange": "NYQ",
+   "name": "The Cigna Group",
+   "indices": [
+    "S&P 500"
+   ],
+   "foreign": false,
+   "primary": true,
+   "sector": "healthcare"
+  },
+  {
+   "ticker": "CIB",
+   "cik": 2058897,
+   "exchange": "NYQ",
+   "name": "Grupo Cibest S.A.",
+   "indices": [],
+   "foreign": true,
+   "primary": true,
+   "sector": null
+  },
+  {
+   "ticker": "CIEN",
+   "cik": 936395,
+   "exchange": "NYQ",
+   "name": "Ciena Corporation",
+   "indices": [
+    "S&P 500"
+   ],
+   "foreign": false,
+   "primary": true,
+   "sector": "technology"
+  },
+  {
+   "ticker": "CINF",
+   "cik": 20286,
+   "exchange": "NMS",
+   "name": "Cincinnati Financial Corporation",
+   "indices": [
+    "S&P 500"
+   ],
+   "foreign": false,
+   "primary": true,
+   "sector": "finance"
+  },
+  {
+   "ticker": "CL",
+   "cik": 21665,
+   "exchange": "NYQ",
+   "name": "Colgate-Palmolive Company",
+   "indices": [
+    "S&P 500"
+   ],
+   "foreign": false,
+   "primary": true,
+   "sector": "consumer"
+  },
+  {
+   "ticker": "CLH",
+   "cik": 822818,
+   "exchange": "NYQ",
+   "name": "Clean Harbors, Inc.",
+   "indices": [],
+   "foreign": false,
+   "primary": true,
+   "sector": null
+  },
+  {
+   "ticker": "CLS",
+   "cik": 1030894,
+   "exchange": "NYQ",
+   "name": "Celestica Inc.",
+   "indices": [],
+   "foreign": false,
+   "primary": true,
+   "sector": null
+  },
+  {
+   "ticker": "CLX",
+   "cik": 21076,
+   "exchange": "NYQ",
+   "name": "The Clorox Company",
+   "indices": [
+    "S&P 500"
+   ],
+   "foreign": false,
+   "primary": true,
+   "sector": "consumer"
+  },
+  {
+   "ticker": "CM",
+   "cik": 1045520,
+   "exchange": "NYQ",
+   "name": "Canadian Imperial Bank of Commerce",
+   "indices": [],
+   "foreign": true,
+   "primary": true,
+   "sector": null
+  },
+  {
+   "ticker": "CMCSA",
+   "cik": 1166691,
+   "exchange": "NMS",
+   "name": "Comcast Corporation",
+   "indices": [
+    "NASDAQ-100",
+    "S&P 500"
+   ],
+   "foreign": false,
+   "primary": true,
+   "sector": "communications"
+  },
+  {
+   "ticker": "CME",
+   "cik": 1156375,
+   "exchange": "NMS",
+   "name": "CME Group Inc.",
+   "indices": [
+    "S&P 500"
+   ],
+   "foreign": false,
+   "primary": true,
+   "sector": "finance"
+  },
+  {
+   "ticker": "CMG",
+   "cik": 1058090,
+   "exchange": "NYQ",
+   "name": "Chipotle Mexican Grill, Inc.",
+   "indices": [
+    "S&P 500"
+   ],
+   "foreign": false,
+   "primary": true,
+   "sector": "consumer"
+  },
+  {
+   "ticker": "CMI",
+   "cik": 26172,
+   "exchange": "NYQ",
+   "name": "Cummins Inc.",
+   "indices": [
+    "S&P 500"
+   ],
+   "foreign": false,
+   "primary": true,
+   "sector": "industrials"
+  },
+  {
+   "ticker": "CMS",
+   "cik": 811156,
+   "exchange": "NYQ",
+   "name": "CMS Energy Corporation",
+   "indices": [
+    "S&P 500"
+   ],
+   "foreign": false,
+   "primary": true,
+   "sector": "utilities"
+  },
+  {
+   "ticker": "CNA",
+   "cik": 21175,
+   "exchange": "NYQ",
+   "name": "CNA Financial Corporation",
+   "indices": [],
+   "foreign": false,
+   "primary": true,
+   "sector": null
+  },
+  {
+   "ticker": "CNC",
+   "cik": 1071739,
+   "exchange": "NYQ",
+   "name": "Centene Corporation",
+   "indices": [
+    "S&P 500"
+   ],
+   "foreign": false,
+   "primary": true,
+   "sector": "healthcare"
+  },
+  {
+   "ticker": "CNH",
+   "cik": 1567094,
+   "exchange": "NYQ",
+   "name": "CNH Industrial N.V.",
+   "indices": [],
+   "foreign": false,
+   "primary": true,
+   "sector": null
+  },
+  {
+   "ticker": "CNI",
+   "cik": 16868,
+   "exchange": "NYQ",
+   "name": "Canadian National Railway Company",
+   "indices": [],
+   "foreign": true,
+   "primary": true,
+   "sector": null
+  },
+  {
+   "ticker": "CNP",
+   "cik": 1130310,
+   "exchange": "NYQ",
+   "name": "CenterPoint Energy, Inc.",
+   "indices": [
+    "S&P 500"
+   ],
+   "foreign": false,
+   "primary": true,
+   "sector": "utilities"
+  },
+  {
+   "ticker": "CNQ",
+   "cik": 1017413,
+   "exchange": "NYQ",
+   "name": "Canadian Natural Resources Limited",
+   "indices": [],
+   "foreign": true,
+   "primary": true,
+   "sector": null
+  },
+  {
+   "ticker": "COF",
+   "cik": 927628,
+   "exchange": "NYQ",
+   "name": "Capital One Financial Corporation",
+   "indices": [
+    "S&P 500"
+   ],
+   "foreign": false,
+   "primary": true,
+   "sector": "finance"
+  },
+  {
+   "ticker": "COHR",
+   "cik": 820318,
+   "exchange": "NYQ",
+   "name": "Coherent Corp.",
+   "indices": [
+    "S&P 500"
+   ],
+   "foreign": false,
+   "primary": true,
+   "sector": "technology"
+  },
+  {
+   "ticker": "COIN",
+   "cik": 1679788,
+   "exchange": "NMS",
+   "name": "Coinbase Global, Inc.",
+   "indices": [
+    "S&P 500"
+   ],
+   "foreign": false,
+   "primary": true,
+   "sector": "finance"
+  },
+  {
+   "ticker": "COKE",
+   "cik": 317540,
+   "exchange": "NMS",
+   "name": "Coca-Cola Consolidated, Inc.",
+   "indices": [],
+   "foreign": false,
+   "primary": true,
+   "sector": null
+  },
+  {
+   "ticker": "COO",
+   "cik": 711404,
+   "exchange": "NMS",
+   "name": "The Cooper Companies, Inc.",
+   "indices": [
+    "S&P 500"
+   ],
+   "foreign": false,
+   "primary": true,
+   "sector": "healthcare"
+  },
+  {
+   "ticker": "COP",
+   "cik": 1163165,
+   "exchange": "NYQ",
+   "name": "ConocoPhillips",
+   "indices": [
+    "S&P 500"
+   ],
+   "foreign": false,
+   "primary": true,
+   "sector": "energy"
+  },
+  {
+   "ticker": "COR",
+   "cik": 1140859,
+   "exchange": "NYQ",
+   "name": "Cencora, Inc.",
+   "indices": [
+    "S&P 500"
+   ],
+   "foreign": false,
+   "primary": true,
+   "sector": "healthcare"
+  },
+  {
+   "ticker": "COST",
+   "cik": 909832,
+   "exchange": "NMS",
+   "name": "Costco Wholesale Corporation",
+   "indices": [
+    "NASDAQ-100",
+    "S&P 500"
+   ],
+   "foreign": false,
+   "primary": true,
+   "sector": "consumer"
+  },
+  {
+   "ticker": "CP",
+   "cik": 16875,
+   "exchange": "NYQ",
+   "name": "Canadian Pacific Kansas City Limited",
+   "indices": [],
+   "foreign": true,
+   "primary": true,
+   "sector": null
+  },
+  {
+   "ticker": "CPAY",
+   "cik": 1175454,
+   "exchange": "NYQ",
+   "name": "Corpay, Inc.",
+   "indices": [
+    "S&P 500"
+   ],
+   "foreign": false,
+   "primary": true,
+   "sector": "finance"
+  },
+  {
+   "ticker": "CPNG",
+   "cik": 1834584,
+   "exchange": "NYQ",
+   "name": "Coupang, Inc.",
+   "indices": [],
+   "foreign": false,
+   "primary": true,
+   "sector": null
+  },
+  {
+   "ticker": "CPRT",
+   "cik": 900075,
+   "exchange": "NMS",
+   "name": "Copart, Inc.",
+   "indices": [
+    "NASDAQ-100",
+    "S&P 500"
+   ],
+   "foreign": false,
+   "primary": true,
+   "sector": "industrials"
+  },
+  {
+   "ticker": "CPT",
+   "cik": 906345,
+   "exchange": "NYQ",
+   "name": "Camden Property Trust",
+   "indices": [
+    "S&P 500"
+   ],
+   "foreign": false,
+   "primary": true,
+   "sector": "real_estate"
+  },
+  {
+   "ticker": "CQP",
+   "cik": 1383650,
+   "exchange": "NYQ",
+   "name": "Cheniere Energy Partners, L.P.",
+   "indices": [],
+   "foreign": false,
+   "primary": true,
+   "sector": null
+  },
+  {
+   "ticker": "CR",
+   "cik": 1944013,
+   "exchange": "NYQ",
+   "name": "Crane Company",
+   "indices": [],
+   "foreign": false,
+   "primary": true,
+   "sector": null
+  },
+  {
+   "ticker": "CRBG",
+   "cik": 1889539,
+   "exchange": "NYQ",
+   "name": "Corebridge Financial, Inc.",
+   "indices": [],
+   "foreign": false,
+   "primary": true,
+   "sector": null
+  },
+  {
+   "ticker": "CRCL",
+   "cik": 1876042,
+   "exchange": "NYQ",
+   "name": "Circle Internet Group",
+   "indices": [],
+   "foreign": false,
+   "primary": true,
+   "sector": null
+  },
+  {
+   "ticker": "CRDO",
+   "cik": 1807794,
+   "exchange": "NMS",
+   "name": "Credo Technology Group Holding Ltd",
+   "indices": [],
+   "foreign": false,
+   "primary": true,
+   "sector": null
+  },
+  {
+   "ticker": "CRH",
+   "cik": 849395,
+   "exchange": "NYQ",
+   "name": "CRH plc",
+   "indices": [
+    "S&P 500"
+   ],
+   "foreign": false,
+   "primary": true,
+   "sector": "materials"
+  },
+  {
+   "ticker": "CRL",
+   "cik": 1100682,
+   "exchange": "NYQ",
+   "name": "Charles River Laboratories International, Inc.",
+   "indices": [
+    "S&P 500"
+   ],
+   "foreign": false,
+   "primary": true,
+   "sector": "healthcare"
+  },
+  {
+   "ticker": "CRM",
+   "cik": 1108524,
+   "exchange": "NYQ",
+   "name": "Salesforce, Inc.",
+   "indices": [
+    "Dow 30",
+    "S&P 500"
+   ],
+   "foreign": false,
+   "primary": true,
+   "sector": "technology"
+  },
+  {
+   "ticker": "CRS",
+   "cik": 17843,
+   "exchange": "NYQ",
+   "name": "Carpenter Technology Corporation",
+   "indices": [],
+   "foreign": false,
+   "primary": true,
+   "sector": null
+  },
+  {
+   "ticker": "CRWD",
+   "cik": 1535527,
+   "exchange": "NMS",
+   "name": "CrowdStrike Holdings, Inc.",
+   "indices": [
+    "NASDAQ-100",
+    "S&P 500"
+   ],
+   "foreign": false,
+   "primary": true,
+   "sector": "technology"
+  },
+  {
+   "ticker": "CRWV",
+   "cik": 1769628,
+   "exchange": "NMS",
+   "name": "CoreWeave, Inc.",
+   "indices": [
+    "NASDAQ-100"
+   ],
+   "foreign": false,
+   "primary": true,
+   "sector": "technology"
+  },
+  {
+   "ticker": "CSCO",
+   "cik": 858877,
+   "exchange": "NMS",
+   "name": "Cisco Systems, Inc.",
+   "indices": [
+    "Dow 30",
+    "NASDAQ-100",
+    "S&P 500"
+   ],
+   "foreign": false,
+   "primary": true,
+   "sector": "technology"
+  },
+  {
+   "ticker": "CSGP",
+   "cik": 1057352,
+   "exchange": "NMS",
+   "name": "CoStar Group, Inc.",
+   "indices": [
+    "S&P 500"
+   ],
+   "foreign": false,
+   "primary": true,
+   "sector": "real_estate"
+  },
+  {
+   "ticker": "CSL",
+   "cik": 790051,
+   "exchange": "NYQ",
+   "name": "Carlisle Companies Incorporated",
+   "indices": [],
+   "foreign": false,
+   "primary": true,
+   "sector": null
+  },
+  {
+   "ticker": "CSX",
+   "cik": 277948,
+   "exchange": "NMS",
+   "name": "CSX Corporation",
+   "indices": [
+    "NASDAQ-100",
+    "S&P 500"
+   ],
+   "foreign": false,
+   "primary": true,
+   "sector": "industrials"
+  },
+  {
+   "ticker": "CTAS",
+   "cik": 723254,
+   "exchange": "NMS",
+   "name": "Cintas Corporation",
+   "indices": [
+    "NASDAQ-100",
+    "S&P 500"
+   ],
+   "foreign": false,
+   "primary": true,
+   "sector": "industrials"
+  },
+  {
+   "ticker": "CTRE",
+   "cik": 1590717,
+   "exchange": "NYQ",
+   "name": "CareTrust REIT, Inc.",
+   "indices": [],
+   "foreign": false,
+   "primary": true,
+   "sector": null
+  },
+  {
+   "ticker": "CTSH",
+   "cik": 1058290,
+   "exchange": "NMS",
+   "name": "Cognizant Technology Solutions Corporation",
+   "indices": [
+    "S&P 500"
+   ],
+   "foreign": false,
+   "primary": true,
+   "sector": "technology"
+  },
+  {
+   "ticker": "CVE",
+   "cik": 1475260,
+   "exchange": "NYQ",
+   "name": "Cenovus Energy Inc.",
+   "indices": [],
+   "foreign": true,
+   "primary": true,
+   "sector": null
+  },
+  {
+   "ticker": "CVNA",
+   "cik": 1690820,
+   "exchange": "NYQ",
+   "name": "Carvana Co.",
+   "indices": [
+    "S&P 500"
+   ],
+   "foreign": false,
+   "primary": true,
+   "sector": "consumer"
+  },
+  {
+   "ticker": "CVS",
+   "cik": 64803,
+   "exchange": "NYQ",
+   "name": "CVS Health Corporation",
+   "indices": [
+    "S&P 500"
+   ],
+   "foreign": false,
+   "primary": true,
+   "sector": "healthcare"
+  },
+  {
+   "ticker": "CVX",
+   "cik": 93410,
+   "exchange": "NYQ",
+   "name": "Chevron Corporation",
+   "indices": [
+    "Dow 30",
+    "S&P 500"
+   ],
+   "foreign": false,
+   "primary": true,
+   "sector": "energy"
+  },
+  {
+   "ticker": "CW",
+   "cik": 26324,
+   "exchange": "NYQ",
+   "name": "Curtiss-Wright Corporation",
+   "indices": [],
+   "foreign": false,
+   "primary": true,
+   "sector": null
+  },
+  {
+   "ticker": "CX",
+   "cik": 1076378,
+   "exchange": "NYQ",
+   "name": "CEMEX, S.A.B. de C.V.",
+   "indices": [],
+   "foreign": false,
+   "primary": true,
+   "sector": null
+  },
+  {
+   "ticker": "D",
+   "cik": 715957,
+   "exchange": "NYQ",
+   "name": "Dominion Energy, Inc.",
+   "indices": [
+    "S&P 500"
+   ],
+   "foreign": false,
+   "primary": true,
+   "sector": "utilities"
+  },
+  {
+   "ticker": "DAL",
+   "cik": 27904,
+   "exchange": "NYQ",
+   "name": "Delta Air Lines, Inc.",
+   "indices": [
+    "S&P 500"
+   ],
+   "foreign": false,
+   "primary": true,
+   "sector": "industrials"
+  },
+  {
+   "ticker": "DASH",
+   "cik": 1792789,
+   "exchange": "NMS",
+   "name": "DoorDash, Inc.",
+   "indices": [
+    "NASDAQ-100",
+    "S&P 500"
+   ],
+   "foreign": false,
+   "primary": true,
+   "sector": "consumer"
+  },
+  {
+   "ticker": "DB",
+   "cik": 1159508,
+   "exchange": "NYQ",
+   "name": "Deutsche Bank Aktiengesellschaft",
+   "indices": [],
+   "foreign": true,
+   "primary": true,
+   "sector": null
+  },
+  {
+   "ticker": "DCI",
+   "cik": 29644,
+   "exchange": "NYQ",
+   "name": "Donaldson Company, Inc.",
+   "indices": [],
+   "foreign": false,
+   "primary": true,
+   "sector": null
+  },
+  {
+   "ticker": "DD",
+   "cik": 1666700,
+   "exchange": "NYQ",
+   "name": "DuPont de Nemours, Inc.",
+   "indices": [
+    "S&P 500"
+   ],
+   "foreign": false,
+   "primary": true,
+   "sector": "industrials"
+  },
+  {
+   "ticker": "DDOG",
+   "cik": 1561550,
+   "exchange": "NMS",
+   "name": "Datadog, Inc.",
+   "indices": [
+    "NASDAQ-100",
+    "S&P 500"
+   ],
+   "foreign": false,
+   "primary": true,
+   "sector": "technology"
+  },
+  {
+   "ticker": "DE",
+   "cik": 315189,
+   "exchange": "NYQ",
+   "name": "Deere & Company",
+   "indices": [
+    "S&P 500"
+   ],
+   "foreign": false,
+   "primary": true,
+   "sector": "industrials"
+  },
+  {
+   "ticker": "DECK",
+   "cik": 910521,
+   "exchange": "NYQ",
+   "name": "Deckers Outdoor Corporation",
+   "indices": [
+    "S&P 500"
+   ],
+   "foreign": false,
+   "primary": true,
+   "sector": "consumer"
+  },
+  {
+   "ticker": "DELL",
+   "cik": 1571996,
+   "exchange": "NYQ",
+   "name": "Dell Technologies Inc.",
+   "indices": [
+    "S&P 500"
+   ],
+   "foreign": false,
+   "primary": true,
+   "sector": "technology"
+  },
+  {
+   "ticker": "DEO",
+   "cik": 835403,
+   "exchange": "NYQ",
+   "name": "Diageo plc",
+   "indices": [],
+   "foreign": false,
+   "primary": true,
+   "sector": null
+  },
+  {
+   "ticker": "DG",
+   "cik": 29534,
+   "exchange": "NYQ",
+   "name": "Dollar General Corporation",
+   "indices": [
+    "S&P 500"
+   ],
+   "foreign": false,
+   "primary": true,
+   "sector": "consumer"
+  },
+  {
+   "ticker": "DGX",
+   "cik": 1022079,
+   "exchange": "NYQ",
+   "name": "Quest Diagnostics Incorporated",
+   "indices": [
+    "S&P 500"
+   ],
+   "foreign": false,
+   "primary": true,
+   "sector": "healthcare"
+  },
+  {
+   "ticker": "DHI",
+   "cik": 882184,
+   "exchange": "NYQ",
+   "name": "D.R. Horton, Inc.",
+   "indices": [
+    "S&P 500"
+   ],
+   "foreign": false,
+   "primary": true,
+   "sector": "consumer"
+  },
+  {
+   "ticker": "DHR",
+   "cik": 313616,
+   "exchange": "NYQ",
+   "name": "Danaher Corporation",
+   "indices": [
+    "S&P 500"
+   ],
+   "foreign": false,
+   "primary": true,
+   "sector": "healthcare"
+  },
+  {
+   "ticker": "DINO",
+   "cik": 1915657,
+   "exchange": "NYQ",
+   "name": "HF Sinclair Corporation",
+   "indices": [],
+   "foreign": false,
+   "primary": true,
+   "sector": null
+  },
+  {
+   "ticker": "DIS",
+   "cik": 1744489,
+   "exchange": "NYQ",
+   "name": "The Walt Disney Company",
+   "indices": [
+    "Dow 30",
+    "S&P 500"
+   ],
+   "foreign": false,
+   "primary": true,
+   "sector": "communications"
+  },
+  {
+   "ticker": "DKS",
+   "cik": 1089063,
+   "exchange": "NYQ",
+   "name": "DICK'S Sporting Goods, Inc.",
+   "indices": [],
+   "foreign": false,
+   "primary": true,
+   "sector": null
+  },
+  {
+   "ticker": "DLR",
+   "cik": 1297996,
+   "exchange": "NYQ",
+   "name": "Digital Realty Trust, Inc.",
+   "indices": [
+    "S&P 500"
+   ],
+   "foreign": false,
+   "primary": true,
+   "sector": "real_estate"
+  },
+  {
+   "ticker": "DLTR",
+   "cik": 935703,
+   "exchange": "NMS",
+   "name": "Dollar Tree, Inc.",
+   "indices": [
+    "S&P 500"
+   ],
+   "foreign": false,
+   "primary": true,
+   "sector": "consumer"
+  },
+  {
+   "ticker": "DOC",
+   "cik": 765880,
+   "exchange": "NYQ",
+   "name": "Healthpeak Properties, Inc.",
+   "indices": [
+    "S&P 500"
+   ],
+   "foreign": false,
+   "primary": true,
+   "sector": "real_estate"
+  },
+  {
+   "ticker": "DOCU",
+   "cik": 1261333,
+   "exchange": "NMS",
+   "name": "DocuSign, Inc.",
+   "indices": [],
+   "foreign": false,
+   "primary": true,
+   "sector": null
+  },
+  {
+   "ticker": "DOV",
+   "cik": 29905,
+   "exchange": "NYQ",
+   "name": "Dover Corporation",
+   "indices": [
+    "S&P 500"
+   ],
+   "foreign": false,
+   "primary": true,
+   "sector": "industrials"
+  },
+  {
+   "ticker": "DOW",
+   "cik": 1751788,
+   "exchange": "NYQ",
+   "name": "Dow Inc.",
+   "indices": [
+    "S&P 500"
+   ],
+   "foreign": false,
+   "primary": true,
+   "sector": "materials"
+  },
+  {
+   "ticker": "DPZ",
+   "cik": 1286681,
+   "exchange": "NMS",
+   "name": "Domino's Pizza, Inc.",
+   "indices": [
+    "S&P 500"
+   ],
+   "foreign": false,
+   "primary": true,
+   "sector": "consumer"
+  },
+  {
+   "ticker": "DRI",
+   "cik": 940944,
+   "exchange": "NYQ",
+   "name": "Darden Restaurants, Inc.",
+   "indices": [
+    "S&P 500"
+   ],
+   "foreign": false,
+   "primary": true,
+   "sector": "consumer"
+  },
+  {
+   "ticker": "DRS",
+   "cik": 1833756,
+   "exchange": "NMS",
+   "name": "Leonardo DRS, Inc.",
+   "indices": [],
+   "foreign": false,
+   "primary": true,
+   "sector": null
+  },
+  {
+   "ticker": "DT",
+   "cik": 1773383,
+   "exchange": "NYQ",
+   "name": "Dynatrace, Inc.",
+   "indices": [],
+   "foreign": false,
+   "primary": true,
+   "sector": null
+  },
+  {
+   "ticker": "DTE",
+   "cik": 936340,
+   "exchange": "NYQ",
+   "name": "DTE Energy Company",
+   "indices": [
+    "S&P 500"
+   ],
+   "foreign": false,
+   "primary": true,
+   "sector": "utilities"
+  },
+  {
+   "ticker": "DTM",
+   "cik": 1842022,
+   "exchange": "NYQ",
+   "name": "DT Midstream, Inc.",
+   "indices": [],
+   "foreign": false,
+   "primary": true,
+   "sector": null
+  },
+  {
+   "ticker": "DUK",
+   "cik": 1326160,
+   "exchange": "NYQ",
+   "name": "Duke Energy Corporation",
+   "indices": [
+    "S&P 500"
+   ],
+   "foreign": false,
+   "primary": true,
+   "sector": "utilities"
+  },
+  {
+   "ticker": "DVA",
+   "cik": 927066,
+   "exchange": "NYQ",
+   "name": "DaVita Inc.",
+   "indices": [
+    "S&P 500"
+   ],
+   "foreign": false,
+   "primary": true,
+   "sector": "healthcare"
+  },
+  {
+   "ticker": "DVN",
+   "cik": 1090012,
+   "exchange": "NYQ",
+   "name": "Devon Energy Corporation",
+   "indices": [
+    "S&P 500"
+   ],
+   "foreign": false,
+   "primary": true,
+   "sector": "energy"
+  },
+  {
+   "ticker": "DXCM",
+   "cik": 1093557,
+   "exchange": "NMS",
+   "name": "DexCom, Inc.",
+   "indices": [
+    "NASDAQ-100",
+    "S&P 500"
+   ],
+   "foreign": false,
+   "primary": true,
+   "sector": "healthcare"
+  },
+  {
+   "ticker": "E",
+   "cik": 1002242,
+   "exchange": "NYQ",
+   "name": "Eni S.p.A.",
+   "indices": [],
+   "foreign": true,
+   "primary": true,
+   "sector": null
+  },
+  {
+   "ticker": "EBAY",
+   "cik": 1065088,
+   "exchange": "NMS",
+   "name": "eBay Inc.",
+   "indices": [
+    "S&P 500"
+   ],
+   "foreign": false,
+   "primary": true,
+   "sector": "consumer"
+  },
+  {
+   "ticker": "EC",
+   "cik": 1444406,
+   "exchange": "NYQ",
+   "name": "Ecopetrol S.A.",
+   "indices": [],
+   "foreign": true,
+   "primary": true,
+   "sector": null
+  },
+  {
+   "ticker": "ECHO",
+   "cik": 1415404,
+   "exchange": "NMS",
+   "name": "EchoStar Corporation",
+   "indices": [
+    "S&P 500"
+   ],
+   "foreign": false,
+   "primary": true,
+   "sector": "communications"
+  },
+  {
+   "ticker": "ECL",
+   "cik": 31462,
+   "exchange": "NYQ",
+   "name": "Ecolab Inc.",
+   "indices": [
+    "S&P 500"
+   ],
+   "foreign": false,
+   "primary": true,
+   "sector": "materials"
+  },
+  {
+   "ticker": "ED",
+   "cik": 1047862,
+   "exchange": "NYQ",
+   "name": "Consolidated Edison, Inc.",
+   "indices": [
+    "S&P 500"
+   ],
+   "foreign": false,
+   "primary": true,
+   "sector": "utilities"
+  },
+  {
+   "ticker": "EFX",
+   "cik": 33185,
+   "exchange": "NYQ",
+   "name": "Equifax Inc.",
+   "indices": [
+    "S&P 500"
+   ],
+   "foreign": false,
+   "primary": true,
+   "sector": "industrials"
+  },
+  {
+   "ticker": "EG",
+   "cik": 1095073,
+   "exchange": "NYQ",
+   "name": "Everest Group, Ltd.",
+   "indices": [
+    "S&P 500"
+   ],
+   "foreign": false,
+   "primary": true,
+   "sector": "finance"
+  },
+  {
+   "ticker": "EGP",
+   "cik": 49600,
+   "exchange": "NYQ",
+   "name": "EastGroup Properties, Inc.",
+   "indices": [],
+   "foreign": false,
+   "primary": true,
+   "sector": null
+  },
+  {
+   "ticker": "EHC",
+   "cik": 785161,
+   "exchange": "NYQ",
+   "name": "Encompass Health Corporation",
+   "indices": [],
+   "foreign": false,
+   "primary": true,
+   "sector": null
+  },
+  {
+   "ticker": "EIX",
+   "cik": 827052,
+   "exchange": "NYQ",
+   "name": "Edison International",
+   "indices": [
+    "S&P 500"
+   ],
+   "foreign": false,
+   "primary": true,
+   "sector": "utilities"
+  },
+  {
+   "ticker": "EL",
+   "cik": 1001250,
+   "exchange": "NYQ",
+   "name": "The Est\u00e9e Lauder Companies Inc.",
+   "indices": [
+    "S&P 500"
+   ],
+   "foreign": false,
+   "primary": true,
+   "sector": "consumer"
+  },
+  {
+   "ticker": "ELAN",
+   "cik": 1739104,
+   "exchange": "NYQ",
+   "name": "Elanco Animal Health Incorporated",
+   "indices": [],
+   "foreign": false,
+   "primary": true,
+   "sector": null
+  },
+  {
+   "ticker": "ELS",
+   "cik": 895417,
+   "exchange": "NYQ",
+   "name": "Equity LifeStyle Properties, Inc.",
+   "indices": [],
+   "foreign": false,
+   "primary": true,
+   "sector": null
+  },
+  {
+   "ticker": "ELV",
+   "cik": 1156039,
+   "exchange": "NYQ",
+   "name": "Elevance Health, Inc.",
+   "indices": [
+    "S&P 500"
+   ],
+   "foreign": false,
+   "primary": true,
+   "sector": "healthcare"
+  },
+  {
+   "ticker": "EMA",
+   "cik": 1127248,
+   "exchange": "NYQ",
+   "name": "Emera Incorporated",
+   "indices": [],
+   "foreign": true,
+   "primary": true,
+   "sector": null
+  },
+  {
+   "ticker": "EMBJ",
+   "cik": 1355444,
+   "exchange": "NYQ",
+   "name": "Embraer S.A.",
+   "indices": [],
+   "foreign": true,
+   "primary": true,
+   "sector": null
+  },
+  {
+   "ticker": "EME",
+   "cik": 105634,
+   "exchange": "NYQ",
+   "name": "EMCOR Group, Inc.",
+   "indices": [
+    "S&P 500"
+   ],
+   "foreign": false,
+   "primary": true,
+   "sector": "industrials"
+  },
+  {
+   "ticker": "EMR",
+   "cik": 32604,
+   "exchange": "NYQ",
+   "name": "Emerson Electric Co.",
+   "indices": [
+    "S&P 500"
+   ],
+   "foreign": false,
+   "primary": true,
+   "sector": "industrials"
+  },
+  {
+   "ticker": "ENB",
+   "cik": 895728,
+   "exchange": "NYQ",
+   "name": "Enbridge Inc.",
+   "indices": [],
+   "foreign": true,
+   "primary": true,
+   "sector": null
+  },
+  {
+   "ticker": "ENLT",
+   "cik": 1922641,
+   "exchange": "NMS",
+   "name": "Enlight Renewable Energy Ltd",
+   "indices": [],
+   "foreign": false,
+   "primary": true,
+   "sector": null
+  },
+  {
+   "ticker": "ENSG",
+   "cik": 1125376,
+   "exchange": "NMS",
+   "name": "The Ensign Group, Inc.",
+   "indices": [],
+   "foreign": false,
+   "primary": true,
+   "sector": null
+  },
+  {
+   "ticker": "ENTG",
+   "cik": 1101302,
+   "exchange": "NMS",
+   "name": "Entegris, Inc.",
+   "indices": [],
+   "foreign": false,
+   "primary": true,
+   "sector": null
+  },
+  {
+   "ticker": "EOG",
+   "cik": 821189,
+   "exchange": "NYQ",
+   "name": "EOG Resources, Inc.",
+   "indices": [
+    "S&P 500"
+   ],
+   "foreign": false,
+   "primary": true,
+   "sector": "energy"
+  },
+  {
+   "ticker": "EPD",
+   "cik": 1061219,
+   "exchange": "NYQ",
+   "name": "Enterprise Products Partners L.P.",
+   "indices": [],
+   "foreign": false,
+   "primary": true,
+   "sector": null
+  },
+  {
+   "ticker": "EQH",
+   "cik": 1333986,
+   "exchange": "NYQ",
+   "name": "Equitable Holdings, Inc.",
+   "indices": [],
+   "foreign": false,
+   "primary": true,
+   "sector": null
+  },
+  {
+   "ticker": "EQIX",
+   "cik": 1101239,
+   "exchange": "NMS",
+   "name": "Equinix, Inc.",
+   "indices": [
+    "S&P 500"
+   ],
+   "foreign": false,
+   "primary": true,
+   "sector": "real_estate"
+  },
+  {
+   "ticker": "EQNR",
+   "cik": 1140625,
+   "exchange": "NYQ",
+   "name": "Equinor ASA",
+   "indices": [],
+   "foreign": false,
+   "primary": true,
+   "sector": null
+  },
+  {
+   "ticker": "EQT",
+   "cik": 33213,
+   "exchange": "NYQ",
+   "name": "EQT Corporation",
+   "indices": [
+    "S&P 500"
+   ],
+   "foreign": false,
+   "primary": true,
+   "sector": "energy"
+  },
+  {
+   "ticker": "EQX",
+   "cik": 1756607,
+   "exchange": "ASE",
+   "name": "Equinox Gold Corp.",
+   "indices": [],
+   "foreign": false,
+   "primary": true,
+   "sector": null
+  },
+  {
+   "ticker": "ERIC",
+   "cik": 717826,
+   "exchange": "NMS",
+   "name": "Telefonaktiebolaget LM Ericsson (publ)",
+   "indices": [],
+   "foreign": true,
+   "primary": true,
+   "sector": null
+  },
+  {
+   "ticker": "ERIE",
+   "cik": 922621,
+   "exchange": "NMS",
+   "name": "Erie Indemnity Company",
+   "indices": [
+    "S&P 500"
+   ],
+   "foreign": false,
+   "primary": true,
+   "sector": "finance"
+  },
+  {
+   "ticker": "ES",
+   "cik": 72741,
+   "exchange": "NYQ",
+   "name": "Eversource Energy",
+   "indices": [
+    "S&P 500"
+   ],
+   "foreign": false,
+   "primary": true,
+   "sector": "utilities"
+  },
+  {
+   "ticker": "ESLT",
+   "cik": 1027664,
+   "exchange": "NMS",
+   "name": "Elbit Systems Ltd.",
+   "indices": [],
+   "foreign": false,
+   "primary": true,
+   "sector": null
+  },
+  {
+   "ticker": "ESS",
+   "cik": 920522,
+   "exchange": "NYQ",
+   "name": "Essex Property Trust, Inc.",
+   "indices": [
+    "S&P 500"
+   ],
+   "foreign": false,
+   "primary": true,
+   "sector": "real_estate"
+  },
+  {
+   "ticker": "ETN",
+   "cik": 1551182,
+   "exchange": "NYQ",
+   "name": "Eaton Corporation plc",
+   "indices": [
+    "S&P 500"
+   ],
+   "foreign": false,
+   "primary": true,
+   "sector": "industrials"
+  },
+  {
+   "ticker": "ETR",
+   "cik": 65984,
+   "exchange": "NYQ",
+   "name": "Entergy Corporation",
+   "indices": [
+    "S&P 500"
+   ],
+   "foreign": false,
+   "primary": true,
+   "sector": "utilities"
+  },
+  {
+   "ticker": "EVR",
+   "cik": 1360901,
+   "exchange": "NYQ",
+   "name": "Evercore Inc.",
+   "indices": [],
+   "foreign": false,
+   "primary": true,
+   "sector": null
+  },
+  {
+   "ticker": "EVRG",
+   "cik": 1711269,
+   "exchange": "NMS",
+   "name": "Evergy, Inc.",
+   "indices": [
+    "S&P 500"
+   ],
+   "foreign": false,
+   "primary": true,
+   "sector": "utilities"
+  },
+  {
+   "ticker": "EW",
+   "cik": 1099800,
+   "exchange": "NYQ",
+   "name": "Edwards Lifesciences Corporation",
+   "indices": [
+    "S&P 500"
+   ],
+   "foreign": false,
+   "primary": true,
+   "sector": "healthcare"
+  },
+  {
+   "ticker": "EWBC",
+   "cik": 1069157,
+   "exchange": "NMS",
+   "name": "East West Bancorp, Inc.",
+   "indices": [],
+   "foreign": false,
+   "primary": true,
+   "sector": null
+  },
+  {
+   "ticker": "EXC",
+   "cik": 1109357,
+   "exchange": "NMS",
+   "name": "Exelon Corporation",
+   "indices": [
+    "NASDAQ-100",
+    "S&P 500"
+   ],
+   "foreign": false,
+   "primary": true,
+   "sector": "utilities"
+  },
+  {
+   "ticker": "EXE",
+   "cik": 895126,
+   "exchange": "NMS",
+   "name": "Expand Energy Corporation",
+   "indices": [
+    "S&P 500"
+   ],
+   "foreign": false,
+   "primary": true,
+   "sector": "energy"
+  },
+  {
+   "ticker": "EXEL",
+   "cik": 939767,
+   "exchange": "NMS",
+   "name": "Exelixis, Inc.",
+   "indices": [],
+   "foreign": false,
+   "primary": true,
+   "sector": null
+  },
+  {
+   "ticker": "EXPD",
+   "cik": 746515,
+   "exchange": "NYQ",
+   "name": "Expeditors International of Washington, Inc.",
+   "indices": [
+    "S&P 500"
+   ],
+   "foreign": false,
+   "primary": true,
+   "sector": "industrials"
+  },
+  {
+   "ticker": "EXPE",
+   "cik": 1324424,
+   "exchange": "NMS",
+   "name": "Expedia Group, Inc.",
+   "indices": [
+    "S&P 500"
+   ],
+   "foreign": false,
+   "primary": true,
+   "sector": "consumer"
+  },
+  {
+   "ticker": "EXR",
+   "cik": 1289490,
+   "exchange": "NYQ",
+   "name": "Extra Space Storage Inc.",
+   "indices": [
+    "S&P 500"
+   ],
+   "foreign": false,
+   "primary": true,
+   "sector": "real_estate"
+  },
+  {
+   "ticker": "F",
+   "cik": 37996,
+   "exchange": "NYQ",
+   "name": "Ford Motor Company",
+   "indices": [
+    "S&P 500"
+   ],
+   "foreign": false,
+   "primary": true,
+   "sector": "consumer"
+  },
+  {
+   "ticker": "FANG",
+   "cik": 1539838,
+   "exchange": "NMS",
+   "name": "Diamondback Energy, Inc.",
+   "indices": [
+    "NASDAQ-100",
+    "S&P 500"
+   ],
+   "foreign": false,
+   "primary": true,
+   "sector": "energy"
+  },
+  {
+   "ticker": "FAST",
+   "cik": 815556,
+   "exchange": "NMS",
+   "name": "Fastenal Company",
+   "indices": [
+    "NASDAQ-100",
+    "S&P 500"
+   ],
+   "foreign": false,
+   "primary": true,
+   "sector": "industrials"
+  },
+  {
+   "ticker": "FCNCA",
+   "cik": 798941,
+   "exchange": "NMS",
+   "name": "First Citizens BancShares, Inc.",
+   "indices": [],
+   "foreign": false,
+   "primary": true,
+   "sector": null
+  },
+  {
+   "ticker": "FCX",
+   "cik": 831259,
+   "exchange": "NYQ",
+   "name": "Freeport-McMoRan Inc.",
+   "indices": [
+    "S&P 500"
+   ],
+   "foreign": false,
+   "primary": true,
+   "sector": "materials"
+  },
+  {
+   "ticker": "FDS",
+   "cik": 1013237,
+   "exchange": "NYQ",
+   "name": "FactSet Research Systems Inc.",
+   "indices": [
+    "S&P 500"
+   ],
+   "foreign": false,
+   "primary": true,
+   "sector": "finance"
+  },
+  {
+   "ticker": "FDX",
+   "cik": 1048911,
+   "exchange": "NYQ",
+   "name": "FedEx Corporation",
+   "indices": [
+    "S&P 500"
+   ],
+   "foreign": false,
+   "primary": true,
+   "sector": "industrials"
+  },
+  {
+   "ticker": "FDXF",
+   "cik": 2082247,
+   "exchange": "NYQ",
+   "name": "FedEx Freight Holding Company, Inc.",
+   "indices": [
+    "S&P 500"
+   ],
+   "foreign": false,
+   "primary": true,
+   "sector": "industrials"
+  },
+  {
+   "ticker": "FE",
+   "cik": 1031296,
+   "exchange": "NYQ",
+   "name": "FirstEnergy Corp.",
+   "indices": [
+    "S&P 500"
+   ],
+   "foreign": false,
+   "primary": true,
+   "sector": "utilities"
+  },
+  {
+   "ticker": "FER",
+   "cik": 1468522,
+   "exchange": "NMS",
+   "name": "Ferrovial N.V.",
+   "indices": [
+    "NASDAQ-100"
+   ],
+   "foreign": true,
+   "primary": true,
+   "sector": "technology"
+  },
+  {
+   "ticker": "FERG",
+   "cik": 2011641,
+   "exchange": "NYQ",
+   "name": "Ferguson Enterprises Inc.",
+   "indices": [
+    "S&P 500"
+   ],
+   "foreign": false,
+   "primary": true,
+   "sector": "industrials"
+  },
+  {
+   "ticker": "FFIV",
+   "cik": 1048695,
+   "exchange": "NMS",
+   "name": "F5, Inc.",
+   "indices": [
+    "S&P 500"
+   ],
+   "foreign": false,
+   "primary": true,
+   "sector": "technology"
+  },
+  {
+   "ticker": "FICO",
+   "cik": 814547,
+   "exchange": "NYQ",
+   "name": "Fair Isaac Corporation",
+   "indices": [
+    "S&P 500"
+   ],
+   "foreign": false,
+   "primary": true,
+   "sector": "technology"
+  },
+  {
+   "ticker": "FIS",
+   "cik": 1136893,
+   "exchange": "NYQ",
+   "name": "Fidelity National Information Services, Inc.",
+   "indices": [
+    "S&P 500"
+   ],
+   "foreign": false,
+   "primary": true,
+   "sector": "finance"
+  },
+  {
+   "ticker": "FISV",
+   "cik": 798354,
+   "exchange": "NMS",
+   "name": "Fiserv, Inc.",
+   "indices": [
+    "S&P 500"
+   ],
+   "foreign": false,
+   "primary": true,
+   "sector": "finance"
+  },
+  {
+   "ticker": "FITB",
+   "cik": 35527,
+   "exchange": "NYQ",
+   "name": "Fifth Third Bancorp",
+   "indices": [
+    "S&P 500"
+   ],
+   "foreign": false,
+   "primary": true,
+   "sector": "finance"
+  },
+  {
+   "ticker": "FIX",
+   "cik": 1035983,
+   "exchange": "NYQ",
+   "name": "Comfort Systems USA, Inc.",
+   "indices": [
+    "S&P 500"
+   ],
+   "foreign": false,
+   "primary": true,
+   "sector": "industrials"
+  },
+  {
+   "ticker": "FLEX",
+   "cik": 866374,
+   "exchange": "NMS",
+   "name": "Flex Ltd.",
+   "indices": [
+    "S&P 500"
+   ],
+   "foreign": false,
+   "primary": true,
+   "sector": "technology"
+  },
+  {
+   "ticker": "FLS",
+   "cik": 30625,
+   "exchange": "NYQ",
+   "name": "Flowserve Corporation",
+   "indices": [],
+   "foreign": false,
+   "primary": true,
+   "sector": null
+  },
+  {
+   "ticker": "FLUT",
+   "cik": 1635327,
+   "exchange": "NYQ",
+   "name": "Flutter Entertainment plc",
+   "indices": [],
+   "foreign": false,
+   "primary": true,
+   "sector": null
+  },
+  {
+   "ticker": "FMS",
+   "cik": 1333141,
+   "exchange": "NYQ",
+   "name": "Fresenius Medical Care AG",
+   "indices": [],
+   "foreign": true,
+   "primary": true,
+   "sector": null
+  },
+  {
+   "ticker": "FMX",
+   "cik": 1061736,
+   "exchange": "NYQ",
+   "name": "Fomento Econ\u00f3mico Mexicano, S.A.B. de C.V.",
+   "indices": [],
+   "foreign": true,
+   "primary": true,
+   "sector": null
+  },
+  {
+   "ticker": "FN",
+   "cik": 1408710,
+   "exchange": "NYQ",
+   "name": "Fabrinet",
+   "indices": [],
+   "foreign": false,
+   "primary": true,
+   "sector": null
+  },
+  {
+   "ticker": "FNF",
+   "cik": 1331875,
+   "exchange": "NYQ",
+   "name": "Fidelity National Financial, Inc.",
+   "indices": [],
+   "foreign": false,
+   "primary": true,
+   "sector": null
+  },
+  {
+   "ticker": "FNV",
+   "cik": 1456346,
+   "exchange": "NYQ",
+   "name": "Franco-Nevada Corporation",
+   "indices": [],
+   "foreign": false,
+   "primary": true,
+   "sector": null
+  },
+  {
+   "ticker": "FOX",
+   "cik": 1754301,
+   "exchange": "NMS",
+   "name": "Fox Corporation",
+   "indices": [
+    "S&P 500"
+   ],
+   "foreign": false,
+   "primary": false,
+   "sector": "communications"
+  },
+  {
+   "ticker": "FOXA",
+   "cik": 1754301,
+   "exchange": "NMS",
+   "name": "Fox Corporation",
+   "indices": [
+    "S&P 500"
+   ],
+   "foreign": false,
+   "primary": true,
+   "sector": "communications"
+  },
+  {
+   "ticker": "FRHC",
+   "cik": 924805,
+   "exchange": "NCM",
+   "name": "Freedom Holdings Corp.",
+   "indices": [],
+   "foreign": false,
+   "primary": true,
+   "sector": null
+  },
+  {
+   "ticker": "FRO",
+   "cik": 913290,
+   "exchange": "NYQ",
+   "name": "Frontline plc",
+   "indices": [],
+   "foreign": false,
+   "primary": true,
+   "sector": null
+  },
+  {
+   "ticker": "FROG",
+   "cik": 1800667,
+   "exchange": "NMS",
+   "name": "JFrog Ltd.",
+   "indices": [],
+   "foreign": false,
+   "primary": true,
+   "sector": null
+  },
+  {
+   "ticker": "FRT",
+   "cik": 34903,
+   "exchange": null,
+   "name": "Federal Realty Investment Trust",
+   "indices": [
+    "S&P 500"
+   ],
+   "foreign": false,
+   "primary": true,
+   "sector": "real_estate"
+  },
+  {
+   "ticker": "FSLR",
+   "cik": 1274494,
+   "exchange": "NMS",
+   "name": "First Solar, Inc.",
+   "indices": [
+    "S&P 500"
+   ],
+   "foreign": false,
+   "primary": true,
+   "sector": "technology"
+  },
+  {
+   "ticker": "FTAI",
+   "cik": 1590364,
+   "exchange": "NMS",
+   "name": "FTAI Aviation Ltd.",
+   "indices": [],
+   "foreign": false,
+   "primary": true,
+   "sector": null
+  },
+  {
+   "ticker": "FTI",
+   "cik": 1681459,
+   "exchange": "NYQ",
+   "name": "TechnipFMC plc",
+   "indices": [],
+   "foreign": false,
+   "primary": true,
+   "sector": null
+  },
+  {
+   "ticker": "FTNT",
+   "cik": 1262039,
+   "exchange": "NMS",
+   "name": "Fortinet, Inc.",
+   "indices": [
+    "NASDAQ-100",
+    "S&P 500"
+   ],
+   "foreign": false,
+   "primary": true,
+   "sector": "technology"
+  },
+  {
+   "ticker": "FTS",
+   "cik": 1666175,
+   "exchange": "NYQ",
+   "name": "Fortis Inc.",
+   "indices": [],
+   "foreign": true,
+   "primary": true,
+   "sector": null
+  },
+  {
+   "ticker": "FTV",
+   "cik": 1659166,
+   "exchange": "NYQ",
+   "name": "Fortive Corporation",
+   "indices": [
+    "S&P 500"
+   ],
+   "foreign": false,
+   "primary": true,
+   "sector": "industrials"
+  },
+  {
+   "ticker": "FUTU",
+   "cik": 1754581,
+   "exchange": "NGM",
+   "name": "Futu Holdings Limited",
+   "indices": [],
+   "foreign": true,
+   "primary": true,
+   "sector": null
+  },
+  {
+   "ticker": "FWONA",
+   "cik": 1560385,
+   "exchange": "NMS",
+   "name": "Formula One Group",
+   "indices": [],
+   "foreign": false,
+   "primary": false,
+   "sector": null
+  },
+  {
+   "ticker": "FWONK",
+   "cik": 1560385,
+   "exchange": "NMS",
+   "name": "Formula One Group",
+   "indices": [],
+   "foreign": false,
+   "primary": true,
+   "sector": null
+  },
+  {
+   "ticker": "GD",
+   "cik": 40533,
+   "exchange": "NYQ",
+   "name": "General Dynamics Corporation",
+   "indices": [
+    "S&P 500"
+   ],
+   "foreign": false,
+   "primary": true,
+   "sector": "industrials"
+  },
+  {
+   "ticker": "GDDY",
+   "cik": 1609711,
+   "exchange": "NYQ",
+   "name": "GoDaddy Inc.",
+   "indices": [
+    "S&P 500"
+   ],
+   "foreign": false,
+   "primary": true,
+   "sector": "technology"
+  },
+  {
+   "ticker": "GE",
+   "cik": 40545,
+   "exchange": "NYQ",
+   "name": "GE Aerospace",
+   "indices": [
+    "S&P 500"
+   ],
+   "foreign": false,
+   "primary": true,
+   "sector": "industrials"
+  },
+  {
+   "ticker": "GEHC",
+   "cik": 1932393,
+   "exchange": "NMS",
+   "name": "GE HealthCare Technologies Inc.",
+   "indices": [
+    "NASDAQ-100",
+    "S&P 500"
+   ],
+   "foreign": false,
+   "primary": true,
+   "sector": "healthcare"
+  },
+  {
+   "ticker": "GEN",
+   "cik": 849399,
+   "exchange": "NMS",
+   "name": "Gen Digital Inc.",
+   "indices": [
+    "S&P 500"
+   ],
+   "foreign": false,
+   "primary": true,
+   "sector": "technology"
+  },
+  {
+   "ticker": "GEV",
+   "cik": 1996810,
+   "exchange": "NYQ",
+   "name": "GE Vernova Inc.",
+   "indices": [
+    "S&P 500"
+   ],
+   "foreign": false,
+   "primary": true,
+   "sector": "industrials"
+  },
+  {
+   "ticker": "GFI",
+   "cik": 1172724,
+   "exchange": "NYQ",
+   "name": "Gold Fields Limited",
+   "indices": [],
+   "foreign": false,
+   "primary": true,
+   "sector": null
+  },
+  {
+   "ticker": "GFL",
+   "cik": 1780232,
+   "exchange": "NYQ",
+   "name": "GFL Environmental Inc.",
+   "indices": [],
+   "foreign": true,
+   "primary": true,
+   "sector": null
+  },
+  {
+   "ticker": "GFS",
+   "cik": 1709048,
+   "exchange": "NMS",
+   "name": "GLOBALFOUNDRIES Inc.",
+   "indices": [],
+   "foreign": false,
+   "primary": true,
+   "sector": null
+  },
+  {
+   "ticker": "GGG",
+   "cik": 42888,
+   "exchange": "NYQ",
+   "name": "Graco Inc.",
+   "indices": [],
+   "foreign": false,
+   "primary": true,
+   "sector": null
+  },
+  {
+   "ticker": "GH",
+   "cik": 1576280,
+   "exchange": "NMS",
+   "name": "Guardant Health, Inc.",
+   "indices": [],
+   "foreign": false,
+   "primary": true,
+   "sector": null
+  },
+  {
+   "ticker": "GIB",
+   "cik": 1061574,
+   "exchange": "NYQ",
+   "name": "CGI Inc.",
+   "indices": [],
+   "foreign": true,
+   "primary": true,
+   "sector": null
+  },
+  {
+   "ticker": "GILD",
+   "cik": 882095,
+   "exchange": "NMS",
+   "name": "Gilead Sciences, Inc.",
+   "indices": [
+    "NASDAQ-100",
+    "S&P 500"
+   ],
+   "foreign": false,
+   "primary": true,
+   "sector": "healthcare"
+  },
+  {
+   "ticker": "GIS",
+   "cik": 40704,
+   "exchange": "NYQ",
+   "name": "General Mills, Inc.",
+   "indices": [
+    "S&P 500"
+   ],
+   "foreign": false,
+   "primary": true,
+   "sector": "consumer"
+  },
+  {
+   "ticker": "GKOS",
+   "cik": 1192448,
+   "exchange": "NYQ",
+   "name": "Glaukos Corporation",
+   "indices": [],
+   "foreign": false,
+   "primary": true,
+   "sector": null
+  },
+  {
+   "ticker": "GL",
+   "cik": 320335,
+   "exchange": "NYQ",
+   "name": "Globe Life Inc.",
+   "indices": [
+    "S&P 500"
+   ],
+   "foreign": false,
+   "primary": true,
+   "sector": "finance"
+  },
+  {
+   "ticker": "GLPI",
+   "cik": 1575965,
+   "exchange": "NMS",
+   "name": "Gaming and Leisure Properties, Inc.",
+   "indices": [],
+   "foreign": false,
+   "primary": true,
+   "sector": null
+  },
+  {
+   "ticker": "GLW",
+   "cik": 24741,
+   "exchange": "NYQ",
+   "name": "Corning Incorporated",
+   "indices": [
+    "S&P 500"
+   ],
+   "foreign": false,
+   "primary": true,
+   "sector": "technology"
+  },
+  {
+   "ticker": "GM",
+   "cik": 1467858,
+   "exchange": "NMS",
+   "name": "General Motors Company",
+   "indices": [
+    "S&P 500"
+   ],
+   "foreign": false,
+   "primary": true,
+   "sector": "consumer"
+  },
+  {
+   "ticker": "GMAB",
+   "cik": 1434265,
+   "exchange": "NMS",
+   "name": "Genmab A/S",
+   "indices": [],
+   "foreign": false,
+   "primary": true,
+   "sector": null
+  },
+  {
+   "ticker": "GME",
+   "cik": 1326380,
+   "exchange": "NYQ",
+   "name": "GameStop Corp.",
+   "indices": [],
+   "foreign": false,
+   "primary": true,
+   "sector": null
+  },
+  {
+   "ticker": "GMED",
+   "cik": 1237831,
+   "exchange": "NYQ",
+   "name": "Globus Medical, Inc.",
+   "indices": [],
+   "foreign": false,
+   "primary": true,
+   "sector": null
+  },
+  {
+   "ticker": "GNRC",
+   "cik": 1474735,
+   "exchange": "NYQ",
+   "name": "Generac Holdings Inc.",
+   "indices": [
+    "S&P 500"
+   ],
+   "foreign": false,
+   "primary": true,
+   "sector": "industrials"
+  },
+  {
+   "ticker": "GOOG",
+   "cik": 1652044,
+   "exchange": "NMS",
+   "name": "Alphabet Inc.",
+   "indices": [
+    "NASDAQ-100",
+    "S&P 500"
+   ],
+   "foreign": false,
+   "primary": false,
+   "sector": "communications"
+  },
+  {
+   "ticker": "GOOGL",
+   "cik": 1652044,
+   "exchange": "NMS",
+   "name": "Alphabet Inc.",
+   "indices": [
+    "Dow 30",
+    "NASDAQ-100",
+    "S&P 500"
+   ],
+   "foreign": false,
+   "primary": true,
+   "sector": "communications"
+  },
+  {
+   "ticker": "GPC",
+   "cik": 40987,
+   "exchange": "NYQ",
+   "name": "Genuine Parts Company",
+   "indices": [
+    "S&P 500"
+   ],
+   "foreign": false,
+   "primary": true,
+   "sector": "consumer"
+  },
+  {
+   "ticker": "GPN",
+   "cik": 1123360,
+   "exchange": "NYQ",
+   "name": "Global Payments Inc.",
+   "indices": [
+    "S&P 500"
+   ],
+   "foreign": false,
+   "primary": true,
+   "sector": "finance"
+  },
+  {
+   "ticker": "GRAB",
+   "cik": 1855612,
+   "exchange": "NMS",
+   "name": "Grab Holdings Limited",
+   "indices": [],
+   "foreign": false,
+   "primary": true,
+   "sector": null
+  },
+  {
+   "ticker": "GRMN",
+   "cik": 1121788,
+   "exchange": "NYQ",
+   "name": "Garmin Ltd.",
+   "indices": [
+    "S&P 500"
+   ],
+   "foreign": false,
+   "primary": true,
+   "sector": "consumer"
+  },
+  {
+   "ticker": "GS",
+   "cik": 886982,
+   "exchange": "NYQ",
+   "name": "The Goldman Sachs Group, Inc.",
+   "indices": [
+    "Dow 30",
+    "S&P 500"
+   ],
+   "foreign": false,
+   "primary": true,
+   "sector": "finance"
+  },
+  {
+   "ticker": "GSAT",
+   "cik": 1366868,
+   "exchange": "NMS",
+   "name": "Globalstar, Inc.",
+   "indices": [],
+   "foreign": false,
+   "primary": true,
+   "sector": null
+  },
+  {
+   "ticker": "GSK",
+   "cik": 1131399,
+   "exchange": "NYQ",
+   "name": "GSK plc",
+   "indices": [],
+   "foreign": true,
+   "primary": true,
+   "sector": null
+  },
+  {
+   "ticker": "GWRE",
+   "cik": 1528396,
+   "exchange": "NYQ",
+   "name": "Guidewire Software, Inc.",
+   "indices": [],
+   "foreign": false,
+   "primary": true,
+   "sector": null
+  },
+  {
+   "ticker": "GWW",
+   "cik": 277135,
+   "exchange": "NYQ",
+   "name": "W.W. Grainger, Inc.",
+   "indices": [
+    "S&P 500"
+   ],
+   "foreign": false,
+   "primary": true,
+   "sector": "industrials"
+  },
+  {
+   "ticker": "H",
+   "cik": 1468174,
+   "exchange": "NYQ",
+   "name": "Hyatt Hotels Corporation",
+   "indices": [],
+   "foreign": false,
+   "primary": true,
+   "sector": null
+  },
+  {
+   "ticker": "HAL",
+   "cik": 45012,
+   "exchange": "NYQ",
+   "name": "Halliburton Company",
+   "indices": [
+    "S&P 500"
+   ],
+   "foreign": false,
+   "primary": true,
+   "sector": "energy"
+  },
+  {
+   "ticker": "HALO",
+   "cik": 1159036,
+   "exchange": "NMS",
+   "name": "Halozyme Therapeutics, Inc.",
+   "indices": [],
+   "foreign": false,
+   "primary": true,
+   "sector": null
+  },
+  {
+   "ticker": "HAS",
+   "cik": 46080,
+   "exchange": "NMS",
+   "name": "Hasbro, Inc.",
+   "indices": [
+    "S&P 500"
+   ],
+   "foreign": false,
+   "primary": true,
+   "sector": "consumer"
+  },
+  {
+   "ticker": "HBAN",
+   "cik": 49196,
+   "exchange": "NMS",
+   "name": "Huntington Bancshares Incorporated",
+   "indices": [
+    "S&P 500"
+   ],
+   "foreign": false,
+   "primary": true,
+   "sector": "finance"
+  },
+  {
+   "ticker": "HCA",
+   "cik": 860730,
+   "exchange": "NYQ",
+   "name": "HCA Healthcare, Inc.",
+   "indices": [
+    "S&P 500"
+   ],
+   "foreign": false,
+   "primary": true,
+   "sector": "healthcare"
+  },
+  {
+   "ticker": "HD",
+   "cik": 354950,
+   "exchange": "NYQ",
+   "name": "The Home Depot, Inc.",
+   "indices": [
+    "Dow 30",
+    "S&P 500"
+   ],
+   "foreign": false,
+   "primary": true,
+   "sector": "consumer"
+  },
+  {
+   "ticker": "HDB",
+   "cik": 1144967,
+   "exchange": "NYQ",
+   "name": "HDFC Bank Limited",
+   "indices": [],
+   "foreign": true,
+   "primary": true,
+   "sector": null
+  },
+  {
+   "ticker": "HEI",
+   "cik": 46619,
+   "exchange": "NYQ",
+   "name": "HEICO Corporation",
+   "indices": [],
+   "foreign": false,
+   "primary": true,
+   "sector": null
+  },
+  {
+   "ticker": "HEI-A",
+   "cik": 46619,
+   "exchange": "NYQ",
+   "name": "HEICO Corporation",
+   "indices": [],
+   "foreign": false,
+   "primary": false,
+   "sector": null
+  },
+  {
+   "ticker": "HIG",
+   "cik": 874766,
+   "exchange": "NYQ",
+   "name": "The Hartford Insurance Group, Inc.",
+   "indices": [
+    "S&P 500"
+   ],
+   "foreign": false,
+   "primary": true,
+   "sector": "finance"
+  },
+  {
+   "ticker": "HII",
+   "cik": 1501585,
+   "exchange": "NYQ",
+   "name": "Huntington Ingalls Industries, Inc.",
+   "indices": [
+    "S&P 500"
+   ],
+   "foreign": false,
+   "primary": true,
+   "sector": "industrials"
+  },
+  {
+   "ticker": "HLN",
+   "cik": 1900304,
+   "exchange": "NYQ",
+   "name": "Haleon plc",
+   "indices": [],
+   "foreign": true,
+   "primary": true,
+   "sector": null
+  },
+  {
+   "ticker": "HLT",
+   "cik": 1585689,
+   "exchange": "NMS",
+   "name": "Hilton Worldwide Holdings Inc.",
+   "indices": [
+    "S&P 500"
+   ],
+   "foreign": false,
+   "primary": true,
+   "sector": "consumer"
+  },
+  {
+   "ticker": "HMC",
+   "cik": 715153,
+   "exchange": "NYQ",
+   "name": "Honda Motor Co., Ltd.",
+   "indices": [],
+   "foreign": true,
+   "primary": true,
+   "sector": null
+  },
+  {
+   "ticker": "HNGE",
+   "cik": 1673743,
+   "exchange": "NYQ",
+   "name": "Hinge Health, Inc.",
+   "indices": [],
+   "foreign": false,
+   "primary": true,
+   "sector": null
+  },
+  {
+   "ticker": "HON",
+   "cik": 773840,
+   "exchange": "NMS",
+   "name": "Honeywell International Inc.",
+   "indices": [
+    "Dow 30",
+    "NASDAQ-100",
+    "S&P 500"
+   ],
+   "foreign": false,
+   "primary": true,
+   "sector": "industrials"
+  },
+  {
+   "ticker": "HONA",
+   "cik": 2089271,
+   "exchange": "NMS",
+   "name": "Honeywell Aerospace Inc.",
+   "indices": [
+    "NASDAQ-100",
+    "S&P 500"
+   ],
+   "foreign": false,
+   "primary": true,
+   "sector": "industrials"
+  },
+  {
+   "ticker": "HOOD",
+   "cik": 1783879,
+   "exchange": "NMS",
+   "name": "Robinhood Markets, Inc.",
+   "indices": [
+    "S&P 500"
+   ],
+   "foreign": false,
+   "primary": true,
+   "sector": "finance"
+  },
+  {
+   "ticker": "HPE",
+   "cik": 1645590,
+   "exchange": "NYQ",
+   "name": "Hewlett Packard Enterprise Company",
+   "indices": [
+    "S&P 500"
+   ],
+   "foreign": false,
+   "primary": true,
+   "sector": "technology"
+  },
+  {
+   "ticker": "HPQ",
+   "cik": 47217,
+   "exchange": "NYQ",
+   "name": "HP Inc.",
+   "indices": [
+    "S&P 500"
+   ],
+   "foreign": false,
+   "primary": true,
+   "sector": "technology"
+  },
+  {
+   "ticker": "HRL",
+   "cik": 48465,
+   "exchange": "NYQ",
+   "name": "Hormel Foods Corporation",
+   "indices": [
+    "S&P 500"
+   ],
+   "foreign": false,
+   "primary": true,
+   "sector": "consumer"
+  },
+  {
+   "ticker": "HSBC",
+   "cik": 1089113,
+   "exchange": "NYQ",
+   "name": "HSBC Holdings plc",
+   "indices": [],
+   "foreign": false,
+   "primary": true,
+   "sector": null
+  },
+  {
+   "ticker": "HSIC",
+   "cik": 1000228,
+   "exchange": null,
+   "name": "Henry Schein",
+   "indices": [
+    "S&P 500"
+   ],
+   "foreign": false,
+   "primary": true,
+   "sector": "healthcare"
+  },
+  {
+   "ticker": "HST",
+   "cik": 1070750,
+   "exchange": "NMS",
+   "name": "Host Hotels & Resorts, Inc.",
+   "indices": [
+    "S&P 500"
+   ],
+   "foreign": false,
+   "primary": true,
+   "sector": "real_estate"
+  },
+  {
+   "ticker": "HSY",
+   "cik": 47111,
+   "exchange": "NYQ",
+   "name": "The Hershey Company",
+   "indices": [
+    "S&P 500"
+   ],
+   "foreign": false,
+   "primary": true,
+   "sector": "consumer"
+  },
+  {
+   "ticker": "HTHT",
+   "cik": 1483994,
+   "exchange": "NMS",
+   "name": "H World Group Limited",
+   "indices": [],
+   "foreign": true,
+   "primary": true,
+   "sector": null
+  },
+  {
+   "ticker": "HUBB",
+   "cik": 48898,
+   "exchange": "NYQ",
+   "name": "Hubbell Incorporated",
+   "indices": [
+    "S&P 500"
+   ],
+   "foreign": false,
+   "primary": true,
+   "sector": "industrials"
+  },
+  {
+   "ticker": "HUM",
+   "cik": 49071,
+   "exchange": "NYQ",
+   "name": "Humana Inc.",
+   "indices": [
+    "S&P 500"
+   ],
+   "foreign": false,
+   "primary": true,
+   "sector": "healthcare"
+  },
+  {
+   "ticker": "HWM",
+   "cik": 4281,
+   "exchange": "NYQ",
+   "name": "Howmet Aerospace Inc.",
+   "indices": [
+    "S&P 500"
+   ],
+   "foreign": false,
+   "primary": true,
+   "sector": "industrials"
+  },
+  {
+   "ticker": "HZN",
+   "cik": 1130464,
+   "exchange": "NYQ",
+   "name": "Bright Horizon Energy Corporation",
+   "indices": [],
+   "foreign": false,
+   "primary": true,
+   "sector": null
+  },
+  {
+   "ticker": "IBKR",
+   "cik": 1381197,
+   "exchange": "NMS",
+   "name": "Interactive Brokers Group, Inc.",
+   "indices": [
+    "S&P 500"
+   ],
+   "foreign": false,
+   "primary": true,
+   "sector": "finance"
+  },
+  {
+   "ticker": "IBM",
+   "cik": 51143,
+   "exchange": "NYQ",
+   "name": "International Business Machines Corporation",
+   "indices": [
+    "Dow 30",
+    "S&P 500"
+   ],
+   "foreign": false,
+   "primary": true,
+   "sector": "technology"
+  },
+  {
+   "ticker": "IBN",
+   "cik": 1103838,
+   "exchange": "NYQ",
+   "name": "ICICI Bank Limited",
+   "indices": [],
+   "foreign": true,
+   "primary": true,
+   "sector": null
+  },
+  {
+   "ticker": "ICE",
+   "cik": 1571949,
+   "exchange": "NYQ",
+   "name": "Intercontinental Exchange, Inc.",
+   "indices": [
+    "S&P 500"
+   ],
+   "foreign": false,
+   "primary": true,
+   "sector": "finance"
+  },
+  {
+   "ticker": "ICLR",
+   "cik": 1060955,
+   "exchange": "NMS",
+   "name": "ICON Public Limited Company",
+   "indices": [],
+   "foreign": false,
+   "primary": true,
+   "sector": null
+  },
+  {
+   "ticker": "IDXX",
+   "cik": 874716,
+   "exchange": "NMS",
+   "name": "IDEXX Laboratories, Inc.",
+   "indices": [
+    "NASDAQ-100",
+    "S&P 500"
+   ],
+   "foreign": false,
+   "primary": true,
+   "sector": "healthcare"
+  },
+  {
+   "ticker": "IEX",
+   "cik": 832101,
+   "exchange": "NYQ",
+   "name": "IDEX Corporation",
+   "indices": [
+    "S&P 500"
+   ],
+   "foreign": false,
+   "primary": true,
+   "sector": "industrials"
+  },
+  {
+   "ticker": "IFF",
+   "cik": 51253,
+   "exchange": "NYQ",
+   "name": "International Flavors & Fragrances Inc.",
+   "indices": [
+    "S&P 500"
+   ],
+   "foreign": false,
+   "primary": true,
+   "sector": "materials"
+  },
+  {
+   "ticker": "IHG",
+   "cik": 858446,
+   "exchange": "NYQ",
+   "name": "InterContinental Hotels Group PLC",
+   "indices": [],
+   "foreign": false,
+   "primary": true,
+   "sector": null
+  },
+  {
+   "ticker": "ILMN",
+   "cik": 1110803,
+   "exchange": "NMS",
+   "name": "Illumina, Inc.",
+   "indices": [
+    "S&P 500"
+   ],
+   "foreign": false,
+   "primary": true,
+   "sector": "healthcare"
+  },
+  {
+   "ticker": "IMO",
+   "cik": 49938,
+   "exchange": "ASE",
+   "name": "Imperial Oil Limited",
+   "indices": [],
+   "foreign": true,
+   "primary": true,
+   "sector": null
+  },
+  {
+   "ticker": "INCY",
+   "cik": 879169,
+   "exchange": "NMS",
+   "name": "Incyte Corporation",
+   "indices": [
+    "S&P 500"
+   ],
+   "foreign": false,
+   "primary": true,
+   "sector": "healthcare"
+  },
+  {
+   "ticker": "INFY",
+   "cik": 1067491,
+   "exchange": "NYQ",
+   "name": "Infosys Limited",
+   "indices": [],
+   "foreign": false,
+   "primary": true,
+   "sector": null
+  },
+  {
+   "ticker": "ING",
+   "cik": 1039765,
+   "exchange": "NYQ",
+   "name": "ING Groep N.V.",
+   "indices": [],
+   "foreign": true,
+   "primary": true,
+   "sector": null
+  },
+  {
+   "ticker": "INIO",
+   "cik": 2109150,
+   "exchange": "NMS",
+   "name": "Innio N.V.",
+   "indices": [],
+   "foreign": false,
+   "primary": true,
+   "sector": null
+  },
+  {
+   "ticker": "INSM",
+   "cik": 1104506,
+   "exchange": "NMS",
+   "name": "Insmed Incorporated",
+   "indices": [],
+   "foreign": false,
+   "primary": true,
+   "sector": null
+  },
+  {
+   "ticker": "INTC",
+   "cik": 50863,
+   "exchange": "NMS",
+   "name": "Intel Corporation",
+   "indices": [
+    "NASDAQ-100",
+    "S&P 500"
+   ],
+   "foreign": false,
+   "primary": true,
+   "sector": "technology"
+  },
+  {
+   "ticker": "INTU",
+   "cik": 896878,
+   "exchange": "NMS",
+   "name": "Intuit Inc.",
+   "indices": [
+    "NASDAQ-100",
+    "S&P 500"
+   ],
+   "foreign": false,
+   "primary": true,
+   "sector": "technology"
+  },
+  {
+   "ticker": "INVH",
+   "cik": 1687229,
+   "exchange": "NYQ",
+   "name": "Invitation Homes Inc.",
+   "indices": [
+    "S&P 500"
+   ],
+   "foreign": false,
+   "primary": true,
+   "sector": "real_estate"
+  },
+  {
+   "ticker": "IONQ",
+   "cik": 1824920,
+   "exchange": "NYQ",
+   "name": "IonQ, Inc.",
+   "indices": [],
+   "foreign": false,
+   "primary": true,
+   "sector": null
+  },
+  {
+   "ticker": "IOT",
+   "cik": 1642896,
+   "exchange": "NYQ",
+   "name": "Samsara Inc.",
+   "indices": [],
+   "foreign": false,
+   "primary": true,
+   "sector": null
+  },
+  {
+   "ticker": "IP",
+   "cik": 51434,
+   "exchange": "NYQ",
+   "name": "International Paper Company",
+   "indices": [
+    "S&P 500"
+   ],
+   "foreign": false,
+   "primary": true,
+   "sector": "materials"
+  },
+  {
+   "ticker": "IQV",
+   "cik": 1478242,
+   "exchange": "NYQ",
+   "name": "IQVIA Holdings Inc.",
+   "indices": [
+    "S&P 500"
+   ],
+   "foreign": false,
+   "primary": true,
+   "sector": "healthcare"
+  },
+  {
+   "ticker": "IR",
+   "cik": 1699150,
+   "exchange": "NYQ",
+   "name": "Ingersoll Rand Inc.",
+   "indices": [
+    "S&P 500"
+   ],
+   "foreign": false,
+   "primary": true,
+   "sector": "industrials"
+  },
+  {
+   "ticker": "IRM",
+   "cik": 1020569,
+   "exchange": "NYQ",
+   "name": "Iron Mountain Incorporated",
+   "indices": [
+    "S&P 500"
+   ],
+   "foreign": false,
+   "primary": true,
+   "sector": "real_estate"
+  },
+  {
+   "ticker": "ISRG",
+   "cik": 1035267,
+   "exchange": "NMS",
+   "name": "Intuitive Surgical, Inc.",
+   "indices": [
+    "NASDAQ-100",
+    "S&P 500"
+   ],
+   "foreign": false,
+   "primary": true,
+   "sector": "healthcare"
+  },
+  {
+   "ticker": "IT",
+   "cik": 749251,
+   "exchange": "NYQ",
+   "name": "Gartner, Inc.",
+   "indices": [
+    "S&P 500"
+   ],
+   "foreign": false,
+   "primary": true,
+   "sector": "technology"
+  },
+  {
+   "ticker": "ITT",
+   "cik": 216228,
+   "exchange": "NYQ",
+   "name": "ITT Inc.",
+   "indices": [],
+   "foreign": false,
+   "primary": true,
+   "sector": null
+  },
+  {
+   "ticker": "ITUB",
+   "cik": 1132597,
+   "exchange": "NYQ",
+   "name": "Ita\u00fa Unibanco Holding S.A.",
+   "indices": [],
+   "foreign": true,
+   "primary": true,
+   "sector": null
+  },
+  {
+   "ticker": "ITW",
+   "cik": 49826,
+   "exchange": "NYQ",
+   "name": "Illinois Tool Works Inc.",
+   "indices": [
+    "S&P 500"
+   ],
+   "foreign": false,
+   "primary": true,
+   "sector": "industrials"
+  },
+  {
+   "ticker": "IVZ",
+   "cik": 914208,
+   "exchange": "NYQ",
+   "name": "Invesco Ltd.",
+   "indices": [
+    "S&P 500"
+   ],
+   "foreign": false,
+   "primary": true,
+   "sector": "finance"
+  },
+  {
+   "ticker": "IX",
+   "cik": 1070304,
+   "exchange": "NYQ",
+   "name": "ORIX Corporation",
+   "indices": [],
+   "foreign": true,
+   "primary": true,
+   "sector": null
+  },
+  {
+   "ticker": "J",
+   "cik": 52988,
+   "exchange": "NYQ",
+   "name": "Jacobs Solutions Inc.",
+   "indices": [
+    "S&P 500"
+   ],
+   "foreign": false,
+   "primary": true,
+   "sector": "industrials"
+  },
+  {
+   "ticker": "JAZZ",
+   "cik": 1232524,
+   "exchange": "NMS",
+   "name": "Jazz Pharmaceuticals plc",
+   "indices": [],
+   "foreign": false,
+   "primary": true,
+   "sector": null
+  },
+  {
+   "ticker": "JBHT",
+   "cik": 728535,
+   "exchange": "NMS",
+   "name": "J.B. Hunt Transport Services, Inc.",
+   "indices": [
+    "S&P 500"
+   ],
+   "foreign": false,
+   "primary": true,
+   "sector": "industrials"
+  },
+  {
+   "ticker": "JBL",
+   "cik": 898293,
+   "exchange": "NYQ",
+   "name": "Jabil Inc.",
+   "indices": [
+    "S&P 500"
+   ],
+   "foreign": false,
+   "primary": true,
+   "sector": "technology"
+  },
+  {
+   "ticker": "JBS",
+   "cik": 1791942,
+   "exchange": "NYQ",
+   "name": "JBS N.V.",
+   "indices": [],
+   "foreign": false,
+   "primary": true,
+   "sector": null
+  },
+  {
+   "ticker": "JCI",
+   "cik": 833444,
+   "exchange": "NYQ",
+   "name": "Johnson Controls International plc",
+   "indices": [
+    "S&P 500"
+   ],
+   "foreign": false,
+   "primary": true,
+   "sector": "industrials"
+  },
+  {
+   "ticker": "JD",
+   "cik": 1549802,
+   "exchange": "NMS",
+   "name": "JD.com, Inc.",
+   "indices": [],
+   "foreign": true,
+   "primary": true,
+   "sector": null
+  },
+  {
+   "ticker": "JHX",
+   "cik": 1159152,
+   "exchange": "NYQ",
+   "name": "James Hardie Industries plc",
+   "indices": [],
+   "foreign": false,
+   "primary": true,
+   "sector": null
+  },
+  {
+   "ticker": "JKHY",
+   "cik": 779152,
+   "exchange": "NMS",
+   "name": "Jack Henry & Associates, Inc.",
+   "indices": [
+    "S&P 500"
+   ],
+   "foreign": false,
+   "primary": true,
+   "sector": "finance"
+  },
+  {
+   "ticker": "JLL",
+   "cik": 1037976,
+   "exchange": "NYQ",
+   "name": "Jones Lang LaSalle Incorporated",
+   "indices": [],
+   "foreign": false,
+   "primary": true,
+   "sector": null
+  },
+  {
+   "ticker": "JNJ",
+   "cik": 200406,
+   "exchange": "NYQ",
+   "name": "Johnson & Johnson",
+   "indices": [
+    "Dow 30",
+    "S&P 500"
+   ],
+   "foreign": false,
+   "primary": true,
+   "sector": "healthcare"
+  },
+  {
+   "ticker": "JPM",
+   "cik": 19617,
+   "exchange": "NYQ",
+   "name": "JPMorgan Chase & Co.",
+   "indices": [
+    "Dow 30",
+    "S&P 500"
+   ],
+   "foreign": false,
+   "primary": true,
+   "sector": "finance"
+  },
+  {
+   "ticker": "KB",
+   "cik": 1445930,
+   "exchange": "NYQ",
+   "name": "KB Financial Group Inc.",
+   "indices": [],
+   "foreign": true,
+   "primary": true,
+   "sector": null
+  },
+  {
+   "ticker": "KDP",
+   "cik": 1418135,
+   "exchange": "NMS",
+   "name": "Keurig Dr Pepper Inc.",
+   "indices": [
+    "NASDAQ-100",
+    "S&P 500"
+   ],
+   "foreign": false,
+   "primary": true,
+   "sector": "consumer"
+  },
+  {
+   "ticker": "KEP",
+   "cik": 887225,
+   "exchange": "NYQ",
+   "name": "Korea Electric Power Corporation",
+   "indices": [],
+   "foreign": true,
+   "primary": true,
+   "sector": null
+  },
+  {
+   "ticker": "KEY",
+   "cik": 91576,
+   "exchange": "NYQ",
+   "name": "KeyCorp",
+   "indices": [
+    "S&P 500"
+   ],
+   "foreign": false,
+   "primary": true,
+   "sector": "finance"
+  },
+  {
+   "ticker": "KEYS",
+   "cik": 1601046,
+   "exchange": "NYQ",
+   "name": "Keysight Technologies, Inc.",
+   "indices": [
+    "S&P 500"
+   ],
+   "foreign": false,
+   "primary": true,
+   "sector": "technology"
+  },
+  {
+   "ticker": "KGC",
+   "cik": 701818,
+   "exchange": "NYQ",
+   "name": "Kinross Gold Corporation",
+   "indices": [],
+   "foreign": false,
+   "primary": true,
+   "sector": null
+  },
+  {
+   "ticker": "KHC",
+   "cik": 1637459,
+   "exchange": "NYQ",
+   "name": "The Kraft Heinz Company",
+   "indices": [
+    "S&P 500"
+   ],
+   "foreign": false,
+   "primary": true,
+   "sector": "consumer"
+  },
+  {
+   "ticker": "KIM",
+   "cik": 879101,
+   "exchange": "NYQ",
+   "name": "Kimco Realty Corporation",
+   "indices": [
+    "S&P 500"
+   ],
+   "foreign": false,
+   "primary": true,
+   "sector": "real_estate"
+  },
+  {
+   "ticker": "KKR",
+   "cik": 1404912,
+   "exchange": "NYQ",
+   "name": "KKR & Co. Inc.",
+   "indices": [
+    "S&P 500"
+   ],
+   "foreign": false,
+   "primary": true,
+   "sector": "finance"
+  },
+  {
+   "ticker": "KLAC",
+   "cik": 319201,
+   "exchange": "NMS",
+   "name": "KLA Corporation",
+   "indices": [
+    "NASDAQ-100",
+    "S&P 500"
+   ],
+   "foreign": false,
+   "primary": true,
+   "sector": "technology"
+  },
+  {
+   "ticker": "KMB",
+   "cik": 55785,
+   "exchange": "NMS",
+   "name": "Kimberly-Clark Corporation",
+   "indices": [
+    "S&P 500"
+   ],
+   "foreign": false,
+   "primary": true,
+   "sector": "consumer"
+  },
+  {
+   "ticker": "KMI",
+   "cik": 1506307,
+   "exchange": "NYQ",
+   "name": "Kinder Morgan, Inc.",
+   "indices": [
+    "S&P 500"
+   ],
+   "foreign": false,
+   "primary": true,
+   "sector": "energy"
+  },
+  {
+   "ticker": "KO",
+   "cik": 21344,
+   "exchange": "NYQ",
+   "name": "The Coca-Cola Company",
+   "indices": [
+    "Dow 30",
+    "S&P 500"
+   ],
+   "foreign": false,
+   "primary": true,
+   "sector": "consumer"
+  },
+  {
+   "ticker": "KOF",
+   "cik": 910631,
+   "exchange": "NYQ",
+   "name": "Coca-Cola FEMSA, S.A.B. de C.V.",
+   "indices": [],
+   "foreign": true,
+   "primary": true,
+   "sector": null
+  },
+  {
+   "ticker": "KR",
+   "cik": 56873,
+   "exchange": "NYQ",
+   "name": "The Kroger Co.",
+   "indices": [
+    "S&P 500"
+   ],
+   "foreign": false,
+   "primary": true,
+   "sector": "consumer"
+  },
+  {
+   "ticker": "KRYS",
+   "cik": 1711279,
+   "exchange": "NMS",
+   "name": "Krystal Biotech, Inc.",
+   "indices": [],
+   "foreign": false,
+   "primary": true,
+   "sector": null
+  },
+  {
+   "ticker": "KSPI",
+   "cik": 1985487,
+   "exchange": "NMS",
+   "name": "Joint Stock Company Kaspi.kz",
+   "indices": [],
+   "foreign": true,
+   "primary": true,
+   "sector": null
+  },
+  {
+   "ticker": "KYMR",
+   "cik": 1815442,
+   "exchange": "NGM",
+   "name": "Kymera Therapeutics, Inc.",
+   "indices": [],
+   "foreign": false,
+   "primary": true,
+   "sector": null
+  },
+  {
+   "ticker": "L",
+   "cik": 60086,
+   "exchange": "NYQ",
+   "name": "Loews Corporation",
+   "indices": [
+    "S&P 500"
+   ],
+   "foreign": false,
+   "primary": true,
+   "sector": "finance"
+  },
+  {
+   "ticker": "LAMR",
+   "cik": 1090425,
+   "exchange": "NMS",
+   "name": "Lamar Advertising Company",
+   "indices": [],
+   "foreign": false,
+   "primary": true,
+   "sector": null
+  },
+  {
+   "ticker": "LDOS",
+   "cik": 1336920,
+   "exchange": "NYQ",
+   "name": "Leidos Holdings, Inc.",
+   "indices": [
+    "S&P 500"
+   ],
+   "foreign": false,
+   "primary": true,
+   "sector": "industrials"
+  },
+  {
+   "ticker": "LECO",
+   "cik": 59527,
+   "exchange": "NMS",
+   "name": "Lincoln Electric Holdings, Inc.",
+   "indices": [],
+   "foreign": false,
+   "primary": true,
+   "sector": null
+  },
+  {
+   "ticker": "LEN",
+   "cik": 920760,
+   "exchange": "NYQ",
+   "name": "Lennar Corporation",
+   "indices": [
+    "S&P 500"
+   ],
+   "foreign": false,
+   "primary": true,
+   "sector": "consumer"
+  },
+  {
+   "ticker": "LEN-B",
+   "cik": 920760,
+   "exchange": "NYQ",
+   "name": "Lennar Corporation",
+   "indices": [],
+   "foreign": false,
+   "primary": false,
+   "sector": null
+  },
+  {
+   "ticker": "LH",
+   "cik": 920148,
+   "exchange": "NYQ",
+   "name": "Labcorp Holdings Inc.",
+   "indices": [
+    "S&P 500"
+   ],
+   "foreign": false,
+   "primary": true,
+   "sector": "healthcare"
+  },
+  {
+   "ticker": "LHX",
+   "cik": 202058,
+   "exchange": "NYQ",
+   "name": "L3Harris Technologies, Inc.",
+   "indices": [
+    "S&P 500"
+   ],
+   "foreign": false,
+   "primary": true,
+   "sector": "industrials"
+  },
+  {
+   "ticker": "LI",
+   "cik": 1791706,
+   "exchange": "NMS",
+   "name": "Li Auto Inc.",
+   "indices": [],
+   "foreign": true,
+   "primary": true,
+   "sector": null
+  },
+  {
+   "ticker": "LII",
+   "cik": 1069202,
+   "exchange": "NYQ",
+   "name": "Lennox International Inc.",
+   "indices": [
+    "S&P 500"
+   ],
+   "foreign": false,
+   "primary": true,
+   "sector": "industrials"
+  },
+  {
+   "ticker": "LIN",
+   "cik": 1707925,
+   "exchange": "NMS",
+   "name": "Linde plc",
+   "indices": [
+    "NASDAQ-100",
+    "S&P 500"
+   ],
+   "foreign": false,
+   "primary": true,
+   "sector": "materials"
+  },
+  {
+   "ticker": "LITE",
+   "cik": 1633978,
+   "exchange": "NMS",
+   "name": "Lumentum Holdings Inc.",
+   "indices": [
+    "NASDAQ-100",
+    "S&P 500"
+   ],
+   "foreign": false,
+   "primary": true,
+   "sector": "technology"
+  },
+  {
+   "ticker": "LLY",
+   "cik": 59478,
+   "exchange": "NYQ",
+   "name": "Eli Lilly and Company",
+   "indices": [
+    "S&P 500"
+   ],
+   "foreign": false,
+   "primary": true,
+   "sector": "healthcare"
+  },
+  {
+   "ticker": "LLYVA",
+   "cik": 2078416,
+   "exchange": "NMS",
+   "name": "Liberty Live Holdings, Inc.",
+   "indices": [],
+   "foreign": false,
+   "primary": false,
+   "sector": null
+  },
+  {
+   "ticker": "LLYVK",
+   "cik": 2078416,
+   "exchange": "NMS",
+   "name": "Liberty Live Holdings, Inc.",
+   "indices": [],
+   "foreign": false,
+   "primary": true,
+   "sector": null
+  },
+  {
+   "ticker": "LMT",
+   "cik": 936468,
+   "exchange": "NYQ",
+   "name": "Lockheed Martin Corporation",
+   "indices": [
+    "S&P 500"
+   ],
+   "foreign": false,
+   "primary": true,
+   "sector": "industrials"
+  },
+  {
+   "ticker": "LNG",
+   "cik": 3570,
+   "exchange": "NYQ",
+   "name": "Cheniere Energy, Inc.",
+   "indices": [],
+   "foreign": false,
+   "primary": true,
+   "sector": null
+  },
+  {
+   "ticker": "LNT",
+   "cik": 352541,
+   "exchange": "NMS",
+   "name": "Alliant Energy Corporation",
+   "indices": [
+    "S&P 500"
+   ],
+   "foreign": false,
+   "primary": true,
+   "sector": "utilities"
+  },
+  {
+   "ticker": "LOGI",
+   "cik": 1032975,
+   "exchange": "NMS",
+   "name": "Logitech International S.A.",
+   "indices": [],
+   "foreign": false,
+   "primary": true,
+   "sector": null
+  },
+  {
+   "ticker": "LOW",
+   "cik": 60667,
+   "exchange": "NYQ",
+   "name": "Lowe's Companies, Inc.",
+   "indices": [
+    "S&P 500"
+   ],
+   "foreign": false,
+   "primary": true,
+   "sector": "consumer"
+  },
+  {
+   "ticker": "LPLA",
+   "cik": 1397911,
+   "exchange": "NMS",
+   "name": "LPL Financial Holdings Inc.",
+   "indices": [],
+   "foreign": false,
+   "primary": true,
+   "sector": null
+  },
+  {
+   "ticker": "LRCX",
+   "cik": 707549,
+   "exchange": "NMS",
+   "name": "Lam Research Corporation",
+   "indices": [
+    "NASDAQ-100",
+    "S&P 500"
+   ],
+   "foreign": false,
+   "primary": true,
+   "sector": "technology"
+  },
+  {
+   "ticker": "LSCC",
+   "cik": 855658,
+   "exchange": "NMS",
+   "name": "Lattice Semiconductor Corporation",
+   "indices": [],
+   "foreign": false,
+   "primary": true,
+   "sector": null
+  },
+  {
+   "ticker": "LTH",
+   "cik": 1869198,
+   "exchange": "NYQ",
+   "name": "Life Time Group Holdings, Inc.",
+   "indices": [],
+   "foreign": false,
+   "primary": true,
+   "sector": null
+  },
+  {
+   "ticker": "LTM",
+   "cik": 1047716,
+   "exchange": "NYQ",
+   "name": "LATAM Airlines Group S.A.",
+   "indices": [],
+   "foreign": false,
+   "primary": true,
+   "sector": null
+  },
+  {
+   "ticker": "LULU",
+   "cik": 1397187,
+   "exchange": "NMS",
+   "name": "lululemon athletica inc.",
+   "indices": [
+    "S&P 500"
+   ],
+   "foreign": false,
+   "primary": true,
+   "sector": "consumer"
+  },
+  {
+   "ticker": "LUV",
+   "cik": 92380,
+   "exchange": "NYQ",
+   "name": "Southwest Airlines Co.",
+   "indices": [
+    "S&P 500"
+   ],
+   "foreign": false,
+   "primary": true,
+   "sector": "industrials"
+  },
+  {
+   "ticker": "LVS",
+   "cik": 1300514,
+   "exchange": "NYQ",
+   "name": "Las Vegas Sands Corp.",
+   "indices": [
+    "S&P 500"
+   ],
+   "foreign": false,
+   "primary": true,
+   "sector": "consumer"
+  },
+  {
+   "ticker": "LYB",
+   "cik": 1489393,
+   "exchange": "NYQ",
+   "name": "LyondellBasell Industries N.V.",
+   "indices": [
+    "S&P 500"
+   ],
+   "foreign": false,
+   "primary": true,
+   "sector": "materials"
+  },
+  {
+   "ticker": "LYG",
+   "cik": 1160106,
+   "exchange": "NYQ",
+   "name": "Lloyds Banking Group plc",
+   "indices": [],
+   "foreign": true,
+   "primary": true,
+   "sector": null
+  },
+  {
+   "ticker": "LYV",
+   "cik": 1335258,
+   "exchange": "NYQ",
+   "name": "Live Nation Entertainment, Inc.",
+   "indices": [
+    "S&P 500"
+   ],
+   "foreign": false,
+   "primary": true,
+   "sector": "communications"
+  },
+  {
+   "ticker": "MA",
+   "cik": 1141391,
+   "exchange": "NYQ",
+   "name": "Mastercard Incorporated",
+   "indices": [
+    "S&P 500"
+   ],
+   "foreign": false,
+   "primary": true,
+   "sector": "finance"
+  },
+  {
+   "ticker": "MAA",
+   "cik": 912595,
+   "exchange": "NYQ",
+   "name": "Mid-America Apartment Communities, Inc.",
+   "indices": [
+    "S&P 500"
+   ],
+   "foreign": false,
+   "primary": true,
+   "sector": "real_estate"
+  },
+  {
+   "ticker": "MAAS",
+   "cik": 1750264,
+   "exchange": "NGM",
+   "name": "Maase Inc.",
+   "indices": [],
+   "foreign": true,
+   "primary": true,
+   "sector": null
+  },
+  {
+   "ticker": "MAIR",
+   "cik": 2098430,
+   "exchange": "NYQ",
+   "name": "Madison Air Solutions Corporation",
+   "indices": [],
+   "foreign": false,
+   "primary": true,
+   "sector": null
+  },
+  {
+   "ticker": "MANH",
+   "cik": 1056696,
+   "exchange": "NMS",
+   "name": "Manhattan Associates, Inc.",
+   "indices": [],
+   "foreign": false,
+   "primary": true,
+   "sector": null
+  },
+  {
+   "ticker": "MAR",
+   "cik": 1048286,
+   "exchange": "NMS",
+   "name": "Marriott International, Inc.",
+   "indices": [
+    "NASDAQ-100",
+    "S&P 500"
+   ],
+   "foreign": false,
+   "primary": true,
+   "sector": "consumer"
+  },
+  {
+   "ticker": "MAS",
+   "cik": 62996,
+   "exchange": "NYQ",
+   "name": "Masco Corporation",
+   "indices": [
+    "S&P 500"
+   ],
+   "foreign": false,
+   "primary": true,
+   "sector": "industrials"
+  },
+  {
+   "ticker": "MCD",
+   "cik": 63908,
+   "exchange": "NYQ",
+   "name": "McDonald's Corporation",
+   "indices": [
+    "Dow 30",
+    "S&P 500"
+   ],
+   "foreign": false,
+   "primary": true,
+   "sector": "consumer"
+  },
+  {
+   "ticker": "MCHP",
+   "cik": 827054,
+   "exchange": "NMS",
+   "name": "Microchip Technology Incorporated",
+   "indices": [
+    "NASDAQ-100",
+    "S&P 500"
+   ],
+   "foreign": false,
+   "primary": true,
+   "sector": "technology"
+  },
+  {
+   "ticker": "MCK",
+   "cik": 927653,
+   "exchange": "NYQ",
+   "name": "McKesson Corporation",
+   "indices": [
+    "S&P 500"
+   ],
+   "foreign": false,
+   "primary": true,
+   "sector": "healthcare"
+  },
+  {
+   "ticker": "MCO",
+   "cik": 1059556,
+   "exchange": "NYQ",
+   "name": "Moody's Corporation",
+   "indices": [
+    "S&P 500"
+   ],
+   "foreign": false,
+   "primary": true,
+   "sector": "finance"
+  },
+  {
+   "ticker": "MDB",
+   "cik": 1441816,
+   "exchange": "NGM",
+   "name": "MongoDB, Inc.",
+   "indices": [],
+   "foreign": false,
+   "primary": true,
+   "sector": null
+  },
+  {
+   "ticker": "MDGL",
+   "cik": 1157601,
+   "exchange": "NMS",
+   "name": "Madrigal Pharmaceuticals, Inc.",
+   "indices": [],
+   "foreign": false,
+   "primary": true,
+   "sector": null
+  },
+  {
+   "ticker": "MDLN",
+   "cik": 2046386,
+   "exchange": "NMS",
+   "name": "Medline Inc.",
+   "indices": [],
+   "foreign": false,
+   "primary": true,
+   "sector": null
+  },
+  {
+   "ticker": "MDLZ",
+   "cik": 1103982,
+   "exchange": "NMS",
+   "name": "Mondelez International, Inc.",
+   "indices": [
+    "NASDAQ-100",
+    "S&P 500"
+   ],
+   "foreign": false,
+   "primary": true,
+   "sector": "consumer"
+  },
+  {
+   "ticker": "MDT",
+   "cik": 1613103,
+   "exchange": "NYQ",
+   "name": "Medtronic plc",
+   "indices": [
+    "S&P 500"
+   ],
+   "foreign": false,
+   "primary": true,
+   "sector": "healthcare"
+  },
+  {
+   "ticker": "MEDP",
+   "cik": 1668397,
+   "exchange": "NMS",
+   "name": "Medpace Holdings, Inc.",
+   "indices": [],
+   "foreign": false,
+   "primary": true,
+   "sector": null
+  },
+  {
+   "ticker": "MELI",
+   "cik": 1099590,
+   "exchange": "NMS",
+   "name": "MercadoLibre, Inc.",
+   "indices": [
+    "NASDAQ-100"
+   ],
+   "foreign": false,
+   "primary": true,
+   "sector": "technology"
+  },
+  {
+   "ticker": "MET",
+   "cik": 1099219,
+   "exchange": "NYQ",
+   "name": "MetLife, Inc.",
+   "indices": [
+    "S&P 500"
+   ],
+   "foreign": false,
+   "primary": true,
+   "sector": "finance"
+  },
+  {
+   "ticker": "META",
+   "cik": 1326801,
+   "exchange": "NMS",
+   "name": "Meta Platforms, Inc.",
+   "indices": [
+    "NASDAQ-100",
+    "S&P 500"
+   ],
+   "foreign": false,
+   "primary": true,
+   "sector": "communications"
+  },
+  {
+   "ticker": "MFC",
+   "cik": 1086888,
+   "exchange": "NYQ",
+   "name": "Manulife Financial Corporation",
+   "indices": [],
+   "foreign": true,
+   "primary": true,
+   "sector": null
+  },
+  {
+   "ticker": "MFG",
+   "cik": 1335730,
+   "exchange": "NYQ",
+   "name": "Mizuho Financial Group, Inc.",
+   "indices": [],
+   "foreign": true,
+   "primary": true,
+   "sector": null
+  },
+  {
+   "ticker": "MGA",
+   "cik": 749098,
+   "exchange": "NYQ",
+   "name": "Magna International Inc.",
+   "indices": [],
+   "foreign": false,
+   "primary": true,
+   "sector": null
+  },
+  {
+   "ticker": "MGM",
+   "cik": 789570,
+   "exchange": null,
+   "name": "MGM Resorts",
+   "indices": [
+    "S&P 500"
+   ],
+   "foreign": false,
+   "primary": true,
+   "sector": "consumer"
+  },
+  {
+   "ticker": "MICC",
+   "cik": 2071668,
+   "exchange": "NYQ",
+   "name": "The Magnum Ice Cream Company N.V.",
+   "indices": [],
+   "foreign": true,
+   "primary": true,
+   "sector": null
+  },
+  {
+   "ticker": "MKC",
+   "cik": 63754,
+   "exchange": "NYQ",
+   "name": "McCormick & Company, Incorporated",
+   "indices": [
+    "S&P 500"
+   ],
+   "foreign": false,
+   "primary": true,
+   "sector": "consumer"
+  },
+  {
+   "ticker": "MKC-V",
+   "cik": 63754,
+   "exchange": "NYQ",
+   "name": "McCormick & Company, Incorporated",
+   "indices": [],
+   "foreign": false,
+   "primary": false,
+   "sector": null
+  },
+  {
+   "ticker": "MKL",
+   "cik": 1096343,
+   "exchange": "NYQ",
+   "name": "Markel Group Inc.",
+   "indices": [],
+   "foreign": false,
+   "primary": true,
+   "sector": null
+  },
+  {
+   "ticker": "MKSI",
+   "cik": 1049502,
+   "exchange": "NMS",
+   "name": "MKS Inc.",
+   "indices": [],
+   "foreign": false,
+   "primary": true,
+   "sector": null
+  },
+  {
+   "ticker": "MLI",
+   "cik": 89439,
+   "exchange": "NYQ",
+   "name": "Mueller Industries, Inc.",
+   "indices": [],
+   "foreign": false,
+   "primary": true,
+   "sector": null
+  },
+  {
+   "ticker": "MLM",
+   "cik": 916076,
+   "exchange": "NYQ",
+   "name": "Martin Marietta Materials, Inc.",
+   "indices": [
+    "S&P 500"
+   ],
+   "foreign": false,
+   "primary": true,
+   "sector": "materials"
+  },
+  {
+   "ticker": "MMM",
+   "cik": 66740,
+   "exchange": "NYQ",
+   "name": "3M Company",
+   "indices": [
+    "Dow 30",
+    "S&P 500"
+   ],
+   "foreign": false,
+   "primary": true,
+   "sector": "industrials"
+  },
+  {
+   "ticker": "MNST",
+   "cik": 865752,
+   "exchange": "NMS",
+   "name": "Monster Beverage Corporation",
+   "indices": [
+    "NASDAQ-100",
+    "S&P 500"
+   ],
+   "foreign": false,
+   "primary": true,
+   "sector": "consumer"
+  },
+  {
+   "ticker": "MO",
+   "cik": 764180,
+   "exchange": "NYQ",
+   "name": "Altria Group, Inc.",
+   "indices": [
+    "S&P 500"
+   ],
+   "foreign": false,
+   "primary": true,
+   "sector": "consumer"
+  },
+  {
+   "ticker": "MOD",
+   "cik": 67347,
+   "exchange": "NYQ",
+   "name": "Modexus Solutions, Inc.",
+   "indices": [],
+   "foreign": false,
+   "primary": true,
+   "sector": null
+  },
+  {
+   "ticker": "MOG-A",
+   "cik": 67887,
+   "exchange": "NYQ",
+   "name": "Moog Inc.",
+   "indices": [],
+   "foreign": false,
+   "primary": true,
+   "sector": null
+  },
+  {
+   "ticker": "MOH",
+   "cik": 1179929,
+   "exchange": "NYQ",
+   "name": "Molina Healthcare, Inc.",
+   "indices": [],
+   "foreign": false,
+   "primary": true,
+   "sector": null
+  },
+  {
+   "ticker": "MOS",
+   "cik": 1285785,
+   "exchange": null,
+   "name": "MOS",
+   "indices": [
+    "S&P 500"
+   ],
+   "foreign": false,
+   "primary": true,
+   "sector": "technology"
+  },
+  {
+   "ticker": "MPC",
+   "cik": 1510295,
+   "exchange": "NYQ",
+   "name": "Marathon Petroleum Corporation",
+   "indices": [
+    "S&P 500"
+   ],
+   "foreign": false,
+   "primary": true,
+   "sector": "energy"
+  },
+  {
+   "ticker": "MPLX",
+   "cik": 1552000,
+   "exchange": "NYQ",
+   "name": "MPLX LP",
+   "indices": [],
+   "foreign": false,
+   "primary": true,
+   "sector": null
+  },
+  {
+   "ticker": "MPWR",
+   "cik": 1280452,
+   "exchange": "NMS",
+   "name": "Monolithic Power Systems, Inc.",
+   "indices": [
+    "NASDAQ-100",
+    "S&P 500"
+   ],
+   "foreign": false,
+   "primary": true,
+   "sector": "technology"
+  },
+  {
+   "ticker": "MRK",
+   "cik": 310158,
+   "exchange": "NYQ",
+   "name": "Merck & Co., Inc.",
+   "indices": [
+    "Dow 30",
+    "S&P 500"
+   ],
+   "foreign": false,
+   "primary": true,
+   "sector": "healthcare"
+  },
+  {
+   "ticker": "MRNA",
+   "cik": 1682852,
+   "exchange": "NMS",
+   "name": "Moderna, Inc.",
+   "indices": [
+    "NASDAQ-100",
+    "S&P 500"
+   ],
+   "foreign": false,
+   "primary": true,
+   "sector": "healthcare"
+  },
+  {
+   "ticker": "MRSH",
+   "cik": 62709,
+   "exchange": "NYQ",
+   "name": "Marsh & McLennan Companies, Inc.",
+   "indices": [
+    "S&P 500"
+   ],
+   "foreign": false,
+   "primary": true,
+   "sector": "finance"
+  },
+  {
+   "ticker": "MRVL",
+   "cik": 1835632,
+   "exchange": "NMS",
+   "name": "Marvell Technology, Inc.",
+   "indices": [
+    "NASDAQ-100",
+    "S&P 500"
+   ],
+   "foreign": false,
+   "primary": true,
+   "sector": "technology"
+  },
+  {
+   "ticker": "MS",
+   "cik": 895421,
+   "exchange": "NYQ",
+   "name": "Morgan Stanley",
+   "indices": [
+    "S&P 500"
+   ],
+   "foreign": false,
+   "primary": true,
+   "sector": "finance"
+  },
+  {
+   "ticker": "MSCI",
+   "cik": 1408198,
+   "exchange": "NYQ",
+   "name": "MSCI Inc.",
+   "indices": [
+    "S&P 500"
+   ],
+   "foreign": false,
+   "primary": true,
+   "sector": "finance"
+  },
+  {
+   "ticker": "MSFT",
+   "cik": 789019,
+   "exchange": "NMS",
+   "name": "Microsoft Corporation",
+   "indices": [
+    "Dow 30",
+    "NASDAQ-100",
+    "S&P 500"
+   ],
+   "foreign": false,
+   "primary": true,
+   "sector": "technology"
+  },
+  {
+   "ticker": "MSI",
+   "cik": 68505,
+   "exchange": "NYQ",
+   "name": "Motorola Solutions, Inc.",
+   "indices": [
+    "S&P 500"
+   ],
+   "foreign": false,
+   "primary": true,
+   "sector": "technology"
+  },
+  {
+   "ticker": "MSTR",
+   "cik": 1050446,
+   "exchange": "NMS",
+   "name": "Strategy Inc",
+   "indices": [
+    "NASDAQ-100"
+   ],
+   "foreign": false,
+   "primary": true,
+   "sector": "technology"
+  },
+  {
+   "ticker": "MT",
+   "cik": 1243429,
+   "exchange": "NYQ",
+   "name": "ArcelorMittal S.A.",
+   "indices": [],
+   "foreign": false,
+   "primary": true,
+   "sector": null
+  },
+  {
+   "ticker": "MTB",
+   "cik": 36270,
+   "exchange": "NYQ",
+   "name": "M&T Bank Corporation",
+   "indices": [
+    "S&P 500"
+   ],
+   "foreign": false,
+   "primary": true,
+   "sector": "finance"
+  },
+  {
+   "ticker": "MTD",
+   "cik": 1037646,
+   "exchange": "NYQ",
+   "name": "Mettler-Toledo International Inc.",
+   "indices": [
+    "S&P 500"
+   ],
+   "foreign": false,
+   "primary": true,
+   "sector": "healthcare"
+  },
+  {
+   "ticker": "MTSI",
+   "cik": 1493594,
+   "exchange": "NMS",
+   "name": "MACOM Technology Solutions Holdings, Inc.",
+   "indices": [],
+   "foreign": false,
+   "primary": true,
+   "sector": null
+  },
+  {
+   "ticker": "MTZ",
+   "cik": 15615,
+   "exchange": "NYQ",
+   "name": "MasTec, Inc.",
+   "indices": [],
+   "foreign": false,
+   "primary": true,
+   "sector": null
+  },
+  {
+   "ticker": "MU",
+   "cik": 723125,
+   "exchange": "NMS",
+   "name": "Micron Technology, Inc.",
+   "indices": [
+    "NASDAQ-100",
+    "S&P 500"
+   ],
+   "foreign": false,
+   "primary": true,
+   "sector": "technology"
+  },
+  {
+   "ticker": "MUFG",
+   "cik": 67088,
+   "exchange": "NYQ",
+   "name": "Mitsubishi UFJ Financial Group, Inc.",
+   "indices": [],
+   "foreign": true,
+   "primary": true,
+   "sector": null
+  },
+  {
+   "ticker": "NBIS",
+   "cik": 1513845,
+   "exchange": "NMS",
+   "name": "Nebius Group N.V.",
+   "indices": [
+    "NASDAQ-100"
+   ],
+   "foreign": false,
+   "primary": true,
+   "sector": "technology"
+  },
+  {
+   "ticker": "NBIX",
+   "cik": 914475,
+   "exchange": "NMS",
+   "name": "Neurocrine Biosciences, Inc.",
+   "indices": [],
+   "foreign": false,
+   "primary": true,
+   "sector": null
+  },
+  {
+   "ticker": "NCLH",
+   "cik": 1513761,
+   "exchange": null,
+   "name": "Norwegian Cruise Line Holdings",
+   "indices": [
+    "S&P 500"
+   ],
+   "foreign": false,
+   "primary": true,
+   "sector": "consumer"
+  },
+  {
+   "ticker": "NDAQ",
+   "cik": 1120193,
+   "exchange": "NMS",
+   "name": "Nasdaq, Inc.",
+   "indices": [
+    "S&P 500"
+   ],
+   "foreign": false,
+   "primary": true,
+   "sector": "finance"
+  },
+  {
+   "ticker": "NDSN",
+   "cik": 72331,
+   "exchange": "NMS",
+   "name": "Nordson Corporation",
+   "indices": [
+    "S&P 500"
+   ],
+   "foreign": false,
+   "primary": true,
+   "sector": "industrials"
+  },
+  {
+   "ticker": "NEE",
+   "cik": 753308,
+   "exchange": "NYQ",
+   "name": "NextEra Energy, Inc.",
+   "indices": [
+    "S&P 500"
+   ],
+   "foreign": false,
+   "primary": true,
+   "sector": "utilities"
+  },
+  {
+   "ticker": "NEM",
+   "cik": 1164727,
+   "exchange": "NYQ",
+   "name": "Newmont Corporation",
+   "indices": [
+    "S&P 500"
+   ],
+   "foreign": false,
+   "primary": true,
+   "sector": "materials"
+  },
+  {
+   "ticker": "NET",
+   "cik": 1477333,
+   "exchange": "NYQ",
+   "name": "Cloudflare, Inc.",
+   "indices": [],
+   "foreign": false,
+   "primary": true,
+   "sector": null
+  },
+  {
+   "ticker": "NFLX",
+   "cik": 1065280,
+   "exchange": "NMS",
+   "name": "Netflix, Inc.",
+   "indices": [
+    "NASDAQ-100",
+    "S&P 500"
+   ],
+   "foreign": false,
+   "primary": true,
+   "sector": "communications"
+  },
+  {
+   "ticker": "NGG",
+   "cik": 1004315,
+   "exchange": "NYQ",
+   "name": "National Grid plc",
+   "indices": [],
+   "foreign": true,
+   "primary": true,
+   "sector": null
+  },
+  {
+   "ticker": "NI",
+   "cik": 1111711,
+   "exchange": "NYQ",
+   "name": "NiSource Inc.",
+   "indices": [
+    "S&P 500"
+   ],
+   "foreign": false,
+   "primary": true,
+   "sector": "utilities"
+  },
+  {
+   "ticker": "NKE",
+   "cik": 320187,
+   "exchange": "NYQ",
+   "name": "NIKE, Inc.",
+   "indices": [
+    "Dow 30",
+    "S&P 500"
+   ],
+   "foreign": false,
+   "primary": true,
+   "sector": "consumer"
+  },
+  {
+   "ticker": "NLY",
+   "cik": 1043219,
+   "exchange": "NYQ",
+   "name": "Annaly Capital Management, Inc.",
+   "indices": [],
+   "foreign": false,
+   "primary": true,
+   "sector": null
+  },
+  {
+   "ticker": "NMR",
+   "cik": 1163653,
+   "exchange": "NYQ",
+   "name": "Nomura Holdings, Inc.",
+   "indices": [],
+   "foreign": true,
+   "primary": true,
+   "sector": null
+  },
+  {
+   "ticker": "NOC",
+   "cik": 1133421,
+   "exchange": "NYQ",
+   "name": "Northrop Grumman Corporation",
+   "indices": [
+    "S&P 500"
+   ],
+   "foreign": false,
+   "primary": true,
+   "sector": "industrials"
+  },
+  {
+   "ticker": "NOK",
+   "cik": 924613,
+   "exchange": "NYQ",
+   "name": "Nokia Oyj",
+   "indices": [],
+   "foreign": true,
+   "primary": true,
+   "sector": null
+  },
+  {
+   "ticker": "NOW",
+   "cik": 1373715,
+   "exchange": "NYQ",
+   "name": "ServiceNow, Inc.",
+   "indices": [
+    "S&P 500"
+   ],
+   "foreign": false,
+   "primary": true,
+   "sector": "technology"
+  },
+  {
+   "ticker": "NRG",
+   "cik": 1013871,
+   "exchange": "NYQ",
+   "name": "NRG Energy, Inc.",
+   "indices": [
+    "S&P 500"
+   ],
+   "foreign": false,
+   "primary": true,
+   "sector": "utilities"
+  },
+  {
+   "ticker": "NSC",
+   "cik": 702165,
+   "exchange": "NYQ",
+   "name": "Norfolk Southern Corporation",
+   "indices": [
+    "S&P 500"
+   ],
+   "foreign": false,
+   "primary": true,
+   "sector": "industrials"
+  },
+  {
+   "ticker": "NTAP",
+   "cik": 1002047,
+   "exchange": "NMS",
+   "name": "NetApp, Inc.",
+   "indices": [
+    "S&P 500"
+   ],
+   "foreign": false,
+   "primary": true,
+   "sector": "technology"
+  },
+  {
+   "ticker": "NTES",
+   "cik": 1110646,
+   "exchange": "NMS",
+   "name": "NetEase, Inc.",
+   "indices": [],
+   "foreign": true,
+   "primary": true,
+   "sector": null
+  },
+  {
+   "ticker": "NTNX",
+   "cik": 1618732,
+   "exchange": "NMS",
+   "name": "Nutanix, Inc.",
+   "indices": [],
+   "foreign": false,
+   "primary": true,
+   "sector": null
+  },
+  {
+   "ticker": "NTR",
+   "cik": 1725964,
+   "exchange": "NYQ",
+   "name": "Nutrien Ltd.",
+   "indices": [],
+   "foreign": false,
+   "primary": true,
+   "sector": null
+  },
+  {
+   "ticker": "NTRA",
+   "cik": 1604821,
+   "exchange": "NMS",
+   "name": "Natera, Inc.",
+   "indices": [],
+   "foreign": false,
+   "primary": true,
+   "sector": null
+  },
+  {
+   "ticker": "NTRS",
+   "cik": 73124,
+   "exchange": "NMS",
+   "name": "Northern Trust Corporation",
+   "indices": [
+    "S&P 500"
+   ],
+   "foreign": false,
+   "primary": true,
+   "sector": "finance"
+  },
+  {
+   "ticker": "NTSK",
+   "cik": 2063196,
+   "exchange": "NMS",
+   "name": "Netskope, Inc.",
+   "indices": [],
+   "foreign": false,
+   "primary": true,
+   "sector": null
+  },
+  {
+   "ticker": "NU",
+   "cik": 1691493,
+   "exchange": "NYQ",
+   "name": "Nu Holdings Ltd.",
+   "indices": [],
+   "foreign": false,
+   "primary": true,
+   "sector": null
+  },
+  {
+   "ticker": "NUE",
+   "cik": 73309,
+   "exchange": "NYQ",
+   "name": "Nucor Corporation",
+   "indices": [
+    "S&P 500"
+   ],
+   "foreign": false,
+   "primary": true,
+   "sector": "materials"
+  },
+  {
+   "ticker": "NVDA",
+   "cik": 1045810,
+   "exchange": "NMS",
+   "name": "NVIDIA Corporation",
+   "indices": [
+    "Dow 30",
+    "NASDAQ-100",
+    "S&P 500"
+   ],
+   "foreign": false,
+   "primary": true,
+   "sector": "technology"
+  },
+  {
+   "ticker": "NVO",
+   "cik": 353278,
+   "exchange": "NYQ",
+   "name": "Novo Nordisk A/S",
+   "indices": [],
+   "foreign": true,
+   "primary": true,
+   "sector": null
+  },
+  {
+   "ticker": "NVR",
+   "cik": 906163,
+   "exchange": "NYQ",
+   "name": "NVR, Inc.",
+   "indices": [
+    "S&P 500"
+   ],
+   "foreign": false,
+   "primary": true,
+   "sector": "consumer"
+  },
+  {
+   "ticker": "NVS",
+   "cik": 1114448,
+   "exchange": "NYQ",
+   "name": "Novartis AG",
+   "indices": [],
+   "foreign": false,
+   "primary": true,
+   "sector": null
+  },
+  {
+   "ticker": "NVT",
+   "cik": 1720635,
+   "exchange": "NYQ",
+   "name": "nVent Electric plc",
+   "indices": [],
+   "foreign": false,
+   "primary": true,
+   "sector": null
+  },
+  {
+   "ticker": "NWG",
+   "cik": 844150,
+   "exchange": "NYQ",
+   "name": "NatWest Group plc",
+   "indices": [],
+   "foreign": true,
+   "primary": true,
+   "sector": null
+  },
+  {
+   "ticker": "NWS",
+   "cik": 1564708,
+   "exchange": "NMS",
+   "name": "News Corporation",
+   "indices": [
+    "S&P 500"
+   ],
+   "foreign": false,
+   "primary": false,
+   "sector": "communications"
+  },
+  {
+   "ticker": "NWSA",
+   "cik": 1564708,
+   "exchange": "NMS",
+   "name": "News Corporation",
+   "indices": [
+    "S&P 500"
+   ],
+   "foreign": false,
+   "primary": true,
+   "sector": "communications"
+  },
+  {
+   "ticker": "NXPI",
+   "cik": 1413447,
+   "exchange": "NMS",
+   "name": "NXP Semiconductors N.V.",
+   "indices": [
+    "NASDAQ-100",
+    "S&P 500"
+   ],
+   "foreign": false,
+   "primary": true,
+   "sector": "technology"
+  },
+  {
+   "ticker": "NXT",
+   "cik": 1852131,
+   "exchange": "NMS",
+   "name": "Nextpower Inc.",
+   "indices": [],
+   "foreign": false,
+   "primary": true,
+   "sector": null
+  },
+  {
+   "ticker": "NYT",
+   "cik": 71691,
+   "exchange": "NYQ",
+   "name": "The New York Times Company",
+   "indices": [],
+   "foreign": false,
+   "primary": true,
+   "sector": null
+  },
+  {
+   "ticker": "O",
+   "cik": 726728,
+   "exchange": "NYQ",
+   "name": "Realty Income Corporation",
+   "indices": [
+    "S&P 500"
+   ],
+   "foreign": false,
+   "primary": true,
+   "sector": "real_estate"
+  },
+  {
+   "ticker": "OC",
+   "cik": 1370946,
+   "exchange": "NYQ",
+   "name": "Owens Corning",
+   "indices": [],
+   "foreign": false,
+   "primary": true,
+   "sector": null
+  },
+  {
+   "ticker": "ODFL",
+   "cik": 878927,
+   "exchange": "NMS",
+   "name": "Old Dominion Freight Line, Inc.",
+   "indices": [
+    "NASDAQ-100",
+    "S&P 500"
+   ],
+   "foreign": false,
+   "primary": true,
+   "sector": "industrials"
+  },
+  {
+   "ticker": "OGE",
+   "cik": 1021635,
+   "exchange": "NYQ",
+   "name": "OGE Energy Corp.",
+   "indices": [],
+   "foreign": false,
+   "primary": true,
+   "sector": null
+  },
+  {
+   "ticker": "OHI",
+   "cik": 888491,
+   "exchange": "NYQ",
+   "name": "Omega Healthcare Investors, Inc.",
+   "indices": [],
+   "foreign": false,
+   "primary": true,
+   "sector": null
+  },
+  {
+   "ticker": "OKE",
+   "cik": 1039684,
+   "exchange": "NYQ",
+   "name": "ONEOK, Inc.",
+   "indices": [
+    "S&P 500"
+   ],
+   "foreign": false,
+   "primary": true,
+   "sector": "energy"
+  },
+  {
+   "ticker": "OKTA",
+   "cik": 1660134,
+   "exchange": "NMS",
+   "name": "Okta, Inc.",
+   "indices": [
+    "S&P 500"
+   ],
+   "foreign": false,
+   "primary": true,
+   "sector": "technology"
+  },
+  {
+   "ticker": "OMC",
+   "cik": 29989,
+   "exchange": "NYQ",
+   "name": "Omnicom Group Inc.",
+   "indices": [
+    "S&P 500"
+   ],
+   "foreign": false,
+   "primary": true,
+   "sector": "communications"
+  },
+  {
+   "ticker": "ON",
+   "cik": 1097864,
+   "exchange": "NMS",
+   "name": "ON Semiconductor Corporation",
+   "indices": [
+    "S&P 500"
+   ],
+   "foreign": false,
+   "primary": true,
+   "sector": "technology"
+  },
+  {
+   "ticker": "ONC",
+   "cik": 1651308,
+   "exchange": "NMS",
+   "name": "BeOne Medicines AG",
+   "indices": [],
+   "foreign": false,
+   "primary": true,
+   "sector": null
+  },
+  {
+   "ticker": "ORCL",
+   "cik": 1341439,
+   "exchange": "NYQ",
+   "name": "Oracle Corporation",
+   "indices": [
+    "S&P 500"
+   ],
+   "foreign": false,
+   "primary": true,
+   "sector": "technology"
+  },
+  {
+   "ticker": "ORLY",
+   "cik": 898173,
+   "exchange": "NMS",
+   "name": "O'Reilly Automotive, Inc.",
+   "indices": [
+    "NASDAQ-100",
+    "S&P 500"
+   ],
+   "foreign": false,
+   "primary": true,
+   "sector": "consumer"
+  },
+  {
+   "ticker": "OTIS",
+   "cik": 1781335,
+   "exchange": "NYQ",
+   "name": "Otis Worldwide Corporation",
+   "indices": [
+    "S&P 500"
+   ],
+   "foreign": false,
+   "primary": true,
+   "sector": "industrials"
+  },
+  {
+   "ticker": "OVV",
+   "cik": 1792580,
+   "exchange": "NYQ",
+   "name": "Ovintiv Inc.",
+   "indices": [],
+   "foreign": false,
+   "primary": true,
+   "sector": null
+  },
+  {
+   "ticker": "OXY",
+   "cik": 797468,
+   "exchange": "NYQ",
+   "name": "Occidental Petroleum Corporation",
+   "indices": [
+    "S&P 500"
+   ],
+   "foreign": false,
+   "primary": true,
+   "sector": "energy"
+  },
+  {
+   "ticker": "P",
+   "cik": 1474432,
+   "exchange": "NYQ",
+   "name": "Everpure, Inc.",
+   "indices": [
+    "S&P 500"
+   ],
+   "foreign": false,
+   "primary": true,
+   "sector": "technology"
+  },
+  {
+   "ticker": "PAA",
+   "cik": 1070423,
+   "exchange": "NMS",
+   "name": "Plains All American Pipeline, L.P.",
+   "indices": [],
+   "foreign": false,
+   "primary": true,
+   "sector": null
+  },
+  {
+   "ticker": "PAAS",
+   "cik": 771992,
+   "exchange": "NYQ",
+   "name": "Pan American Silver Corp.",
+   "indices": [],
+   "foreign": false,
+   "primary": true,
+   "sector": null
+  },
+  {
+   "ticker": "PAC",
+   "cik": 1347557,
+   "exchange": "NYQ",
+   "name": "Grupo Aeroportuario del Pac\u00edfico, S.A.B. de C.V.",
+   "indices": [],
+   "foreign": true,
+   "primary": true,
+   "sector": null
+  },
+  {
+   "ticker": "PAG",
+   "cik": 1019849,
+   "exchange": "NYQ",
+   "name": "Penske Automotive Group, Inc.",
+   "indices": [],
+   "foreign": false,
+   "primary": true,
+   "sector": null
+  },
+  {
+   "ticker": "PANW",
+   "cik": 1327567,
+   "exchange": "NMS",
+   "name": "Palo Alto Networks, Inc.",
+   "indices": [
+    "NASDAQ-100",
+    "S&P 500"
+   ],
+   "foreign": false,
+   "primary": true,
+   "sector": "technology"
+  },
+  {
+   "ticker": "PAYC",
+   "cik": 1590955,
+   "exchange": "NYQ",
+   "name": "Paycom Software, Inc.",
+   "indices": [],
+   "foreign": false,
+   "primary": true,
+   "sector": null
+  },
+  {
+   "ticker": "PAYP",
+   "cik": 2080845,
+   "exchange": "NMS",
+   "name": "PayPay Corporation",
+   "indices": [],
+   "foreign": true,
+   "primary": true,
+   "sector": null
+  },
+  {
+   "ticker": "PAYX",
+   "cik": 723531,
+   "exchange": "NMS",
+   "name": "Paychex, Inc.",
+   "indices": [
+    "NASDAQ-100",
+    "S&P 500"
+   ],
+   "foreign": false,
+   "primary": true,
+   "sector": "industrials"
+  },
+  {
+   "ticker": "PBA",
+   "cik": 1546066,
+   "exchange": "NYQ",
+   "name": "Pembina Pipeline Corporation",
+   "indices": [],
+   "foreign": true,
+   "primary": true,
+   "sector": null
+  },
+  {
+   "ticker": "PBR",
+   "cik": 1119639,
+   "exchange": "NYQ",
+   "name": "Petr\u00f3leo Brasileiro S.A. - Petrobras",
+   "indices": [],
+   "foreign": true,
+   "primary": true,
+   "sector": null
+  },
+  {
+   "ticker": "PBR-A",
+   "cik": 1119639,
+   "exchange": "NYQ",
+   "name": "Petr\u00f3leo Brasileiro S.A. - Petrobras",
+   "indices": [],
+   "foreign": true,
+   "primary": false,
+   "sector": null
+  },
+  {
+   "ticker": "PCAR",
+   "cik": 75362,
+   "exchange": "NMS",
+   "name": "PACCAR Inc",
+   "indices": [
+    "NASDAQ-100",
+    "S&P 500"
+   ],
+   "foreign": false,
+   "primary": true,
+   "sector": "industrials"
+  },
+  {
+   "ticker": "PCG",
+   "cik": 1004980,
+   "exchange": "NYQ",
+   "name": "PG&E Corporation",
+   "indices": [
+    "S&P 500"
+   ],
+   "foreign": false,
+   "primary": true,
+   "sector": "utilities"
+  },
+  {
+   "ticker": "PCOR",
+   "cik": 1611052,
+   "exchange": "NYQ",
+   "name": "Procore Technologies, Inc.",
+   "indices": [],
+   "foreign": false,
+   "primary": true,
+   "sector": null
+  },
+  {
+   "ticker": "PDD",
+   "cik": 1737806,
+   "exchange": "NMS",
+   "name": "PDD Holdings Inc.",
+   "indices": [
+    "NASDAQ-100"
+   ],
+   "foreign": true,
+   "primary": true,
+   "sector": "technology"
+  },
+  {
+   "ticker": "PEG",
+   "cik": 788784,
+   "exchange": "NYQ",
+   "name": "Public Service Enterprise Group Incorporated",
+   "indices": [
+    "S&P 500"
+   ],
+   "foreign": false,
+   "primary": true,
+   "sector": "utilities"
+  },
+  {
+   "ticker": "PEN",
+   "cik": 1321732,
+   "exchange": "NYQ",
+   "name": "Penumbra, Inc.",
+   "indices": [],
+   "foreign": false,
+   "primary": true,
+   "sector": null
+  },
+  {
+   "ticker": "PEP",
+   "cik": 77476,
+   "exchange": "NMS",
+   "name": "PepsiCo, Inc.",
+   "indices": [
+    "NASDAQ-100",
+    "S&P 500"
+   ],
+   "foreign": false,
+   "primary": true,
+   "sector": "consumer"
+  },
+  {
+   "ticker": "PFE",
+   "cik": 78003,
+   "exchange": "NYQ",
+   "name": "Pfizer Inc.",
+   "indices": [
+    "S&P 500"
+   ],
+   "foreign": false,
+   "primary": true,
+   "sector": "healthcare"
+  },
+  {
+   "ticker": "PFG",
+   "cik": 1126328,
+   "exchange": "NMS",
+   "name": "Principal Financial Group, Inc.",
+   "indices": [
+    "S&P 500"
+   ],
+   "foreign": false,
+   "primary": true,
+   "sector": "finance"
+  },
+  {
+   "ticker": "PFGC",
+   "cik": 1618673,
+   "exchange": "NYQ",
+   "name": "Performance Food Group Company",
+   "indices": [],
+   "foreign": false,
+   "primary": true,
+   "sector": null
+  },
+  {
+   "ticker": "PG",
+   "cik": 80424,
+   "exchange": "NYQ",
+   "name": "The Procter & Gamble Company",
+   "indices": [
+    "Dow 30",
+    "S&P 500"
+   ],
+   "foreign": false,
+   "primary": true,
+   "sector": "consumer"
+  },
+  {
+   "ticker": "PGR",
+   "cik": 80661,
+   "exchange": "NYQ",
+   "name": "The Progressive Corporation",
+   "indices": [
+    "S&P 500"
+   ],
+   "foreign": false,
+   "primary": true,
+   "sector": "finance"
+  },
+  {
+   "ticker": "PH",
+   "cik": 76334,
+   "exchange": "NYQ",
+   "name": "Parker-Hannifin Corporation",
+   "indices": [
+    "S&P 500"
+   ],
+   "foreign": false,
+   "primary": true,
+   "sector": "industrials"
+  },
+  {
+   "ticker": "PHG",
+   "cik": 313216,
+   "exchange": "NYQ",
+   "name": "Koninklijke Philips N.V.",
+   "indices": [],
+   "foreign": true,
+   "primary": true,
+   "sector": null
+  },
+  {
+   "ticker": "PHM",
+   "cik": 822416,
+   "exchange": "NYQ",
+   "name": "PulteGroup, Inc.",
+   "indices": [
+    "S&P 500"
+   ],
+   "foreign": false,
+   "primary": true,
+   "sector": "consumer"
+  },
+  {
+   "ticker": "PINS",
+   "cik": 1506293,
+   "exchange": "NYQ",
+   "name": "Pinterest, Inc.",
+   "indices": [],
+   "foreign": false,
+   "primary": true,
+   "sector": null
+  },
+  {
+   "ticker": "PKG",
+   "cik": 75677,
+   "exchange": "NYQ",
+   "name": "Packaging Corporation of America",
+   "indices": [
+    "S&P 500"
+   ],
+   "foreign": false,
+   "primary": true,
+   "sector": "materials"
+  },
+  {
+   "ticker": "PKX",
+   "cik": 889132,
+   "exchange": "NYQ",
+   "name": "POSCO Holdings Inc.",
+   "indices": [],
+   "foreign": true,
+   "primary": true,
+   "sector": null
+  },
+  {
+   "ticker": "PLD",
+   "cik": 1045609,
+   "exchange": "NYQ",
+   "name": "Prologis, Inc.",
+   "indices": [
+    "S&P 500"
+   ],
+   "foreign": false,
+   "primary": true,
+   "sector": "real_estate"
+  },
+  {
+   "ticker": "PLTR",
+   "cik": 1321655,
+   "exchange": "NMS",
+   "name": "Palantir Technologies Inc.",
+   "indices": [
+    "NASDAQ-100",
+    "S&P 500"
+   ],
+   "foreign": false,
+   "primary": true,
+   "sector": "technology"
+  },
+  {
+   "ticker": "PM",
+   "cik": 1413329,
+   "exchange": "NYQ",
+   "name": "Philip Morris International Inc.",
+   "indices": [
+    "S&P 500"
+   ],
+   "foreign": false,
+   "primary": true,
+   "sector": "consumer"
+  },
+  {
+   "ticker": "PNC",
+   "cik": 713676,
+   "exchange": "NYQ",
+   "name": "The PNC Financial Services Group, Inc.",
+   "indices": [
+    "S&P 500"
+   ],
+   "foreign": false,
+   "primary": true,
+   "sector": "finance"
+  },
+  {
+   "ticker": "PNFP",
+   "cik": 2082866,
+   "exchange": "NYQ",
+   "name": "Pinnacle Financial Partners, Inc.",
+   "indices": [],
+   "foreign": false,
+   "primary": true,
+   "sector": null
+  },
+  {
+   "ticker": "PNR",
+   "cik": 77360,
+   "exchange": "NYQ",
+   "name": "Pentair plc",
+   "indices": [
+    "S&P 500"
+   ],
+   "foreign": false,
+   "primary": true,
+   "sector": "industrials"
+  },
+  {
+   "ticker": "PNW",
+   "cik": 764622,
+   "exchange": "NYQ",
+   "name": "Pinnacle West Capital Corporation",
+   "indices": [
+    "S&P 500"
+   ],
+   "foreign": false,
+   "primary": true,
+   "sector": "utilities"
+  },
+  {
+   "ticker": "PODD",
+   "cik": 1145197,
+   "exchange": null,
+   "name": "Insulet Corporation",
+   "indices": [
+    "S&P 500"
+   ],
+   "foreign": false,
+   "primary": true,
+   "sector": "healthcare"
+  },
+  {
+   "ticker": "PPG",
+   "cik": 79879,
+   "exchange": "NYQ",
+   "name": "PPG Industries, Inc.",
+   "indices": [
+    "S&P 500"
+   ],
+   "foreign": false,
+   "primary": true,
+   "sector": "materials"
+  },
+  {
+   "ticker": "PPL",
+   "cik": 922224,
+   "exchange": "NYQ",
+   "name": "PPL Corporation",
+   "indices": [
+    "S&P 500"
+   ],
+   "foreign": false,
+   "primary": true,
+   "sector": "utilities"
+  },
+  {
+   "ticker": "PR",
+   "cik": 1658566,
+   "exchange": "NYQ",
+   "name": "Permian Resources Corporation",
+   "indices": [],
+   "foreign": false,
+   "primary": true,
+   "sector": null
+  },
+  {
+   "ticker": "PRU",
+   "cik": 1137774,
+   "exchange": "NYQ",
+   "name": "Prudential Financial, Inc.",
+   "indices": [
+    "S&P 500"
+   ],
+   "foreign": false,
+   "primary": true,
+   "sector": "finance"
+  },
+  {
+   "ticker": "PS",
+   "cik": 2026053,
+   "exchange": "NYQ",
+   "name": "Pershing Square Inc.",
+   "indices": [],
+   "foreign": false,
+   "primary": true,
+   "sector": null
+  },
+  {
+   "ticker": "PSA",
+   "cik": 1393311,
+   "exchange": "NYQ",
+   "name": "Public Storage",
+   "indices": [
+    "S&P 500"
+   ],
+   "foreign": false,
+   "primary": true,
+   "sector": "real_estate"
+  },
+  {
+   "ticker": "PSO",
+   "cik": 938323,
+   "exchange": "NYQ",
+   "name": "Pearson plc",
+   "indices": [],
+   "foreign": true,
+   "primary": true,
+   "sector": null
+  },
+  {
+   "ticker": "PSX",
+   "cik": 1534701,
+   "exchange": "NYQ",
+   "name": "Phillips 66",
+   "indices": [
+    "S&P 500"
+   ],
+   "foreign": false,
+   "primary": true,
+   "sector": "energy"
+  },
+  {
+   "ticker": "PTC",
+   "cik": 857005,
+   "exchange": "NMS",
+   "name": "PTC Inc.",
+   "indices": [
+    "S&P 500"
+   ],
+   "foreign": false,
+   "primary": true,
+   "sector": "technology"
+  },
+  {
+   "ticker": "PUK",
+   "cik": 1116578,
+   "exchange": "NYQ",
+   "name": "Prudential plc",
+   "indices": [],
+   "foreign": false,
+   "primary": true,
+   "sector": null
+  },
+  {
+   "ticker": "PWR",
+   "cik": 1050915,
+   "exchange": "NYQ",
+   "name": "Quanta Services, Inc.",
+   "indices": [
+    "S&P 500"
+   ],
+   "foreign": false,
+   "primary": true,
+   "sector": "industrials"
+  },
+  {
+   "ticker": "PYPL",
+   "cik": 1633917,
+   "exchange": "NMS",
+   "name": "PayPal Holdings, Inc.",
+   "indices": [
+    "NASDAQ-100",
+    "S&P 500"
+   ],
+   "foreign": false,
+   "primary": true,
+   "sector": "finance"
+  },
+  {
+   "ticker": "Q",
+   "cik": 2058873,
+   "exchange": "NYQ",
+   "name": "Qnity Electronics, Inc.",
+   "indices": [
+    "S&P 500"
+   ],
+   "foreign": false,
+   "primary": true,
+   "sector": "technology"
+  },
+  {
+   "ticker": "QCOM",
+   "cik": 804328,
+   "exchange": "NMS",
+   "name": "QUALCOMM Incorporated",
+   "indices": [
+    "NASDAQ-100",
+    "S&P 500"
+   ],
+   "foreign": false,
+   "primary": true,
+   "sector": "technology"
+  },
+  {
+   "ticker": "QGEN",
+   "cik": 1015820,
+   "exchange": "NYQ",
+   "name": "Qiagen N.V.",
+   "indices": [],
+   "foreign": false,
+   "primary": true,
+   "sector": null
+  },
+  {
+   "ticker": "QSR",
+   "cik": 1618756,
+   "exchange": "NYQ",
+   "name": "Restaurant Brands International Inc.",
+   "indices": [],
+   "foreign": false,
+   "primary": true,
+   "sector": null
+  },
+  {
+   "ticker": "QXO",
+   "cik": 1236275,
+   "exchange": "NYQ",
+   "name": "QXO, Inc.",
+   "indices": [],
+   "foreign": false,
+   "primary": true,
+   "sector": null
+  },
+  {
+   "ticker": "R",
+   "cik": 85961,
+   "exchange": "NYQ",
+   "name": "Ryder System, Inc.",
+   "indices": [],
+   "foreign": false,
+   "primary": true,
+   "sector": null
+  },
+  {
+   "ticker": "RACE",
+   "cik": 1648416,
+   "exchange": "NYQ",
+   "name": "Ferrari N.V.",
+   "indices": [],
+   "foreign": true,
+   "primary": true,
+   "sector": null
+  },
+  {
+   "ticker": "RBA",
+   "cik": 1046102,
+   "exchange": "NYQ",
+   "name": "RB Global, Inc.",
+   "indices": [],
+   "foreign": false,
+   "primary": true,
+   "sector": null
+  },
+  {
+   "ticker": "RBC",
+   "cik": 1324948,
+   "exchange": "NYQ",
+   "name": "RBC Bearings Incorporated",
+   "indices": [],
+   "foreign": false,
+   "primary": true,
+   "sector": null
+  },
+  {
+   "ticker": "RBLX",
+   "cik": 1315098,
+   "exchange": "NYQ",
+   "name": "Roblox Corporation",
+   "indices": [],
+   "foreign": false,
+   "primary": true,
+   "sector": null
+  },
+  {
+   "ticker": "RBRK",
+   "cik": 1943896,
+   "exchange": "NYQ",
+   "name": "Rubrik, Inc.",
+   "indices": [],
+   "foreign": false,
+   "primary": true,
+   "sector": null
+  },
+  {
+   "ticker": "RCI",
+   "cik": 733099,
+   "exchange": "NYQ",
+   "name": "Rogers Communications Inc.",
+   "indices": [],
+   "foreign": true,
+   "primary": true,
+   "sector": null
+  },
+  {
+   "ticker": "RCL",
+   "cik": 884887,
+   "exchange": "NYQ",
+   "name": "Royal Caribbean Cruises Ltd.",
+   "indices": [
+    "S&P 500"
+   ],
+   "foreign": false,
+   "primary": true,
+   "sector": "consumer"
+  },
+  {
+   "ticker": "RDDT",
+   "cik": 1713445,
+   "exchange": "NYQ",
+   "name": "Reddit, Inc.",
+   "indices": [
+    "S&P 500"
+   ],
+   "foreign": false,
+   "primary": true,
+   "sector": "communications"
+  },
+  {
+   "ticker": "RDY",
+   "cik": 1135951,
+   "exchange": "NYQ",
+   "name": "Dr. Reddy's Laboratories Limited",
+   "indices": [],
+   "foreign": true,
+   "primary": true,
+   "sector": null
+  },
+  {
+   "ticker": "REG",
+   "cik": 910606,
+   "exchange": "NMS",
+   "name": "Regency Centers Corporation",
+   "indices": [
+    "S&P 500"
+   ],
+   "foreign": false,
+   "primary": true,
+   "sector": "real_estate"
+  },
+  {
+   "ticker": "REGN",
+   "cik": 872589,
+   "exchange": "NMS",
+   "name": "Regeneron Pharmaceuticals, Inc.",
+   "indices": [
+    "NASDAQ-100",
+    "S&P 500"
+   ],
+   "foreign": false,
+   "primary": true,
+   "sector": "healthcare"
+  },
+  {
+   "ticker": "RELX",
+   "cik": 929869,
+   "exchange": "NYQ",
+   "name": "RELX PLC",
+   "indices": [],
+   "foreign": true,
+   "primary": true,
+   "sector": null
+  },
+  {
+   "ticker": "RF",
+   "cik": 1281761,
+   "exchange": "NYQ",
+   "name": "Regions Financial Corporation",
+   "indices": [
+    "S&P 500"
+   ],
+   "foreign": false,
+   "primary": true,
+   "sector": "finance"
+  },
+  {
+   "ticker": "RGA",
+   "cik": 898174,
+   "exchange": "NYQ",
+   "name": "Reinsurance Group of America, Incorporated",
+   "indices": [],
+   "foreign": false,
+   "primary": true,
+   "sector": null
+  },
+  {
+   "ticker": "RGEN",
+   "cik": 730272,
+   "exchange": "NMS",
+   "name": "Repligen Corporation",
+   "indices": [],
+   "foreign": false,
+   "primary": true,
+   "sector": null
+  },
+  {
+   "ticker": "RGLD",
+   "cik": 85535,
+   "exchange": "NMS",
+   "name": "Royal Gold, Inc.",
+   "indices": [],
+   "foreign": false,
+   "primary": true,
+   "sector": null
+  },
+  {
+   "ticker": "RIG",
+   "cik": 1451505,
+   "exchange": "NYQ",
+   "name": "Transocean Ltd.",
+   "indices": [],
+   "foreign": false,
+   "primary": true,
+   "sector": null
+  },
+  {
+   "ticker": "RIO",
+   "cik": 863064,
+   "exchange": "NYQ",
+   "name": "Rio Tinto Group",
+   "indices": [],
+   "foreign": false,
+   "primary": true,
+   "sector": null
+  },
+  {
+   "ticker": "RIVN",
+   "cik": 1874178,
+   "exchange": "NMS",
+   "name": "Rivian Automotive, Inc.",
+   "indices": [],
+   "foreign": false,
+   "primary": true,
+   "sector": null
+  },
+  {
+   "ticker": "RJF",
+   "cik": 720005,
+   "exchange": "NYQ",
+   "name": "Raymond James Financial, Inc.",
+   "indices": [
+    "S&P 500"
+   ],
+   "foreign": false,
+   "primary": true,
+   "sector": "finance"
+  },
+  {
+   "ticker": "RKLB",
+   "cik": 1819994,
+   "exchange": "NMS",
+   "name": "Rocket Lab Corporation",
+   "indices": [
+    "NASDAQ-100"
+   ],
+   "foreign": false,
+   "primary": true,
+   "sector": "technology"
+  },
+  {
+   "ticker": "RKT",
+   "cik": 1805284,
+   "exchange": "NYQ",
+   "name": "Rocket Companies, Inc.",
+   "indices": [],
+   "foreign": false,
+   "primary": true,
+   "sector": null
+  },
+  {
+   "ticker": "RL",
+   "cik": 1037038,
+   "exchange": "NYQ",
+   "name": "Ralph Lauren Corporation",
+   "indices": [
+    "S&P 500"
+   ],
+   "foreign": false,
+   "primary": true,
+   "sector": "consumer"
+  },
+  {
+   "ticker": "RMBS",
+   "cik": 917273,
+   "exchange": "NMS",
+   "name": "Rambus Inc.",
+   "indices": [],
+   "foreign": false,
+   "primary": true,
+   "sector": null
+  },
+  {
+   "ticker": "RMD",
+   "cik": 943819,
+   "exchange": "NYQ",
+   "name": "ResMed Inc.",
+   "indices": [
+    "S&P 500"
+   ],
+   "foreign": false,
+   "primary": true,
+   "sector": "healthcare"
+  },
+  {
+   "ticker": "RNR",
+   "cik": 913144,
+   "exchange": "NYQ",
+   "name": "RenaissanceRe Holdings Ltd.",
+   "indices": [],
+   "foreign": false,
+   "primary": true,
+   "sector": null
+  },
+  {
+   "ticker": "ROIV",
+   "cik": 1635088,
+   "exchange": "NMS",
+   "name": "Roivant Sciences Ltd.",
+   "indices": [],
+   "foreign": false,
+   "primary": true,
+   "sector": null
+  },
+  {
+   "ticker": "ROK",
+   "cik": 1024478,
+   "exchange": "NYQ",
+   "name": "Rockwell Automation, Inc.",
+   "indices": [
+    "S&P 500"
+   ],
+   "foreign": false,
+   "primary": true,
+   "sector": "industrials"
+  },
+  {
+   "ticker": "ROL",
+   "cik": 84839,
+   "exchange": "NYQ",
+   "name": "Rollins, Inc.",
+   "indices": [
+    "S&P 500"
+   ],
+   "foreign": false,
+   "primary": true,
+   "sector": "industrials"
+  },
+  {
+   "ticker": "ROP",
+   "cik": 882835,
+   "exchange": "NMS",
+   "name": "Roper Technologies, Inc.",
+   "indices": [
+    "NASDAQ-100",
+    "S&P 500"
+   ],
+   "foreign": false,
+   "primary": true,
+   "sector": "technology"
+  },
+  {
+   "ticker": "ROST",
+   "cik": 745732,
+   "exchange": "NMS",
+   "name": "Ross Stores, Inc.",
+   "indices": [
+    "NASDAQ-100",
+    "S&P 500"
+   ],
+   "foreign": false,
+   "primary": true,
+   "sector": "consumer"
+  },
+  {
+   "ticker": "RPM",
+   "cik": 110621,
+   "exchange": "NYQ",
+   "name": "RPM International Inc.",
+   "indices": [],
+   "foreign": false,
+   "primary": true,
+   "sector": null
+  },
+  {
+   "ticker": "RPRX",
+   "cik": 1802768,
+   "exchange": "NMS",
+   "name": "Royalty Pharma plc",
+   "indices": [],
+   "foreign": false,
+   "primary": true,
+   "sector": null
+  },
+  {
+   "ticker": "RRC",
+   "cik": 315852,
+   "exchange": "NYQ",
+   "name": "Range Resources Corporation",
+   "indices": [],
+   "foreign": false,
+   "primary": true,
+   "sector": null
+  },
+  {
+   "ticker": "RRX",
+   "cik": 82811,
+   "exchange": "NYQ",
+   "name": "Regal Rexnord Corporation",
+   "indices": [],
+   "foreign": false,
+   "primary": true,
+   "sector": null
+  },
+  {
+   "ticker": "RS",
+   "cik": 861884,
+   "exchange": "NYQ",
+   "name": "Reliance, Inc.",
+   "indices": [],
+   "foreign": false,
+   "primary": true,
+   "sector": null
+  },
+  {
+   "ticker": "RSG",
+   "cik": 1060391,
+   "exchange": "NYQ",
+   "name": "Republic Services, Inc.",
+   "indices": [
+    "S&P 500"
+   ],
+   "foreign": false,
+   "primary": true,
+   "sector": "industrials"
+  },
+  {
+   "ticker": "RTO",
+   "cik": 930157,
+   "exchange": "NYQ",
+   "name": "Rentokil Initial plc",
+   "indices": [],
+   "foreign": false,
+   "primary": true,
+   "sector": null
+  },
+  {
+   "ticker": "RTX",
+   "cik": 101829,
+   "exchange": "NYQ",
+   "name": "RTX Corporation",
+   "indices": [
+    "S&P 500"
+   ],
+   "foreign": false,
+   "primary": true,
+   "sector": "industrials"
+  },
+  {
+   "ticker": "RVMD",
+   "cik": 1628171,
+   "exchange": "NMS",
+   "name": "Revolution Medicines, Inc.",
+   "indices": [],
+   "foreign": false,
+   "primary": true,
+   "sector": null
+  },
+  {
+   "ticker": "RVTY",
+   "cik": 31791,
+   "exchange": "NYQ",
+   "name": "Revvity, Inc.",
+   "indices": [
+    "S&P 500"
+   ],
+   "foreign": false,
+   "primary": true,
+   "sector": "healthcare"
+  },
+  {
+   "ticker": "RY",
+   "cik": 1000275,
+   "exchange": "NYQ",
+   "name": "Royal Bank of Canada",
+   "indices": [],
+   "foreign": true,
+   "primary": true,
+   "sector": null
+  },
+  {
+   "ticker": "RYAAY",
+   "cik": 1038683,
+   "exchange": "NMS",
+   "name": "Ryanair Holdings plc",
+   "indices": [],
+   "foreign": true,
+   "primary": true,
+   "sector": null
+  },
+  {
+   "ticker": "S",
+   "cik": 1583708,
+   "exchange": "NYQ",
+   "name": "SentinelOne, Inc.",
+   "indices": [],
+   "foreign": false,
+   "primary": true,
+   "sector": null
+  },
+  {
+   "ticker": "SAIL",
+   "cik": 2030781,
+   "exchange": "NMS",
+   "name": "SailPoint, Inc.",
+   "indices": [],
+   "foreign": false,
+   "primary": true,
+   "sector": null
+  },
+  {
+   "ticker": "SAN",
+   "cik": 891478,
+   "exchange": "NYQ",
+   "name": "Banco Santander, S.A.",
+   "indices": [],
+   "foreign": true,
+   "primary": true,
+   "sector": null
+  },
+  {
+   "ticker": "SAP",
+   "cik": 1000184,
+   "exchange": "NYQ",
+   "name": "SAP SE",
+   "indices": [],
+   "foreign": true,
+   "primary": true,
+   "sector": null
+  },
+  {
+   "ticker": "SBAC",
+   "cik": 1034054,
+   "exchange": "NMS",
+   "name": "SBA Communications Corporation",
+   "indices": [
+    "S&P 500"
+   ],
+   "foreign": false,
+   "primary": true,
+   "sector": "real_estate"
+  },
+  {
+   "ticker": "SBS",
+   "cik": 1170858,
+   "exchange": "NYQ",
+   "name": "Companhia de Saneamento B\u00e1sico do Estado de S\u00e3o Paulo - SABESP",
+   "indices": [],
+   "foreign": true,
+   "primary": true,
+   "sector": null
+  },
+  {
+   "ticker": "SBUX",
+   "cik": 829224,
+   "exchange": "NMS",
+   "name": "Starbucks Corporation",
+   "indices": [
+    "NASDAQ-100",
+    "S&P 500"
+   ],
+   "foreign": false,
+   "primary": true,
+   "sector": "consumer"
+  },
+  {
+   "ticker": "SCCO",
+   "cik": 1001838,
+   "exchange": "NYQ",
+   "name": "Southern Copper Corporation",
+   "indices": [],
+   "foreign": false,
+   "primary": true,
+   "sector": null
+  },
+  {
+   "ticker": "SCHW",
+   "cik": 316709,
+   "exchange": "NYQ",
+   "name": "The Charles Schwab Corporation",
+   "indices": [
+    "S&P 500"
+   ],
+   "foreign": false,
+   "primary": true,
+   "sector": "finance"
+  },
+  {
+   "ticker": "SCI",
+   "cik": 89089,
+   "exchange": "NYQ",
+   "name": "Service Corporation International",
+   "indices": [],
+   "foreign": false,
+   "primary": true,
+   "sector": null
+  },
+  {
+   "ticker": "SE",
+   "cik": 1703399,
+   "exchange": "NYQ",
+   "name": "Sea Limited",
+   "indices": [],
+   "foreign": false,
+   "primary": true,
+   "sector": null
+  },
+  {
+   "ticker": "SEIC",
+   "cik": 350894,
+   "exchange": "NMS",
+   "name": "SEI Investments Company",
+   "indices": [],
+   "foreign": false,
+   "primary": true,
+   "sector": null
+  },
+  {
+   "ticker": "SGI",
+   "cik": 1206264,
+   "exchange": "NYQ",
+   "name": "Somnigroup International Inc.",
+   "indices": [],
+   "foreign": false,
+   "primary": true,
+   "sector": null
+  },
+  {
+   "ticker": "SHEL",
+   "cik": 1306965,
+   "exchange": "NYQ",
+   "name": "Shell plc",
+   "indices": [],
+   "foreign": false,
+   "primary": true,
+   "sector": null
+  },
+  {
+   "ticker": "SHG",
+   "cik": 1263043,
+   "exchange": "NYQ",
+   "name": "Shinhan Financial Group Co., Ltd.",
+   "indices": [],
+   "foreign": true,
+   "primary": true,
+   "sector": null
+  },
+  {
+   "ticker": "SHOP",
+   "cik": 1594805,
+   "exchange": "NMS",
+   "name": "Shopify Inc.",
+   "indices": [
+    "NASDAQ-100"
+   ],
+   "foreign": false,
+   "primary": true,
+   "sector": "technology"
+  },
+  {
+   "ticker": "SHW",
+   "cik": 89800,
+   "exchange": "NYQ",
+   "name": "The Sherwin-Williams Company",
+   "indices": [
+    "Dow 30",
+    "S&P 500"
+   ],
+   "foreign": false,
+   "primary": true,
+   "sector": "materials"
+  },
+  {
+   "ticker": "SIRI",
+   "cik": 908937,
+   "exchange": "NMS",
+   "name": "Sirius XM Holdings Inc.",
+   "indices": [],
+   "foreign": false,
+   "primary": true,
+   "sector": null
+  },
+  {
+   "ticker": "SITM",
+   "cik": 1451809,
+   "exchange": "NGM",
+   "name": "SiTime Corporation",
+   "indices": [],
+   "foreign": false,
+   "primary": true,
+   "sector": null
+  },
+  {
+   "ticker": "SJM",
+   "cik": 91419,
+   "exchange": "NYQ",
+   "name": "The J. M. Smucker Company",
+   "indices": [
+    "S&P 500"
+   ],
+   "foreign": false,
+   "primary": true,
+   "sector": "consumer"
+  },
+  {
+   "ticker": "SKHY",
+   "cik": 2120882,
+   "exchange": "NMS",
+   "name": "SK hynix Inc.",
+   "indices": [],
+   "foreign": true,
+   "primary": true,
+   "sector": null
+  },
+  {
+   "ticker": "SKM",
+   "cik": 1015650,
+   "exchange": "NYQ",
+   "name": "SK Telecom Co., Ltd.",
+   "indices": [],
+   "foreign": true,
+   "primary": true,
+   "sector": null
+  },
+  {
+   "ticker": "SKYD",
+   "cik": 2041610,
+   "exchange": "NYQ",
+   "name": "Skydance Corporation",
+   "indices": [
+    "S&P 500"
+   ],
+   "foreign": false,
+   "primary": true,
+   "sector": "communications"
+  },
+  {
+   "ticker": "SLB",
+   "cik": 87347,
+   "exchange": "NYQ",
+   "name": "SLB N.V.",
+   "indices": [
+    "S&P 500"
+   ],
+   "foreign": false,
+   "primary": true,
+   "sector": "energy"
+  },
+  {
+   "ticker": "SLF",
+   "cik": 1097362,
+   "exchange": "NYQ",
+   "name": "Sun Life Financial Inc.",
+   "indices": [],
+   "foreign": true,
+   "primary": true,
+   "sector": null
+  },
+  {
+   "ticker": "SMCI",
+   "cik": 1375365,
+   "exchange": "NMS",
+   "name": "Super Micro Computer, Inc.",
+   "indices": [
+    "S&P 500"
+   ],
+   "foreign": false,
+   "primary": true,
+   "sector": "technology"
+  },
+  {
+   "ticker": "SMFG",
+   "cik": 1022837,
+   "exchange": "NYQ",
+   "name": "Sumitomo Mitsui Financial Group, Inc.",
+   "indices": [],
+   "foreign": true,
+   "primary": true,
+   "sector": null
+  },
+  {
+   "ticker": "SMMT",
+   "cik": 1599298,
+   "exchange": "NGM",
+   "name": "Summit Therapeutics Inc.",
+   "indices": [],
+   "foreign": false,
+   "primary": true,
+   "sector": null
+  },
+  {
+   "ticker": "SMTC",
+   "cik": 88941,
+   "exchange": "NMS",
+   "name": "Semtech Corporation",
+   "indices": [],
+   "foreign": false,
+   "primary": true,
+   "sector": null
+  },
+  {
+   "ticker": "SN",
+   "cik": 1957132,
+   "exchange": "NYQ",
+   "name": "SharkNinja, Inc.",
+   "indices": [],
+   "foreign": false,
+   "primary": true,
+   "sector": null
+  },
+  {
+   "ticker": "SNA",
+   "cik": 91440,
+   "exchange": "NYQ",
+   "name": "Snap-on Incorporated",
+   "indices": [
+    "S&P 500"
+   ],
+   "foreign": false,
+   "primary": true,
+   "sector": "industrials"
+  },
+  {
+   "ticker": "SNAP",
+   "cik": 1564408,
+   "exchange": "NYQ",
+   "name": "Snap Inc.",
+   "indices": [],
+   "foreign": false,
+   "primary": true,
+   "sector": null
+  },
+  {
+   "ticker": "SNDK",
+   "cik": 2023554,
+   "exchange": "NMS",
+   "name": "Sandisk Corporation",
+   "indices": [
+    "NASDAQ-100",
+    "S&P 500"
+   ],
+   "foreign": false,
+   "primary": true,
+   "sector": "technology"
+  },
+  {
+   "ticker": "SNN",
+   "cik": 845982,
+   "exchange": "NYQ",
+   "name": "Smith & Nephew plc",
+   "indices": [],
+   "foreign": false,
+   "primary": true,
+   "sector": null
+  },
+  {
+   "ticker": "SNOW",
+   "cik": 1640147,
+   "exchange": "NYQ",
+   "name": "Snowflake Inc.",
+   "indices": [],
+   "foreign": false,
+   "primary": true,
+   "sector": null
+  },
+  {
+   "ticker": "SNPS",
+   "cik": 883241,
+   "exchange": "NMS",
+   "name": "Synopsys, Inc.",
+   "indices": [
+    "NASDAQ-100",
+    "S&P 500"
+   ],
+   "foreign": false,
+   "primary": true,
+   "sector": "technology"
+  },
+  {
+   "ticker": "SNX",
+   "cik": 1177394,
+   "exchange": "NYQ",
+   "name": "TD SYNNEX Corporation",
+   "indices": [],
+   "foreign": false,
+   "primary": true,
+   "sector": null
+  },
+  {
+   "ticker": "SNY",
+   "cik": 1121404,
+   "exchange": "NMS",
+   "name": "Sanofi",
+   "indices": [],
+   "foreign": true,
+   "primary": true,
+   "sector": null
+  },
+  {
+   "ticker": "SO",
+   "cik": 92122,
+   "exchange": "NYQ",
+   "name": "The Southern Company",
+   "indices": [
+    "S&P 500"
+   ],
+   "foreign": false,
+   "primary": true,
+   "sector": "utilities"
+  },
+  {
+   "ticker": "SOFI",
+   "cik": 1818874,
+   "exchange": "NMS",
+   "name": "SoFi Technologies, Inc.",
+   "indices": [],
+   "foreign": false,
+   "primary": true,
+   "sector": null
+  },
+  {
+   "ticker": "SOLS",
+   "cik": 2064953,
+   "exchange": "NMS",
+   "name": "Solstice Advanced Materials, Inc.",
+   "indices": [],
+   "foreign": false,
+   "primary": true,
+   "sector": null
+  },
+  {
+   "ticker": "SOLV",
+   "cik": 1964738,
+   "exchange": "NYQ",
+   "name": "Solventum Corporation",
+   "indices": [
+    "S&P 500"
+   ],
+   "foreign": false,
+   "primary": true,
+   "sector": "healthcare"
+  },
+  {
+   "ticker": "SONY",
+   "cik": 313838,
+   "exchange": "NYQ",
+   "name": "Sony Group Corporation",
+   "indices": [],
+   "foreign": true,
+   "primary": true,
+   "sector": null
+  },
+  {
+   "ticker": "SPCX",
+   "cik": 1181412,
+   "exchange": "NMS",
+   "name": "Space Exploration Technologies Corp.",
+   "indices": [
+    "NASDAQ-100"
+   ],
+   "foreign": false,
+   "primary": true,
+   "sector": "technology"
+  },
+  {
+   "ticker": "SPG",
+   "cik": 1063761,
+   "exchange": "NYQ",
+   "name": "Simon Property Group, Inc.",
+   "indices": [
+    "S&P 500"
+   ],
+   "foreign": false,
+   "primary": true,
+   "sector": "real_estate"
+  },
+  {
+   "ticker": "SPGI",
+   "cik": 64040,
+   "exchange": "NYQ",
+   "name": "S&P Global Inc.",
+   "indices": [
+    "S&P 500"
+   ],
+   "foreign": false,
+   "primary": true,
+   "sector": "finance"
+  },
+  {
+   "ticker": "SPOT",
+   "cik": 1639920,
+   "exchange": "NYQ",
+   "name": "Spotify Technology S.A.",
+   "indices": [],
+   "foreign": true,
+   "primary": true,
+   "sector": null
+  },
+  {
+   "ticker": "SQM",
+   "cik": 909037,
+   "exchange": "NYQ",
+   "name": "Sociedad Qu\u00edmica y Minera de Chile S.A.",
+   "indices": [],
+   "foreign": false,
+   "primary": true,
+   "sector": null
+  },
+  {
+   "ticker": "SRE",
+   "cik": 1032208,
+   "exchange": "NYQ",
+   "name": "Sempra",
+   "indices": [
+    "S&P 500"
+   ],
+   "foreign": false,
+   "primary": true,
+   "sector": "utilities"
+  },
+  {
+   "ticker": "SSNC",
+   "cik": 1402436,
+   "exchange": "NMS",
+   "name": "SS&C Technologies Holdings, Inc.",
+   "indices": [],
+   "foreign": false,
+   "primary": true,
+   "sector": null
+  },
+  {
+   "ticker": "STE",
+   "cik": 1757898,
+   "exchange": "NYQ",
+   "name": "STERIS plc",
+   "indices": [
+    "S&P 500"
+   ],
+   "foreign": false,
+   "primary": true,
+   "sector": "healthcare"
+  },
+  {
+   "ticker": "STLD",
+   "cik": 1022671,
+   "exchange": "NMS",
+   "name": "Steel Dynamics, Inc.",
+   "indices": [
+    "S&P 500"
+   ],
+   "foreign": false,
+   "primary": true,
+   "sector": "materials"
+  },
+  {
+   "ticker": "STM",
+   "cik": 932787,
+   "exchange": "NYQ",
+   "name": "STMicroelectronics N.V.",
+   "indices": [],
+   "foreign": false,
+   "primary": true,
+   "sector": null
+  },
+  {
+   "ticker": "STN",
+   "cik": 1131383,
+   "exchange": "NYQ",
+   "name": "Stantec Inc.",
+   "indices": [],
+   "foreign": true,
+   "primary": true,
+   "sector": null
+  },
+  {
+   "ticker": "STT",
+   "cik": 93751,
+   "exchange": "NYQ",
+   "name": "State Street Corporation",
+   "indices": [
+    "S&P 500"
+   ],
+   "foreign": false,
+   "primary": true,
+   "sector": "finance"
+  },
+  {
+   "ticker": "STX",
+   "cik": 1137789,
+   "exchange": "NMS",
+   "name": "Seagate Technology Holdings plc",
+   "indices": [
+    "NASDAQ-100",
+    "S&P 500"
+   ],
+   "foreign": false,
+   "primary": true,
+   "sector": "technology"
+  },
+  {
+   "ticker": "STZ",
+   "cik": 16918,
+   "exchange": "NYQ",
+   "name": "Constellation Brands, Inc.",
+   "indices": [
+    "S&P 500"
+   ],
+   "foreign": false,
+   "primary": true,
+   "sector": "consumer"
+  },
+  {
+   "ticker": "SU",
+   "cik": 311337,
+   "exchange": "NYQ",
+   "name": "Suncor Energy Inc.",
+   "indices": [],
+   "foreign": true,
+   "primary": true,
+   "sector": null
+  },
+  {
+   "ticker": "SUI",
+   "cik": 912593,
+   "exchange": "NYQ",
+   "name": "Sun Communities, Inc.",
+   "indices": [],
+   "foreign": false,
+   "primary": true,
+   "sector": null
+  },
+  {
+   "ticker": "SUNB",
+   "cik": 2083785,
+   "exchange": "NYQ",
+   "name": "Sunbelt Rentals Holdings, Inc.",
+   "indices": [],
+   "foreign": false,
+   "primary": true,
+   "sector": null
+  },
+  {
+   "ticker": "SUZ",
+   "cik": 909327,
+   "exchange": "NYQ",
+   "name": "Suzano S.A.",
+   "indices": [],
+   "foreign": true,
+   "primary": true,
+   "sector": null
+  },
+  {
+   "ticker": "SW",
+   "cik": 2005951,
+   "exchange": "NYQ",
+   "name": "Smurfit Westrock Plc",
+   "indices": [
+    "S&P 500"
+   ],
+   "foreign": false,
+   "primary": true,
+   "sector": "materials"
+  },
+  {
+   "ticker": "SWK",
+   "cik": 93556,
+   "exchange": "NYQ",
+   "name": "Stanley Black & Decker, Inc.",
+   "indices": [
+    "S&P 500"
+   ],
+   "foreign": false,
+   "primary": true,
+   "sector": "industrials"
+  },
+  {
+   "ticker": "SWKS",
+   "cik": 4127,
+   "exchange": "NMS",
+   "name": "Skyworks Solutions, Inc.",
+   "indices": [
+    "S&P 500"
+   ],
+   "foreign": false,
+   "primary": true,
+   "sector": "technology"
+  },
+  {
+   "ticker": "SYF",
+   "cik": 1601712,
+   "exchange": "NYQ",
+   "name": "Synchrony Financial",
+   "indices": [
+    "S&P 500"
+   ],
+   "foreign": false,
+   "primary": true,
+   "sector": "finance"
+  },
+  {
+   "ticker": "SYK",
+   "cik": 310764,
+   "exchange": "NYQ",
+   "name": "Stryker Corporation",
+   "indices": [
+    "S&P 500"
+   ],
+   "foreign": false,
+   "primary": true,
+   "sector": "healthcare"
+  },
+  {
+   "ticker": "SYRE",
+   "cik": 1636282,
+   "exchange": "NMS",
+   "name": "Spyre Therapeutics, Inc.",
+   "indices": [],
+   "foreign": false,
+   "primary": true,
+   "sector": null
+  },
+  {
+   "ticker": "SYY",
+   "cik": 2134688,
+   "exchange": "NYQ",
+   "name": "Sysco Holdings Corporation",
+   "indices": [
+    "S&P 500"
+   ],
+   "foreign": false,
+   "primary": true,
+   "sector": "consumer"
+  },
+  {
+   "ticker": "T",
+   "cik": 732717,
+   "exchange": "NYQ",
+   "name": "AT&T Inc.",
+   "indices": [
+    "S&P 500"
+   ],
+   "foreign": false,
+   "primary": true,
+   "sector": "communications"
+  },
+  {
+   "ticker": "TAK",
+   "cik": 1395064,
+   "exchange": "NYQ",
+   "name": "Takeda Pharmaceutical Company Limited",
+   "indices": [],
+   "foreign": true,
+   "primary": true,
+   "sector": null
+  },
+  {
+   "ticker": "TCOM",
+   "cik": 1269238,
+   "exchange": "NMS",
+   "name": "Trip.com Group Limited",
+   "indices": [],
+   "foreign": true,
+   "primary": true,
+   "sector": null
+  },
+  {
+   "ticker": "TD",
+   "cik": 947263,
+   "exchange": "NYQ",
+   "name": "The Toronto-Dominion Bank",
+   "indices": [],
+   "foreign": true,
+   "primary": true,
+   "sector": null
+  },
+  {
+   "ticker": "TDG",
+   "cik": 1260221,
+   "exchange": "NYQ",
+   "name": "TransDigm Group Incorporated",
+   "indices": [
+    "S&P 500"
+   ],
+   "foreign": false,
+   "primary": true,
+   "sector": "industrials"
+  },
+  {
+   "ticker": "TDY",
+   "cik": 1094285,
+   "exchange": "NYQ",
+   "name": "Teledyne Technologies Incorporated",
+   "indices": [
+    "S&P 500"
+   ],
+   "foreign": false,
+   "primary": true,
+   "sector": "technology"
+  },
+  {
+   "ticker": "TEAM",
+   "cik": 1650372,
+   "exchange": "NMS",
+   "name": "Atlassian Corporation",
+   "indices": [],
+   "foreign": false,
+   "primary": true,
+   "sector": null
+  },
+  {
+   "ticker": "TECH",
+   "cik": null,
+   "exchange": null,
+   "name": "TECH",
+   "indices": [
+    "S&P 500"
+   ],
+   "foreign": false,
+   "primary": true,
+   "sector": null
+  },
+  {
+   "ticker": "TECK",
+   "cik": 886986,
+   "exchange": "NYQ",
+   "name": "Teck Resources Limited",
+   "indices": [],
+   "foreign": true,
+   "primary": true,
+   "sector": null
+  },
+  {
+   "ticker": "TEL",
+   "cik": 1385157,
+   "exchange": "NYQ",
+   "name": "TE Connectivity plc",
+   "indices": [
+    "S&P 500"
+   ],
+   "foreign": false,
+   "primary": true,
+   "sector": "technology"
+  },
+  {
+   "ticker": "TEM",
+   "cik": 1717115,
+   "exchange": "NMS",
+   "name": "Tempus AI, Inc.",
+   "indices": [],
+   "foreign": false,
+   "primary": true,
+   "sector": null
+  },
+  {
+   "ticker": "TER",
+   "cik": 97210,
+   "exchange": "NMS",
+   "name": "Teradyne, Inc.",
+   "indices": [
+    "NASDAQ-100",
+    "S&P 500"
+   ],
+   "foreign": false,
+   "primary": true,
+   "sector": "technology"
+  },
+  {
+   "ticker": "TEVA",
+   "cik": 818686,
+   "exchange": "NYQ",
+   "name": "Teva Pharmaceutical Industries Limited",
+   "indices": [],
+   "foreign": false,
+   "primary": true,
+   "sector": null
+  },
+  {
+   "ticker": "TFC",
+   "cik": 92230,
+   "exchange": "NYQ",
+   "name": "Truist Financial Corporation",
+   "indices": [
+    "S&P 500"
+   ],
+   "foreign": false,
+   "primary": true,
+   "sector": "finance"
+  },
+  {
+   "ticker": "TGT",
+   "cik": 27419,
+   "exchange": "NYQ",
+   "name": "Target Corporation",
+   "indices": [
+    "S&P 500"
+   ],
+   "foreign": false,
+   "primary": true,
+   "sector": "consumer"
+  },
+  {
+   "ticker": "THC",
+   "cik": 70318,
+   "exchange": "NYQ",
+   "name": "Tenet Healthcare Corporation",
+   "indices": [],
+   "foreign": false,
+   "primary": true,
+   "sector": null
+  },
+  {
+   "ticker": "TIGO",
+   "cik": 912958,
+   "exchange": "NMS",
+   "name": "Millicom International Cellular S.A.",
+   "indices": [],
+   "foreign": false,
+   "primary": true,
+   "sector": null
+  },
+  {
+   "ticker": "TJX",
+   "cik": 109198,
+   "exchange": "NYQ",
+   "name": "The TJX Companies, Inc.",
+   "indices": [
+    "S&P 500"
+   ],
+   "foreign": false,
+   "primary": true,
+   "sector": "consumer"
+  },
+  {
+   "ticker": "TKO",
+   "cik": 1973266,
+   "exchange": "NYQ",
+   "name": "TKO Group Holdings, Inc.",
+   "indices": [
+    "S&P 500"
+   ],
+   "foreign": false,
+   "primary": true,
+   "sector": "communications"
+  },
+  {
+   "ticker": "TLK",
+   "cik": 1001807,
+   "exchange": "NYQ",
+   "name": "Perusahaan Perseroan (Persero) PT Telekomunikasi Indonesia Tbk",
+   "indices": [],
+   "foreign": true,
+   "primary": true,
+   "sector": null
+  },
+  {
+   "ticker": "TLN",
+   "cik": 1622536,
+   "exchange": "NMS",
+   "name": "Talen Energy Corporation",
+   "indices": [],
+   "foreign": false,
+   "primary": true,
+   "sector": null
+  },
+  {
+   "ticker": "TM",
+   "cik": 1094517,
+   "exchange": "NYQ",
+   "name": "Toyota Motor Corporation",
+   "indices": [],
+   "foreign": true,
+   "primary": true,
+   "sector": null
+  },
+  {
+   "ticker": "TME",
+   "cik": 1744676,
+   "exchange": "NYQ",
+   "name": "Tencent Music Entertainment Group",
+   "indices": [],
+   "foreign": true,
+   "primary": true,
+   "sector": null
+  },
+  {
+   "ticker": "TMO",
+   "cik": 97745,
+   "exchange": "NYQ",
+   "name": "Thermo Fisher Scientific Inc.",
+   "indices": [
+    "S&P 500"
+   ],
+   "foreign": false,
+   "primary": true,
+   "sector": "healthcare"
+  },
+  {
+   "ticker": "TMUS",
+   "cik": 1283699,
+   "exchange": "NMS",
+   "name": "T-Mobile US, Inc.",
+   "indices": [
+    "NASDAQ-100",
+    "S&P 500"
+   ],
+   "foreign": false,
+   "primary": true,
+   "sector": "communications"
+  },
+  {
+   "ticker": "TOL",
+   "cik": 794170,
+   "exchange": "NYQ",
+   "name": "Toll Brothers, Inc.",
+   "indices": [],
+   "foreign": false,
+   "primary": true,
+   "sector": null
+  },
+  {
+   "ticker": "TOST",
+   "cik": 1650164,
+   "exchange": "NYQ",
+   "name": "Toast, Inc.",
+   "indices": [],
+   "foreign": false,
+   "primary": true,
+   "sector": null
+  },
+  {
+   "ticker": "TPL",
+   "cik": 1811074,
+   "exchange": "NYQ",
+   "name": "Texas Pacific Land Corporation",
+   "indices": [
+    "S&P 500"
+   ],
+   "foreign": false,
+   "primary": true,
+   "sector": "energy"
+  },
+  {
+   "ticker": "TPR",
+   "cik": 1116132,
+   "exchange": "NYQ",
+   "name": "Tapestry, Inc.",
+   "indices": [
+    "S&P 500"
+   ],
+   "foreign": false,
+   "primary": true,
+   "sector": "consumer"
+  },
+  {
+   "ticker": "TRGP",
+   "cik": 1389170,
+   "exchange": "NYQ",
+   "name": "Targa Resources Corp.",
+   "indices": [
+    "S&P 500"
+   ],
+   "foreign": false,
+   "primary": true,
+   "sector": "energy"
+  },
+  {
+   "ticker": "TRI",
+   "cik": 1075124,
+   "exchange": "NMS",
+   "name": "Thomson Reuters Corporation",
+   "indices": [
+    "NASDAQ-100"
+   ],
+   "foreign": false,
+   "primary": true,
+   "sector": "technology"
+  },
+  {
+   "ticker": "TRMB",
+   "cik": 864749,
+   "exchange": "NMS",
+   "name": "Trimble Inc.",
+   "indices": [
+    "S&P 500"
+   ],
+   "foreign": false,
+   "primary": true,
+   "sector": "technology"
+  },
+  {
+   "ticker": "TROW",
+   "cik": 1113169,
+   "exchange": "NMS",
+   "name": "T. Rowe Price Group, Inc.",
+   "indices": [
+    "S&P 500"
+   ],
+   "foreign": false,
+   "primary": true,
+   "sector": "finance"
+  },
+  {
+   "ticker": "TRP",
+   "cik": 1232384,
+   "exchange": "NYQ",
+   "name": "TC Energy Corporation",
+   "indices": [],
+   "foreign": true,
+   "primary": true,
+   "sector": null
+  },
+  {
+   "ticker": "TRU",
+   "cik": 1552033,
+   "exchange": "NYQ",
+   "name": "TransUnion",
+   "indices": [],
+   "foreign": false,
+   "primary": true,
+   "sector": null
+  },
+  {
+   "ticker": "TRV",
+   "cik": 86312,
+   "exchange": "NYQ",
+   "name": "The Travelers Companies, Inc.",
+   "indices": [
+    "Dow 30",
+    "S&P 500"
+   ],
+   "foreign": false,
+   "primary": true,
+   "sector": "finance"
+  },
+  {
+   "ticker": "TS",
+   "cik": 1190723,
+   "exchange": "NYQ",
+   "name": "Tenaris S.A.",
+   "indices": [],
+   "foreign": false,
+   "primary": true,
+   "sector": null
+  },
+  {
+   "ticker": "TSCO",
+   "cik": 916365,
+   "exchange": "NMS",
+   "name": "Tractor Supply Company",
+   "indices": [
+    "S&P 500"
+   ],
+   "foreign": false,
+   "primary": true,
+   "sector": "consumer"
+  },
+  {
+   "ticker": "TSEM",
+   "cik": 928876,
+   "exchange": "NMS",
+   "name": "Tower Semiconductor Ltd.",
+   "indices": [],
+   "foreign": false,
+   "primary": true,
+   "sector": null
+  },
+  {
+   "ticker": "TSLA",
+   "cik": 1318605,
+   "exchange": "NMS",
+   "name": "Tesla, Inc.",
+   "indices": [
+    "NASDAQ-100",
+    "S&P 500"
+   ],
+   "foreign": false,
+   "primary": true,
+   "sector": "consumer"
+  },
+  {
+   "ticker": "TSM",
+   "cik": 1046179,
+   "exchange": "NYQ",
+   "name": "Taiwan Semiconductor Manufacturing Company Limited",
+   "indices": [],
+   "foreign": true,
+   "primary": true,
+   "sector": null
+  },
+  {
+   "ticker": "TSN",
+   "cik": 100493,
+   "exchange": "NYQ",
+   "name": "Tyson Foods, Inc.",
+   "indices": [
+    "S&P 500"
+   ],
+   "foreign": false,
+   "primary": true,
+   "sector": "consumer"
+  },
+  {
+   "ticker": "TT",
+   "cik": 1466258,
+   "exchange": "NYQ",
+   "name": "Trane Technologies plc",
+   "indices": [
+    "S&P 500"
+   ],
+   "foreign": false,
+   "primary": true,
+   "sector": "industrials"
+  },
+  {
+   "ticker": "TTE",
+   "cik": 879764,
+   "exchange": "NYQ",
+   "name": "TotalEnergies SE",
+   "indices": [],
+   "foreign": false,
+   "primary": true,
+   "sector": null
+  },
+  {
+   "ticker": "TTWO",
+   "cik": 946581,
+   "exchange": "NMS",
+   "name": "Take-Two Interactive Software, Inc.",
+   "indices": [
+    "NASDAQ-100",
+    "S&P 500"
+   ],
+   "foreign": false,
+   "primary": true,
+   "sector": "communications"
+  },
+  {
+   "ticker": "TU",
+   "cik": 868675,
+   "exchange": "NYQ",
+   "name": "TELUS Corporation",
+   "indices": [],
+   "foreign": true,
+   "primary": true,
+   "sector": null
+  },
+  {
+   "ticker": "TW",
+   "cik": 1758730,
+   "exchange": "NMS",
+   "name": "Tradeweb Markets Inc.",
+   "indices": [],
+   "foreign": false,
+   "primary": true,
+   "sector": null
+  },
+  {
+   "ticker": "TWLO",
+   "cik": 1447669,
+   "exchange": "NYQ",
+   "name": "Twilio Inc.",
+   "indices": [
+    "S&P 500"
+   ],
+   "foreign": false,
+   "primary": true,
+   "sector": "technology"
+  },
+  {
+   "ticker": "TX",
+   "cik": 1342874,
+   "exchange": "NYQ",
+   "name": "Ternium S.A.",
+   "indices": [],
+   "foreign": false,
+   "primary": true,
+   "sector": null
+  },
+  {
+   "ticker": "TXN",
+   "cik": 97476,
+   "exchange": "NMS",
+   "name": "Texas Instruments Incorporated",
+   "indices": [
+    "NASDAQ-100",
+    "S&P 500"
+   ],
+   "foreign": false,
+   "primary": true,
+   "sector": "technology"
+  },
+  {
+   "ticker": "TXRH",
+   "cik": 1289460,
+   "exchange": "NMS",
+   "name": "Texas Roadhouse, Inc.",
+   "indices": [],
+   "foreign": false,
+   "primary": true,
+   "sector": null
+  },
+  {
+   "ticker": "TXT",
+   "cik": 217346,
+   "exchange": "NYQ",
+   "name": "Textron Inc.",
+   "indices": [
+    "S&P 500"
+   ],
+   "foreign": false,
+   "primary": true,
+   "sector": "industrials"
+  },
+  {
+   "ticker": "TYL",
+   "cik": 860731,
+   "exchange": "NYQ",
+   "name": "Tyler Technologies, Inc.",
+   "indices": [
+    "S&P 500"
+   ],
+   "foreign": false,
+   "primary": true,
+   "sector": "technology"
+  },
+  {
+   "ticker": "U",
+   "cik": 1810806,
+   "exchange": "NYQ",
+   "name": "Unity Software Inc.",
+   "indices": [],
+   "foreign": false,
+   "primary": true,
+   "sector": null
+  },
+  {
+   "ticker": "UAL",
+   "cik": 100517,
+   "exchange": "NMS",
+   "name": "United Airlines Holdings, Inc.",
+   "indices": [
+    "S&P 500"
+   ],
+   "foreign": false,
+   "primary": true,
+   "sector": "industrials"
+  },
+  {
+   "ticker": "UBER",
+   "cik": 1543151,
+   "exchange": "NYQ",
+   "name": "Uber Technologies, Inc.",
+   "indices": [
+    "S&P 500"
+   ],
+   "foreign": false,
+   "primary": true,
+   "sector": "industrials"
+  },
+  {
+   "ticker": "UBS",
+   "cik": 1610520,
+   "exchange": "NYQ",
+   "name": "UBS Group AG",
+   "indices": [],
+   "foreign": false,
+   "primary": true,
+   "sector": null
+  },
+  {
+   "ticker": "UDR",
+   "cik": 74208,
+   "exchange": "NYQ",
+   "name": "UDR, Inc.",
+   "indices": [
+    "S&P 500"
+   ],
+   "foreign": false,
+   "primary": true,
+   "sector": "real_estate"
+  },
+  {
+   "ticker": "UHAL",
+   "cik": 4457,
+   "exchange": "NYQ",
+   "name": "U-Haul Holding Company",
+   "indices": [],
+   "foreign": false,
+   "primary": true,
+   "sector": null
+  },
+  {
+   "ticker": "UHS",
+   "cik": 352915,
+   "exchange": "NYQ",
+   "name": "Universal Health Services, Inc.",
+   "indices": [
+    "S&P 500"
+   ],
+   "foreign": false,
+   "primary": true,
+   "sector": "healthcare"
+  },
+  {
+   "ticker": "UI",
+   "cik": 1511737,
+   "exchange": "NYQ",
+   "name": "Ubiquiti Inc.",
+   "indices": [],
+   "foreign": false,
+   "primary": true,
+   "sector": null
+  },
+  {
+   "ticker": "UL",
+   "cik": 217410,
+   "exchange": "NYQ",
+   "name": "Unilever PLC",
+   "indices": [],
+   "foreign": true,
+   "primary": true,
+   "sector": null
+  },
+  {
+   "ticker": "ULS",
+   "cik": 1901440,
+   "exchange": "NYQ",
+   "name": "UL Solutions Inc.",
+   "indices": [],
+   "foreign": false,
+   "primary": true,
+   "sector": null
+  },
+  {
+   "ticker": "ULTA",
+   "cik": 1403568,
+   "exchange": "NMS",
+   "name": "Ulta Beauty, Inc.",
+   "indices": [
+    "S&P 500"
+   ],
+   "foreign": false,
+   "primary": true,
+   "sector": "consumer"
+  },
+  {
+   "ticker": "UMC",
+   "cik": 1033767,
+   "exchange": "NYQ",
+   "name": "United Microelectronics Corporation",
+   "indices": [],
+   "foreign": true,
+   "primary": true,
+   "sector": null
+  },
+  {
+   "ticker": "UNH",
+   "cik": 731766,
+   "exchange": "NYQ",
+   "name": "UnitedHealth Group Incorporated",
+   "indices": [
+    "Dow 30",
+    "S&P 500"
+   ],
+   "foreign": false,
+   "primary": true,
+   "sector": "healthcare"
+  },
+  {
+   "ticker": "UNM",
+   "cik": 5513,
+   "exchange": "NYQ",
+   "name": "Unum Group",
+   "indices": [],
+   "foreign": false,
+   "primary": true,
+   "sector": null
+  },
+  {
+   "ticker": "UNP",
+   "cik": 100885,
+   "exchange": "NYQ",
+   "name": "Union Pacific Corporation",
+   "indices": [
+    "S&P 500"
+   ],
+   "foreign": false,
+   "primary": true,
+   "sector": "industrials"
+  },
+  {
+   "ticker": "UPS",
+   "cik": 1090727,
+   "exchange": "NYQ",
+   "name": "United Parcel Service, Inc.",
+   "indices": [
+    "S&P 500"
+   ],
+   "foreign": false,
+   "primary": true,
+   "sector": "industrials"
+  },
+  {
+   "ticker": "URI",
+   "cik": 1067701,
+   "exchange": "NYQ",
+   "name": "United Rentals, Inc.",
+   "indices": [
+    "S&P 500"
+   ],
+   "foreign": false,
+   "primary": true,
+   "sector": "industrials"
+  },
+  {
+   "ticker": "USB",
+   "cik": 36104,
+   "exchange": "NYQ",
+   "name": "U.S. Bancorp",
+   "indices": [
+    "S&P 500"
+   ],
+   "foreign": false,
+   "primary": true,
+   "sector": "finance"
+  },
+  {
+   "ticker": "USFD",
+   "cik": 1665918,
+   "exchange": "NYQ",
+   "name": "US Foods Holding Corp.",
+   "indices": [],
+   "foreign": false,
+   "primary": true,
+   "sector": null
+  },
+  {
+   "ticker": "UTHR",
+   "cik": 1082554,
+   "exchange": "NMS",
+   "name": "United Therapeutics Corporation",
+   "indices": [],
+   "foreign": false,
+   "primary": true,
+   "sector": null
+  },
+  {
+   "ticker": "V",
+   "cik": 1403161,
+   "exchange": "NYQ",
+   "name": "Visa Inc.",
+   "indices": [
+    "Dow 30",
+    "S&P 500"
+   ],
+   "foreign": false,
+   "primary": true,
+   "sector": "finance"
+  },
+  {
+   "ticker": "VALE",
+   "cik": 917851,
+   "exchange": "NYQ",
+   "name": "Vale S.A.",
+   "indices": [],
+   "foreign": true,
+   "primary": true,
+   "sector": null
+  },
+  {
+   "ticker": "VEEV",
+   "cik": 1393052,
+   "exchange": "NYQ",
+   "name": "Veeva Systems Inc.",
+   "indices": [
+    "S&P 500"
+   ],
+   "foreign": false,
+   "primary": true,
+   "sector": "healthcare"
+  },
+  {
+   "ticker": "VG",
+   "cik": 2007855,
+   "exchange": "NYQ",
+   "name": "Venture Global, Inc.",
+   "indices": [],
+   "foreign": false,
+   "primary": true,
+   "sector": null
+  },
+  {
+   "ticker": "VICI",
+   "cik": 1705696,
+   "exchange": "NYQ",
+   "name": "VICI Properties Inc.",
+   "indices": [
+    "S&P 500"
+   ],
+   "foreign": false,
+   "primary": true,
+   "sector": "real_estate"
+  },
+  {
+   "ticker": "VIK",
+   "cik": 1745201,
+   "exchange": "NYQ",
+   "name": "Viking Holdings Ltd",
+   "indices": [],
+   "foreign": false,
+   "primary": true,
+   "sector": null
+  },
+  {
+   "ticker": "VIV",
+   "cik": 1066119,
+   "exchange": "NYQ",
+   "name": "Telef\u00f4nica Brasil S.A.",
+   "indices": [],
+   "foreign": true,
+   "primary": true,
+   "sector": null
+  },
+  {
+   "ticker": "VLO",
+   "cik": 1035002,
+   "exchange": "NYQ",
+   "name": "Valero Energy Corporation",
+   "indices": [
+    "S&P 500"
+   ],
+   "foreign": false,
+   "primary": true,
+   "sector": "energy"
+  },
+  {
+   "ticker": "VLTO",
+   "cik": 1967680,
+   "exchange": "NYQ",
+   "name": "Veralto Corporation",
+   "indices": [
+    "S&P 500"
+   ],
+   "foreign": false,
+   "primary": true,
+   "sector": "industrials"
+  },
+  {
+   "ticker": "VMC",
+   "cik": 1396009,
+   "exchange": "NYQ",
+   "name": "Vulcan Materials Company",
+   "indices": [
+    "S&P 500"
+   ],
+   "foreign": false,
+   "primary": true,
+   "sector": "materials"
+  },
+  {
+   "ticker": "VMRK",
+   "cik": 906107,
+   "exchange": "NYQ",
+   "name": "Vivmark Residential",
+   "indices": [
+    "S&P 500"
+   ],
+   "foreign": false,
+   "primary": true,
+   "sector": "real_estate"
+  },
+  {
+   "ticker": "VOD",
+   "cik": 839923,
+   "exchange": "NMS",
+   "name": "Vodafone Group Public Limited Company",
+   "indices": [],
+   "foreign": true,
+   "primary": true,
+   "sector": null
+  },
+  {
+   "ticker": "VRSK",
+   "cik": 1442145,
+   "exchange": "NMS",
+   "name": "Verisk Analytics, Inc.",
+   "indices": [
+    "S&P 500"
+   ],
+   "foreign": false,
+   "primary": true,
+   "sector": "industrials"
+  },
+  {
+   "ticker": "VRSN",
+   "cik": 1014473,
+   "exchange": "NMS",
+   "name": "VeriSign, Inc.",
+   "indices": [
+    "S&P 500"
+   ],
+   "foreign": false,
+   "primary": true,
+   "sector": "technology"
+  },
+  {
+   "ticker": "VRT",
+   "cik": 1674101,
+   "exchange": "NYQ",
+   "name": "Vertiv Holdings Co",
+   "indices": [
+    "S&P 500"
+   ],
+   "foreign": false,
+   "primary": true,
+   "sector": "industrials"
+  },
+  {
+   "ticker": "VRTX",
+   "cik": 875320,
+   "exchange": "NMS",
+   "name": "Vertex Pharmaceuticals Incorporated",
+   "indices": [
+    "NASDAQ-100",
+    "S&P 500"
+   ],
+   "foreign": false,
+   "primary": true,
+   "sector": "healthcare"
+  },
+  {
+   "ticker": "VST",
+   "cik": 1692819,
+   "exchange": "NYQ",
+   "name": "Vistra Corp.",
+   "indices": [
+    "S&P 500"
+   ],
+   "foreign": false,
+   "primary": true,
+   "sector": "utilities"
+  },
+  {
+   "ticker": "VTR",
+   "cik": 740260,
+   "exchange": "NYQ",
+   "name": "Ventas, Inc.",
+   "indices": [
+    "S&P 500"
+   ],
+   "foreign": false,
+   "primary": true,
+   "sector": "real_estate"
+  },
+  {
+   "ticker": "VTRS",
+   "cik": 1792044,
+   "exchange": "NMS",
+   "name": "Viatris Inc.",
+   "indices": [
+    "S&P 500"
+   ],
+   "foreign": false,
+   "primary": true,
+   "sector": "healthcare"
+  },
+  {
+   "ticker": "VYLR",
+   "cik": 2128626,
+   "exchange": "NYQ",
+   "name": "Vylor Inc.",
+   "indices": [
+    "S&P 500"
+   ],
+   "foreign": false,
+   "primary": true,
+   "sector": "consumer"
+  },
+  {
+   "ticker": "VZ",
+   "cik": 732712,
+   "exchange": "NYQ",
+   "name": "Verizon Communications Inc.",
+   "indices": [
+    "S&P 500"
+   ],
+   "foreign": false,
+   "primary": true,
+   "sector": "communications"
+  },
+  {
+   "ticker": "W",
+   "cik": 1616707,
+   "exchange": "NYQ",
+   "name": "Wayfair Inc.",
+   "indices": [],
+   "foreign": false,
+   "primary": true,
+   "sector": null
+  },
+  {
+   "ticker": "WAB",
+   "cik": 943452,
+   "exchange": "NYQ",
+   "name": "Westinghouse Air Brake Technologies Corporation",
+   "indices": [
+    "S&P 500"
+   ],
+   "foreign": false,
+   "primary": true,
+   "sector": "industrials"
+  },
+  {
+   "ticker": "WAT",
+   "cik": 1000697,
+   "exchange": "NYQ",
+   "name": "Waters Corporation",
+   "indices": [
+    "S&P 500"
+   ],
+   "foreign": false,
+   "primary": true,
+   "sector": "healthcare"
+  },
+  {
+   "ticker": "WCC",
+   "cik": 929008,
+   "exchange": "NYQ",
+   "name": "WESCO International, Inc.",
+   "indices": [],
+   "foreign": false,
+   "primary": true,
+   "sector": null
+  },
+  {
+   "ticker": "WCN",
+   "cik": 1318220,
+   "exchange": "NYQ",
+   "name": "Waste Connections, Inc.",
+   "indices": [],
+   "foreign": false,
+   "primary": true,
+   "sector": null
+  },
+  {
+   "ticker": "WDAY",
+   "cik": 1327811,
+   "exchange": "NMS",
+   "name": "Workday, Inc.",
+   "indices": [
+    "NASDAQ-100",
+    "S&P 500"
+   ],
+   "foreign": false,
+   "primary": true,
+   "sector": "technology"
+  },
+  {
+   "ticker": "WDC",
+   "cik": 106040,
+   "exchange": "NMS",
+   "name": "Western Digital Corporation",
+   "indices": [
+    "NASDAQ-100",
+    "S&P 500"
+   ],
+   "foreign": false,
+   "primary": true,
+   "sector": "technology"
+  },
+  {
+   "ticker": "WEC",
+   "cik": 783325,
+   "exchange": "NYQ",
+   "name": "WEC Energy Group, Inc.",
+   "indices": [
+    "S&P 500"
+   ],
+   "foreign": false,
+   "primary": true,
+   "sector": "utilities"
+  },
+  {
+   "ticker": "WELL",
+   "cik": 766704,
+   "exchange": "NYQ",
+   "name": "Welltower Inc.",
+   "indices": [
+    "S&P 500"
+   ],
+   "foreign": false,
+   "primary": true,
+   "sector": "real_estate"
+  },
+  {
+   "ticker": "WES",
+   "cik": 1423902,
+   "exchange": "NYQ",
+   "name": "Western Midstream Partners, LP",
+   "indices": [],
+   "foreign": false,
+   "primary": true,
+   "sector": null
+  },
+  {
+   "ticker": "WF",
+   "cik": 1264136,
+   "exchange": "NYQ",
+   "name": "Woori Financial Group Inc.",
+   "indices": [],
+   "foreign": true,
+   "primary": true,
+   "sector": null
+  },
+  {
+   "ticker": "WFC",
+   "cik": 72971,
+   "exchange": "NYQ",
+   "name": "Wells Fargo & Company",
+   "indices": [
+    "S&P 500"
+   ],
+   "foreign": false,
+   "primary": true,
+   "sector": "finance"
+  },
+  {
+   "ticker": "WIT",
+   "cik": 1123799,
+   "exchange": "NYQ",
+   "name": "Wipro Limited",
+   "indices": [],
+   "foreign": true,
+   "primary": true,
+   "sector": null
+  },
+  {
+   "ticker": "WM",
+   "cik": 823768,
+   "exchange": "NYQ",
+   "name": "Waste Management, Inc.",
+   "indices": [
+    "S&P 500"
+   ],
+   "foreign": false,
+   "primary": true,
+   "sector": "industrials"
+  },
+  {
+   "ticker": "WMB",
+   "cik": 107263,
+   "exchange": "NYQ",
+   "name": "The Williams Companies, Inc.",
+   "indices": [
+    "S&P 500"
+   ],
+   "foreign": false,
+   "primary": true,
+   "sector": "energy"
+  },
+  {
+   "ticker": "WMG",
+   "cik": 1319161,
+   "exchange": "NMS",
+   "name": "Warner Music Group Corp.",
+   "indices": [],
+   "foreign": false,
+   "primary": true,
+   "sector": null
+  },
+  {
+   "ticker": "WMT",
+   "cik": 104169,
+   "exchange": "NMS",
+   "name": "Walmart Inc.",
+   "indices": [
+    "Dow 30",
+    "NASDAQ-100",
+    "S&P 500"
+   ],
+   "foreign": false,
+   "primary": true,
+   "sector": "consumer"
+  },
+  {
+   "ticker": "WPC",
+   "cik": 1025378,
+   "exchange": "NYQ",
+   "name": "W. P. Carey Inc.",
+   "indices": [],
+   "foreign": false,
+   "primary": true,
+   "sector": null
+  },
+  {
+   "ticker": "WPM",
+   "cik": 1323404,
+   "exchange": "NYQ",
+   "name": "Wheaton Precious Metals Corp.",
+   "indices": [],
+   "foreign": false,
+   "primary": true,
+   "sector": null
+  },
+  {
+   "ticker": "WRB",
+   "cik": 11544,
+   "exchange": "NYQ",
+   "name": "W. R. Berkley Corporation",
+   "indices": [
+    "S&P 500"
+   ],
+   "foreign": false,
+   "primary": true,
+   "sector": "finance"
+  },
+  {
+   "ticker": "WSE",
+   "cik": 2099039,
+   "exchange": "NMS",
+   "name": "Wise Group plc",
+   "indices": [],
+   "foreign": false,
+   "primary": true,
+   "sector": null
+  },
+  {
+   "ticker": "WSM",
+   "cik": 719955,
+   "exchange": "NYQ",
+   "name": "Williams-Sonoma, Inc.",
+   "indices": [
+    "S&P 500"
+   ],
+   "foreign": false,
+   "primary": true,
+   "sector": "consumer"
+  },
+  {
+   "ticker": "WSO",
+   "cik": 105016,
+   "exchange": "NYQ",
+   "name": "Watsco, Inc.",
+   "indices": [],
+   "foreign": false,
+   "primary": true,
+   "sector": null
+  },
+  {
+   "ticker": "WSO-B",
+   "cik": 105016,
+   "exchange": "NYQ",
+   "name": "Watsco, Inc.",
+   "indices": [],
+   "foreign": false,
+   "primary": false,
+   "sector": null
+  },
+  {
+   "ticker": "WST",
+   "cik": 105770,
+   "exchange": "NYQ",
+   "name": "West Pharmaceutical Services, Inc.",
+   "indices": [
+    "S&P 500"
+   ],
+   "foreign": false,
+   "primary": true,
+   "sector": "healthcare"
+  },
+  {
+   "ticker": "WTRG",
+   "cik": 78128,
+   "exchange": "NYQ",
+   "name": "Essential Utilities, Inc.",
+   "indices": [],
+   "foreign": false,
+   "primary": true,
+   "sector": null
+  },
+  {
+   "ticker": "WTS",
+   "cik": 795403,
+   "exchange": "NYQ",
+   "name": "Watts Water Technologies, Inc.",
+   "indices": [],
+   "foreign": false,
+   "primary": true,
+   "sector": null
+  },
+  {
+   "ticker": "WTW",
+   "cik": 1140536,
+   "exchange": "NMS",
+   "name": "Willis Towers Watson Public Limited Company",
+   "indices": [
+    "S&P 500"
+   ],
+   "foreign": false,
+   "primary": true,
+   "sector": "finance"
+  },
+  {
+   "ticker": "WWD",
+   "cik": 108312,
+   "exchange": "NMS",
+   "name": "Woodward, Inc.",
+   "indices": [],
+   "foreign": false,
+   "primary": true,
+   "sector": null
+  },
+  {
+   "ticker": "WY",
+   "cik": 106535,
+   "exchange": "NYQ",
+   "name": "Weyerhaeuser Company",
+   "indices": [
+    "S&P 500"
+   ],
+   "foreign": false,
+   "primary": true,
+   "sector": "real_estate"
+  },
+  {
+   "ticker": "WYNN",
+   "cik": 1174922,
+   "exchange": null,
+   "name": "Wynn Resorts",
+   "indices": [
+    "S&P 500"
+   ],
+   "foreign": false,
+   "primary": true,
+   "sector": "consumer"
+  },
+  {
+   "ticker": "XEL",
+   "cik": 72903,
+   "exchange": "NMS",
+   "name": "Xcel Energy Inc.",
+   "indices": [
+    "NASDAQ-100",
+    "S&P 500"
+   ],
+   "foreign": false,
+   "primary": true,
+   "sector": "utilities"
+  },
+  {
+   "ticker": "XOM",
+   "cik": 2115436,
+   "exchange": "NYQ",
+   "name": "ExxonMobil Holdings Corporation",
+   "indices": [
+    "S&P 500"
+   ],
+   "foreign": false,
+   "primary": true,
+   "sector": "energy"
+  },
+  {
+   "ticker": "XPO",
+   "cik": 1166003,
+   "exchange": "NYQ",
+   "name": "XPO, Inc.",
+   "indices": [],
+   "foreign": false,
+   "primary": true,
+   "sector": null
+  },
+  {
+   "ticker": "XYL",
+   "cik": 1524472,
+   "exchange": "NYQ",
+   "name": "Xylem Inc.",
+   "indices": [
+    "S&P 500"
+   ],
+   "foreign": false,
+   "primary": true,
+   "sector": "industrials"
+  },
+  {
+   "ticker": "XYZ",
+   "cik": 1512673,
+   "exchange": "NYQ",
+   "name": "Block, Inc.",
+   "indices": [
+    "S&P 500"
+   ],
+   "foreign": false,
+   "primary": true,
+   "sector": "finance"
+  },
+  {
+   "ticker": "YPF",
+   "cik": 904851,
+   "exchange": "NYQ",
+   "name": "YPF Sociedad An\u00f3nima",
+   "indices": [],
+   "foreign": true,
+   "primary": true,
+   "sector": null
+  },
+  {
+   "ticker": "YUM",
+   "cik": 1041061,
+   "exchange": "NYQ",
+   "name": "Yum! Brands, Inc.",
+   "indices": [
+    "S&P 500"
+   ],
+   "foreign": false,
+   "primary": true,
+   "sector": "consumer"
+  },
+  {
+   "ticker": "YUMC",
+   "cik": 1673358,
+   "exchange": "NYQ",
+   "name": "Yum China Holdings, Inc.",
+   "indices": [],
+   "foreign": false,
+   "primary": true,
+   "sector": null
+  },
+  {
+   "ticker": "ZBH",
+   "cik": 1136869,
+   "exchange": "NYQ",
+   "name": "Zimmer Biomet Holdings, Inc.",
+   "indices": [
+    "S&P 500"
+   ],
+   "foreign": false,
+   "primary": true,
+   "sector": "healthcare"
+  },
+  {
+   "ticker": "ZBRA",
+   "cik": 877212,
+   "exchange": "NMS",
+   "name": "Zebra Technologies Corporation",
+   "indices": [
+    "S&P 500"
+   ],
+   "foreign": false,
+   "primary": true,
+   "sector": "technology"
+  },
+  {
+   "ticker": "ZM",
+   "cik": 1585521,
+   "exchange": "NMS",
+   "name": "Zoom Communications, Inc.",
+   "indices": [],
+   "foreign": false,
+   "primary": true,
+   "sector": null
+  },
+  {
+   "ticker": "ZS",
+   "cik": 1713683,
+   "exchange": "NMS",
+   "name": "Zscaler, Inc.",
+   "indices": [],
+   "foreign": false,
+   "primary": true,
+   "sector": null
+  },
+  {
+   "ticker": "ZTO",
+   "cik": 1677250,
+   "exchange": "NYQ",
+   "name": "ZTO Express (Cayman) Inc.",
+   "indices": [],
+   "foreign": true,
+   "primary": true,
+   "sector": null
+  },
+  {
+   "ticker": "ZTS",
+   "cik": 1555280,
+   "exchange": "NYQ",
+   "name": "Zoetis Inc.",
+   "indices": [
+    "S&P 500"
+   ],
+   "foreign": false,
+   "primary": true,
+   "sector": "healthcare"
+  }
+ ]
+}

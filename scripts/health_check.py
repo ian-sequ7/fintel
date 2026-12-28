@@ -3,7 +3,7 @@
 Fintel Health Check Script
 
 Verifies system health before running data pipelines:
-- Yahoo Finance API reachability
+- Yahoo Finance API reachability (optional, local only)
 - Cache directory writability
 - Database accessibility
 - API key configuration (FRED, Finnhub)
@@ -53,11 +53,11 @@ class HealthCheck:
         print()
 
         # Critical checks (must pass)
-        self._check_yahoo_finance()
         self._check_cache_directory()
         self._check_database()
 
         # Optional checks (warnings only)
+        self._check_yahoo_finance()
         self._check_fred_api()
         self._check_finnhub_api()
 
@@ -77,26 +77,26 @@ class HealthCheck:
             return 1
 
     def _check_yahoo_finance(self):
-        """Verify Yahoo Finance API is reachable."""
-        check_name = "Yahoo Finance API"
+        """Verify Yahoo Finance is reachable. Local only: CI no longer depends on it."""
+        check_name = "Yahoo Finance API (local only)"
         try:
             # Try fetching AAPL price
             ticker = yf.Ticker("AAPL")
             data = ticker.history(period="1d")
 
             if data.empty:
-                self._fail(check_name, "No data returned for AAPL")
+                self._skip(check_name, "No data returned for AAPL")
                 return
 
             price = data["Close"].iloc[-1]
             if price <= 0:
-                self._fail(check_name, f"Invalid price: ${price}")
+                self._skip(check_name, f"Invalid price: ${price}")
                 return
 
             self._pass(check_name, f"OK (AAPL: ${price:.2f})")
 
         except Exception as e:
-            self._fail(check_name, str(e))
+            self._skip(check_name, str(e))
 
     def _check_cache_directory(self):
         """Verify cache directory is writable."""

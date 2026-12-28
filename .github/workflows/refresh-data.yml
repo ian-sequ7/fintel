@@ -46,7 +46,7 @@ jobs:
         run: |
           PYTHONPATH=. python scripts/generate_frontend_data.py --sec-shards
         env:
-          # Add any API keys here if needed
+          # FINNHUB and TIINGO stay: Tiingo feeds the screen in memory; Finnhub is the optional insider fallback
           FINTEL_FINNHUB_KEY: ${{ secrets.FINTEL_FINNHUB_KEY }}
           FINTEL_FRED_KEY: ${{ secrets.FINTEL_FRED_KEY }}
           FINTEL_TIINGO_KEY: ${{ secrets.FINTEL_TIINGO_KEY }}
@@ -55,8 +55,8 @@ jobs:
       - name: Check generated data
         run: |
           if [ -f "frontend/src/data/report.json" ]; then
-            STOCK_COUNT=$(cat frontend/src/data/report.json | python -c "import sys,json; print(len(json.load(sys.stdin).get('allStocks', [])))")
-            echo "Generated data for $STOCK_COUNT stocks"
+            ROW_COUNT=$(python -c "import json; print(len(json.load(open('frontend/src/data/report.json'))['policyScreen']['rows']))")
+            echo "Policy screen has $ROW_COUNT rows"
           else
             echo "ERROR: report.json not found"
             exit 1
@@ -67,8 +67,10 @@ jobs:
           git config --local user.email "github-actions[bot]@users.noreply.github.com"
           git config --local user.name "github-actions[bot]"
 
-          # Stage first so brand-new (untracked) files count as changes too
-          git add frontend/src/data/report.json frontend/public/data/*.json frontend/public/data/sec/
+          # Stage first so brand-new (untracked) files count as changes too.
+          # Public repo: verdicts, ranks and SEC values only. No Yahoo/Finnhub/Tiingo-derived data.
+          git add frontend/src/data/report.json frontend/public/data/sec/
+          git add config/universe.json frontend/src/data/universe.json
           # OpenFIGI CUSIP->ticker cache (adapters/openfigi.py); persists newly resolved CUSIPs
           if [ -f data/cusip_tickers.json ]; then git add data/cusip_tickers.json; fi
 

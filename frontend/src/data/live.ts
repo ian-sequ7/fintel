@@ -132,6 +132,14 @@ export interface LiveFit extends LiveMeta {
   checks: LiveFitCheck[];
 }
 
+export interface LiveGates extends LiveMeta {
+  checks: { code: string; name: string; result: string; value: string; as_of: string | null }[];
+}
+
+export interface LiveMarketNews extends LiveMeta {
+  items: { title: string; publisher: string | null; link: string; publishedAt: string | null }[];
+}
+
 export interface LiveHeatmap extends LiveMeta {
   count: number;
   requested: number;
@@ -184,5 +192,7 @@ export const live = {
   news: (t: string, s?: AbortSignal) => _get<LiveNews>(`/api/live/${_t(t)}/news`, s),
   profile: (t: string, s?: AbortSignal) => _get<LiveProfile>(`/api/live/${_t(t)}/profile`, s),
   fit: (t: string, s?: AbortSignal) => _get<LiveFit>(`/api/live/${_t(t)}/fit`, s),
+  gates: (t: string, s?: AbortSignal) => _get<LiveGates>(`/api/live/${_t(t)}/gates`, s),
+  marketNews: (s?: AbortSignal) => _get<LiveMarketNews>(`/api/live/marketnews`, s),
   heatmap: (s?: AbortSignal) => _get<LiveHeatmap>(`/api/live/heatmap`, s),
 };

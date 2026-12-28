@@ -23,10 +23,18 @@ from orchestration.longterm_rank import attach_ranks
 log = logging.getLogger(__name__)
 
 
-def stage1_from_all_stocks(all_stocks: list[dict], cfg: dict | None = None) -> tuple[list[str], dict]:
+def stage1_from_all_stocks(
+    all_stocks: list[dict],
+    cfg: dict | None = None,
+    universe: list[str] | None = None,
+) -> tuple[list[str], dict]:
     """Prefilter the S&P list (the heatmap's allStocks: marketCap + Yahoo revenueGrowth)
     with SEC frames growth as a second opinion. Lenient on purpose: a name moves on if
-    EITHER source shows growth >= the prefilter bar, or both are missing."""
+    EITHER source shows growth >= the prefilter bar, or both are missing.
+
+    `universe` (config/universe.json tickers) adds names allStocks lacks. They have no Yahoo
+    cap or growth here (the universe file stores none), so they rely on SEC frames growth and
+    compete for the max_stage2 cap on growth alone (see below)."""
     from adapters.sec_facts import SecError, frames_revenue_growth, ticker_cik_map
 
     cfg = cfg or load_config()
@@ -37,7 +45,10 @@ def stage1_from_all_stocks(all_stocks: list[dict], cfg: dict | None = None) -> t
         cikmap = ticker_cik_map()
     except SecError as e:
         frames, period, cikmap = {}, f"unavailable ({e})", {}
-    keep, stats = [], {"universe": len(all_stocks), "below_size": 0, "below_growth": 0, "unknown_growth_kept": 0, "framesPeriod": period}
+    have = {s.get("ticker") for s in all_stocks}
+    extra = [{"ticker": t} for t in dict.fromkeys(universe or []) if t not in have]
+    all_stocks = [*all_stocks, *extra]
+    keep, stats = [], {"universe": len(all_stocks), "universe_extra": len(extra), "below_size": 0, "below_growth": 0, "unknown_growth_kept": 0, "framesPeriod": period}
     for s in all_stocks:
         t, cap = s.get("ticker"), s.get("marketCap")
         if not t:
@@ -54,9 +65,13 @@ def stage1_from_all_stocks(all_stocks: list[dict], cfg: dict | None = None) -> t
             stats["below_growth"] += 1
             continue
         keep.append((t, max(known) if known else None, cap or 0))
-    # known-growth names first (largest first), then unknown-growth names; cap stage 2
-    keep.sort(key=lambda r: (r[1] is None, -r[2]))
-    tickers = [t for t, _, _ in keep][: cfg["universe"]["max_stage2"]]
+    # Admission under the max_stage2 cap is by growth (known first, fastest first, cap breaks ties)
+    # so universe-only names, which have no Yahoo cap, are not starved by cap-known names. The
+    # admitted set is then ordered largest-known-cap first, unknown-growth last, for stable output.
+    limit = cfg["universe"]["max_stage2"]
+    admitted = sorted(keep, key=lambda r: (r[1] is None, -(r[1] or 0), -r[2]))[:limit]
+    admitted.sort(key=lambda r: (r[1] is None, -r[2], -(r[1] or 0)))
+    tickers = [t for t, _, _ in admitted]
     stats["stage2"] = len(tickers)
     stats["stage2_dropped_by_cap"] = max(0, len(keep) - len(tickers))
     return tickers, stats
@@ -226,11 +241,11 @@ def run_screen(tickers: list[str], cfg: dict | None = None, stage1: dict | None 
     }
 
 
-def build_policy_screen(all_stocks: list[dict]) -> dict:
+def build_policy_screen(all_stocks: list[dict], universe: list[str] | None = None) -> dict:
     """Stage 1 + stage 2 for the pipeline. Never raises."""
     try:
         cfg = load_config()
-        tickers, stats = stage1_from_all_stocks(all_stocks, cfg)
+        tickers, stats = stage1_from_all_stocks(all_stocks, cfg, universe)
         return run_screen(tickers, cfg, stage1=stats)
     except Exception as e:
         log.warning("policy screen failed: %s", e)
