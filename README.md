@@ -2,6 +2,23 @@
 
 Personal financial intelligence dashboard with institutional-grade stock scoring, smart money tracking, and comprehensive market analysis.
 
+## Run it
+
+```bash
+cd frontend && npm run terminal   # sidecar + Astro, then open http://localhost:4321
+```
+
+Prices, charts, heatmap, watchlist, live gate values and market news come from a local
+sidecar (`presentation/live_server.py`). Without it those panels show a "start `npm run terminal`" state.
+
+## Data policy
+
+- Committed: SEC-derived data (`frontend/public/data/sec/`), FRED macro, `config/universe.json`, and a sanitized `report.json` (policy gates D1/D2/D3/G4/G6 have null values).
+- Live only (never committed): quotes, price history, market caps, fundamentals and news headlines. They are fetched locally and cached under `data/local/` (gitignored).
+- `tests/test_redistribution.py` fails the build if vendor price data or vendor names appear in committed JSON.
+
+> Some sections below predate the cleanup (picks, backtest, daily briefing and the related CLI commands and pages were retired).
+
 ## Overview
 
 Fintel is a full-stack financial analysis platform that combines:
@@ -230,14 +247,8 @@ fintel status
 # Main data generation (runs full pipeline)
 python scripts/generate_frontend_data.py
 
-# Refresh historical prices
-python scripts/refresh_prices.py
-
 # Update 13F holdings
 python scripts/update_13f.py
-
-# Track pick performance
-python scripts/update_performance.py
 ```
 
 ### Frontend Development
