@@ -33,7 +33,7 @@ log = logging.getLogger(__name__)
 ROOT = Path(__file__).resolve().parent.parent
 UNIVERSE_PATH = ROOT / "config" / "universe.json"
 FRONTEND_COPY = ROOT / "frontend" / "src" / "data" / "universe.json"
-RULE = "US-listed, market cap >= $10B (Yahoo screen) ∪ S&P500/Dow/NDX"
+RULE = "US-listed, market cap >= $10B ∪ S&P500/Dow/NDX"
 MIN_MARKET_CAP = 1e10
 # Yahoo exchange codes: Nasdaq GS/GM/CM (NMS/NGM/NCM), NYSE (NYQ), NYSE American (ASE)
 EXCHANGES = ("NMS", "NYQ", "NGM", "NCM", "ASE")

@@ -1,6 +1,6 @@
 {
  "generatedAt": "2026-12-27T05:04:31+00:00",
- "rule": "US-listed, market cap >= $10B (Yahoo screen) \u222a S&P500/Dow/NDX",
+ "rule": "US-listed, market cap >= $10B \u222a S&P500/Dow/NDX",
  "count": 927,
  "tickers": [
   {

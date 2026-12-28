@@ -33,6 +33,9 @@ def public_policy_screen(screen: dict) -> dict:
             if c.get("code") in LIVE_CHECK_CODES:
                 c["value"] = None
                 c["source"] = LIVE_SOURCE
+        ctx = row.get("context")
+        if isinstance(ctx, dict) and VENDOR_RE.search(str(ctx.get("source") or "")):
+            ctx["source"] = "SEC Form 4"
         for k in ("notes", "errors", "rankNotes"):
             if k in row:
                 row[k] = _clean_strings(row[k])
