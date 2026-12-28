@@ -6,7 +6,7 @@ Adapters are mocked to avoid external API calls.
 
 import pytest
 from datetime import datetime, timedelta
-from unittest.mock import Mock, patch, MagicMock
+from unittest.mock import patch, MagicMock
 
 from domain import Observation, Category
 from ports import FetchError, RateLimitError, DataError, ValidationError, ErrorCode
