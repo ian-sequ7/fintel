@@ -11,6 +11,7 @@ import KeyStats from "../../components/composed/KeyStats.astro";
 import IndicatorChart from "../../components/islands/IndicatorChart";
 import QuoteHeaderLive from "../../components/islands/QuoteHeaderLive";
 import AnalysisPanel from "../../components/islands/AnalysisPanel";
+import MyFitPanel from "../../components/islands/MyFitPanel";
 import ProfileLive from "../../components/islands/ProfileLive";
 import NewsLive from "../../components/islands/NewsLive";
 import { WatchlistButton } from "../../components/islands/WatchlistManager";
@@ -143,6 +144,7 @@ const trade = isPick ? _tradeProgress() : null;
   <div class="grid lg:grid-cols-3 gap-3 mt-3">
     <div class="lg:col-span-2 space-y-3">
       <PolicyPanel row={policyRow} marketCap={stock.marketCap} revenueGrowth={fundamentals?.revenueGrowth} />
+      <MyFitPanel client:only="react" ticker={stock.ticker} />
       <ProfileLive
         client:load
         ticker={stock.ticker}

@@ -117,6 +117,21 @@ export interface LiveProfile extends LiveMeta {
   officers: { name: string; title: string; age: number | null; totalPay: number | null }[];
 }
 
+export interface LiveFitCheck {
+  code: 'D4' | 'D5' | 'G7';
+  label: string;
+  result: string;
+  detail: string;
+}
+
+/** Personal checks from the local sidecar. Exists only when a private portfolio is configured there. */
+export interface LiveFit extends LiveMeta {
+  ticker: string;
+  sector: string | null;
+  industry: string | null;
+  checks: LiveFitCheck[];
+}
+
 export interface LiveHeatmap extends LiveMeta {
   count: number;
   requested: number;
@@ -168,5 +183,6 @@ export const live = {
   analysis: (t: string, s?: AbortSignal) => _get<LiveAnalysis>(`/api/live/${_t(t)}/analysis`, s),
   news: (t: string, s?: AbortSignal) => _get<LiveNews>(`/api/live/${_t(t)}/news`, s),
   profile: (t: string, s?: AbortSignal) => _get<LiveProfile>(`/api/live/${_t(t)}/profile`, s),
+  fit: (t: string, s?: AbortSignal) => _get<LiveFit>(`/api/live/${_t(t)}/fit`, s),
   heatmap: (s?: AbortSignal) => _get<LiveHeatmap>(`/api/live/heatmap`, s),
 };
