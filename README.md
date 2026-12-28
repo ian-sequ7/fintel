@@ -17,20 +17,17 @@ sidecar (`presentation/live_server.py`). Without it those panels show a "start `
 - Live only (never committed): quotes, price history, market caps, fundamentals and news headlines. They are fetched locally and cached under `data/local/` (gitignored).
 - `tests/test_redistribution.py` fails the build if vendor price data or vendor names appear in committed JSON.
 
-> Some sections below predate the cleanup (picks, backtest, daily briefing and the related CLI commands and pages were retired).
-
 ## Overview
 
 Fintel is a full-stack financial analysis platform that combines:
 - **Multi-factor stock scoring** using academic research (Jegadeesh-Titman momentum, Novy-Marx quality, Fama-French factors)
 - **Smart money tracking** (hedge fund 13F filings, insider Form 4 transactions, Congressional trades)
 - **Macro risk analysis** across 8 categories with 22+ economic indicators
-- **Daily market briefing** with economic calendar and historical reaction patterns
 
 ## Features
 
 ### Stock Analysis
-- AI-scored stock picks (SHORT/MEDIUM/LONG timeframes) with conviction ratings (0-100)
+- Policy screen (IPS rule checks) with long-term ranking
 - Interactive price charts with TradingView Lightweight Charts
 - S&P 500 heatmap visualization
 - Multi-stock comparison tool
@@ -54,14 +51,6 @@ The scoring engine uses 6 weighted factors based on academic research:
 - **Congress Trades**: Capitol Trades data for politician stock activity
 - **Options Flow**: Unusual options activity with volume/OI analysis
 
-### Daily Briefing
-- Economic calendar (NFP, CPI, GDP, PCE, Retail Sales, Housing Starts, PMI) with impact ratings
-- Historical event reactions ("Last NFP beat → SPY +1.2%")
-- Pre-market movers and earnings calendar
-- Impact-scored news from multiple sources
-
-**Note**: Economic calendar requires FRED API key (free). Tracked events are major market-moving releases only. Events like CB Employment Trends Index, Fed speeches, and Treasury auctions require premium data sources and are not included.
-
 ### Macro Risk Analysis
 8 risk categories with severity scoring:
 1. **Credit & Debt** - High-yield spreads, consumer delinquency
@@ -72,13 +61,6 @@ The scoring engine uses 6 weighted factors based on academic research:
 6. **Labor Market** - Unemployment, claims, job openings
 7. **Market Valuation** - Buffett indicator (market cap/GDP)
 8. **Global & Currency** - Dollar index, trade balance
-
-### Portfolio Analytics
-- Paper trading with P&L tracking
-- Portfolio beta and Sharpe ratio
-- Sector allocation breakdown
-- Tax-loss harvesting opportunities
-- Mean reversion alerts
 
 ## Architecture
 
@@ -114,13 +96,11 @@ fintel/
 ### Database
 
 SQLite with 12 main tables:
-- `stock_picks` - Recommendations with conviction scores
 - `stock_metrics` - Fundamentals (PE, PB, margins, growth)
 - `price_history` - Historical OHLCV data
 - `macro_indicators` - FRED economic data
 - `macro_risks` - Risk assessments
 - `news_items` - Aggregated articles
-- `pick_performance` - Performance tracking
 - `hedge_funds` / `hedge_fund_holdings` - 13F data
 - `insider_transactions` - SEC Form 4 data
 - `congress_trades` - Congressional trades
@@ -228,9 +208,6 @@ fred = 30
 # Generate full report
 fintel report
 
-# Get top picks by timeframe
-fintel picks --timeframe short -n 5
-
 # Market news
 fintel news --category market
 
@@ -274,7 +251,6 @@ Core business logic with pure functions:
   - `apply_risk_overlay()` - Sector limits, liquidity filters
 
 - `analysis.py` - Thesis generation, risk identification
-- `briefing.py` - Daily market briefing
 - `news.py` - News aggregation with deduplication
 - `smart_money.py` - 13F holdings analysis
 
@@ -283,18 +259,17 @@ Core business logic with pure functions:
 Astro + React architecture:
 
 **Pages** (`src/pages/`)
-- `index.astro` - Dashboard with top picks
-- `picks/` - Stock picks explorer
+- `index.astro` - Dashboard
+- `policy.astro` - Policy screen
 - `smartmoney.astro` - 13F, insider, Congress data
 - `macro.astro` - Macro risks dashboard
-- `briefing.astro` - Daily calendar
-- `portfolio.astro` - Paper trading
+- `watchlist.astro` - Watchlist
 - `heatmap.astro` - S&P 500 visualization
 
 **Components** (`src/components/`)
-- Interactive: `PriceChart`, `HeatMap`, `PaperTradeForm`
-- Cards: `PickCard`, `NewsCard`, `RiskCard`, `SmartMoneyCard`
-- UI: `ConvictionBar`, `Badge`, `MetricCard`
+- Interactive: `HeatMap`, `HeatMapLive`
+- Cards: `RiskCard`
+- UI: `Badge`, `MetricCard`
 
 ### Orchestration (`orchestration/`)
 
@@ -310,30 +285,7 @@ report = pipeline.run_pipeline(
 )
 ```
 
-## Scoring Methodology
-
-### Timeframe-Specific Weights
-
-Different timeframes emphasize different factors:
-
-| Factor | SHORT | MEDIUM | LONG |
-|--------|-------|--------|------|
-| Momentum | 35% | 25% | 10% |
-| Quality | 15% | 20% | 30% |
-| Valuation | 15% | 20% | 30% |
-| Growth | 15% | 15% | 15% |
-| Analyst | 10% | 12% | 10% |
-| Smart Money | 10% | 8% | 5% |
-
-### Risk Overlay
-
-Picks are filtered through risk controls:
-- Maximum 2 picks per sector
-- Minimum $10M daily liquidity
-- Days-to-cover cap of 10 days
-- Exclude stocks with >50% short interest
-
-### Insider Cluster Detection
+## Insider Cluster Detection
 
 Based on 2IQ Research findings:
 - 3+ C-suite buys in 30-60 days = "cluster buy" signal

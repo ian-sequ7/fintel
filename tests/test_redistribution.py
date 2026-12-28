@@ -43,11 +43,9 @@ def _load(rel: str):
     return json.loads((ROOT / rel).read_text())
 
 
-def _hits(rel: str) -> list[str]:
-    if rel in ALLOW_VENDOR_STRINGS or rel in ALLOW_KEYS_IN:
-        return []
+def _hits_in(rel: str, data) -> list[str]:
     found = []
-    for path, key, val in _walk(_load(rel)):
+    for path, key, val in _walk(data):
         if key in FORBIDDEN_KEYS:
             found.append(f"{rel}: forbidden key {path}/{key}")
         if val is not None and VENDOR_RE.search(val):
@@ -57,11 +55,26 @@ def _hits(rel: str) -> list[str]:
     return found
 
 
+def _hits(rel: str) -> list[str]:
+    if rel in ALLOW_VENDOR_STRINGS or rel in ALLOW_KEYS_IN:
+        return []
+    return _hits_in(rel, _load(rel))
+
+
 def test_no_vendor_data_in_committed_json():
     files = _tracked_json()
     assert files, "git ls-files returned nothing"
     problems = [h for rel in files for h in _hits(rel)]
     assert not problems, "\n".join(problems[:30])
+
+
+@pytest.mark.parametrize(
+    "payload", [{"currentPrice": 1}, {"meta": {"note": "Source: Yahoo"}}], ids=["key", "string"]
+)
+def test_checker_flags_injected_leaks(tmp_path, payload):
+    f = tmp_path / "leak.json"
+    f.write_text(json.dumps(payload))
+    assert _hits_in("leak.json", json.loads(f.read_text()))
 
 
 @pytest.fixture(scope="module")

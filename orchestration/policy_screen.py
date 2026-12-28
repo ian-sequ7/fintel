@@ -34,7 +34,7 @@ def stage1_from_all_stocks(
 
     `universe` (config/universe.json tickers) adds names allStocks lacks. They have no Yahoo
     cap or growth here (the universe file stores none), so they rely on SEC frames growth and
-    rank after the allStocks names within each tier (largest-known first, then growth)."""
+    compete for the max_stage2 cap on growth alone (see below)."""
     from adapters.sec_facts import SecError, frames_revenue_growth, ticker_cik_map
 
     cfg = cfg or load_config()
@@ -65,9 +65,13 @@ def stage1_from_all_stocks(
             stats["below_growth"] += 1
             continue
         keep.append((t, max(known) if known else None, cap or 0))
-    # known-growth names first (largest first, then fastest growth), then unknown-growth names; cap stage 2
-    keep.sort(key=lambda r: (r[1] is None, -r[2], -(r[1] or 0)))
-    tickers = [t for t, _, _ in keep][: cfg["universe"]["max_stage2"]]
+    # Admission under the max_stage2 cap is by growth (known first, fastest first, cap breaks ties)
+    # so universe-only names, which have no Yahoo cap, are not starved by cap-known names. The
+    # admitted set is then ordered largest-known-cap first, unknown-growth last, for stable output.
+    limit = cfg["universe"]["max_stage2"]
+    admitted = sorted(keep, key=lambda r: (r[1] is None, -(r[1] or 0), -r[2]))[:limit]
+    admitted.sort(key=lambda r: (r[1] is None, -r[2], -(r[1] or 0)))
+    tickers = [t for t, _, _ in admitted]
     stats["stage2"] = len(tickers)
     stats["stage2_dropped_by_cap"] = max(0, len(keep) - len(tickers))
     return tickers, stats
