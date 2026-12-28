@@ -121,6 +121,12 @@ function _spanDays(data: PricePoint[]): number {
   return (Date.parse(data[data.length - 1].time) - Date.parse(data[0].time)) / DAY_MS;
 }
 
+function _staticDefaultRange(data: PricePoint[]): RangeKey {
+  const span = _spanDays(data);
+  const fits = RANGES.filter((r) => !r.intraday && r.days <= 182 && span >= r.days - 7);
+  return fits.length ? fits[fits.length - 1].key : "MAX";
+}
+
 function _rangeStart(data: PricePoint[], days: number): string {
   const last = Date.parse(data[data.length - 1].time);
   return new Date(last - days * DAY_MS).toISOString().slice(0, 10);
@@ -151,10 +157,12 @@ export default function IndicatorChart({
   const [liveOk, setLiveOk] = useState(false);
   const [loading, setLoading] = useState<ChartRange | null>(null);
   const [failed, setFailed] = useState<string | null>(null);
-  const [range, setRange] = useState<RangeKey>("6M");
+  const [picked, setPicked] = useState<RangeKey | null>(null);
+  const dailySet = sets["3y"];
+  // Until the user picks a range: 6M once live 3y data is in, else the largest short range the static history covers.
+  const range: RangeKey = picked ?? (dailySet ? "6M" : _staticDefaultRange(staticData));
   const rangeDef = RANGES.find((r) => r.key === range) ?? RANGES[4];
   const wanted = sets[rangeDef.api];
-  const dailySet = sets["3y"];
 
   // Bars shown: the live set for the chosen range when loaded, else the live daily set, else the static baseline.
   const shown = wanted ?? (rangeDef.intraday ? undefined : dailySet);
@@ -207,7 +215,7 @@ export default function IndicatorChart({
   }, [fetchRange]);
 
   const pickRange = (key: RangeKey) => {
-    setRange(key);
+    setPicked(key);
     const def = RANGES.find((r) => r.key === key);
     if (def && !sets[def.api]) fetchRange(def.api);
   };
