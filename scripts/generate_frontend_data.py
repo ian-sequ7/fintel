@@ -30,6 +30,16 @@ from config import reload_settings
 reload_settings()
 
 from orchestration.pipeline import Pipeline, PipelineConfig
+from domain import Trend
+
+
+def map_trend(trend: Trend) -> str:
+    """Map domain Trend to frontend trend type."""
+    return {
+        Trend.RISING: "up",
+        Trend.FALLING: "down",
+        Trend.STABLE: "flat",
+    }.get(trend, "flat")
 
 
 def indicator_to_frontend(ind) -> dict:
