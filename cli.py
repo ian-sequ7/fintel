@@ -3,21 +3,16 @@ Fintel CLI - Financial Intelligence Command Line Interface.
 
 Usage:
     fintel report [--output FILE] [--format FORMAT] [--dry-run] [--verbose]
-    fintel picks [--timeframe TIMEFRAME] [--count N]
     fintel news [--category CATEGORY] [--limit N]
     fintel macro
     fintel status
-    fintel backtest [--start DATE] [--end DATE] [--timeframe TF] [--picks N]
 
 Examples:
     fintel report                          # Full markdown report to stdout
     fintel report -o report.md             # Save to file
     fintel report -f json --dry-run        # JSON with mock data
     fintel report --verbose                # Debug data flow
-    fintel picks --timeframe short -n 3    # Top 3 short-term picks
     fintel news --category market          # Market-wide news only
-    fintel backtest --start 2024-08-01 --end 2024-12-31  # Run backtest
-    fintel backtest --timeframe short -n 3 -f json      # JSON output
 """
 
 import argparse
@@ -112,56 +107,6 @@ def cmd_report(args: argparse.Namespace) -> int:
     total_news = len(data.market_news) + len(data.company_news)
     print(f"\nSummary: {total_picks} picks, {len(data.macro_risks)} risks, {total_news} news items", file=sys.stderr)
 
-    return 0
-
-
-def cmd_picks(args: argparse.Namespace) -> int:
-    """Show stock picks."""
-    setup_logging(args.verbose)
-
-    tickers = args.tickers.split(",") if args.tickers else None
-
-    print("Analyzing stocks...", file=sys.stderr)
-    data = run_pipeline(
-        watchlist=tickers,
-        dry_run=args.dry_run,
-        verbose=args.verbose,
-    )
-
-    all_picks = []
-    if args.timeframe in ["short", "all"]:
-        all_picks.extend(data.short_term_picks)
-    if args.timeframe in ["medium", "all"]:
-        all_picks.extend(data.medium_term_picks)
-    if args.timeframe in ["long", "all"]:
-        all_picks.extend(data.long_term_picks)
-
-    all_picks = sorted(all_picks, key=lambda x: x.conviction_score, reverse=True)[:args.count]
-
-    if not all_picks:
-        print("No picks found.", file=sys.stderr)
-        return 0
-
-    print(f"\n{'='*60}")
-    print(f"  STOCK PICKS ({args.timeframe.upper()} TERM)")
-    print(f"{'='*60}")
-
-    for i, pick in enumerate(all_picks, 1):
-        conviction_pct = int(pick.conviction_score * 100)
-        bar = "█" * (conviction_pct // 10) + "░" * (10 - conviction_pct // 10)
-
-        print(f"\n{i}. {pick.ticker} ({pick.timeframe.value})")
-        print(f"   Conviction: [{bar}] {conviction_pct}%")
-        print(f"   {pick.thesis}")
-
-        if pick.entry_price and pick.target_price:
-            upside = ((pick.target_price - pick.entry_price) / pick.entry_price) * 100
-            print(f"   Entry: ${pick.entry_price:.2f} → Target: ${pick.target_price:.2f} ({upside:+.1f}%)")
-
-        if pick.risk_factors:
-            print(f"   Risks: {', '.join(pick.risk_factors[:2])}")
-
-    print()
     return 0
 
 
@@ -267,73 +212,6 @@ def cmd_macro(args: argparse.Namespace) -> int:
             print(f"{i}. {risk.name} (severity: {severity_pct}%)")
             print(f"   {risk.description}")
             print()
-
-    return 0
-
-
-def cmd_backtest(args: argparse.Namespace) -> int:
-    """Run historical backtest of stock picking strategy."""
-    setup_logging(args.verbose)
-
-    from datetime import date
-    from domain.backtest import run_backtest, BacktestConfig
-
-    # Parse dates
-    try:
-        start_date = date.fromisoformat(args.start)
-        end_date = date.fromisoformat(args.end)
-    except ValueError as e:
-        print(f"Error parsing dates: {e}", file=sys.stderr)
-        return 1
-
-    if start_date >= end_date:
-        print("Error: start date must be before end date", file=sys.stderr)
-        return 1
-
-    # Get universe
-    universe = None
-    if args.tickers:
-        universe = [t.strip().upper() for t in args.tickers.split(",")]
-
-    config = BacktestConfig(
-        top_n_picks=args.picks,
-        min_conviction=args.min_conviction,
-    )
-
-    print(f"Running backtest from {start_date} to {end_date}...", file=sys.stderr)
-    print(f"Timeframe: {args.timeframe}, Top {args.picks} picks per month", file=sys.stderr)
-
-    try:
-        result = run_backtest(
-            start_date=start_date,
-            end_date=end_date,
-            timeframe=args.timeframe,
-            config=config,
-            universe=universe,
-            verbose=args.verbose,
-        )
-    except Exception as e:
-        print(f"Backtest failed: {e}", file=sys.stderr)
-        if args.verbose:
-            import traceback
-            traceback.print_exc()
-        return 1
-
-    # Output
-    if args.format == "json":
-        output = json.dumps(result.to_dict(), indent=2)
-        if args.output:
-            Path(args.output).write_text(output)
-            print(f"Results written to {args.output}", file=sys.stderr)
-        else:
-            print(output)
-    else:
-        summary = result.summary()
-        if args.output:
-            Path(args.output).write_text(summary)
-            print(f"Results written to {args.output}", file=sys.stderr)
-        else:
-            print(summary)
 
     return 0
 
@@ -444,7 +322,6 @@ Examples:
   fintel report --dry-run            Use mock data
   fintel report --verbose            Debug output
   fintel report -f json              JSON output
-  fintel picks --timeframe short     Short-term picks only
   fintel news --category market      Market-wide news
   fintel macro                       Macro indicators
   fintel status                      Check data sources
@@ -489,20 +366,6 @@ Examples:
     report_parser.set_defaults(func=cmd_report)
 
     # Picks command
-    picks_parser = subparsers.add_parser("picks", help="Show stock picks")
-    picks_parser.add_argument(
-        "--timeframe",
-        choices=["short", "medium", "long", "all"],
-        default="all",
-        help="Timeframe filter",
-    )
-    picks_parser.add_argument("-n", "--count", type=int, default=10, help="Number of picks")
-    picks_parser.add_argument("-t", "--tickers", help="Comma-separated tickers")
-    picks_parser.add_argument("--dry-run", action="store_true", help="Use mock data")
-    picks_parser.add_argument("--verbose", "-v", action="store_true", help="Verbose output")
-    picks_parser.set_defaults(func=cmd_picks)
-
-    # News command
     news_parser = subparsers.add_parser("news", help="Show news")
     news_parser.add_argument(
         "-c", "--category",
@@ -532,47 +395,6 @@ Examples:
         "--port", type=int, default=None, help="Port (default: $FINTEL_LIVE_PORT or 8765)"
     )
     live_parser.set_defaults(func=cmd_live)
-
-    # Backtest command
-    backtest_parser = subparsers.add_parser("backtest", help="Run historical backtest")
-    backtest_parser.add_argument(
-        "--start",
-        default="2024-08-01",
-        help="Start date (YYYY-MM-DD)",
-    )
-    backtest_parser.add_argument(
-        "--end",
-        default="2025-12-31",
-        help="End date (YYYY-MM-DD)",
-    )
-    backtest_parser.add_argument(
-        "--timeframe",
-        choices=["short", "medium", "long"],
-        default="medium",
-        help="Pick timeframe to test",
-    )
-    backtest_parser.add_argument(
-        "-n", "--picks",
-        type=int,
-        default=5,
-        help="Number of picks per month",
-    )
-    backtest_parser.add_argument(
-        "--min-conviction",
-        type=float,
-        default=0.4,
-        help="Minimum conviction score (0-1)",
-    )
-    backtest_parser.add_argument("-t", "--tickers", help="Comma-separated tickers (default: full universe)")
-    backtest_parser.add_argument("-o", "--output", help="Output file path")
-    backtest_parser.add_argument(
-        "-f", "--format",
-        choices=["text", "json"],
-        default="text",
-        help="Output format",
-    )
-    backtest_parser.add_argument("--verbose", "-v", action="store_true", help="Verbose output")
-    backtest_parser.set_defaults(func=cmd_backtest)
 
     args = parser.parse_args(argv)
 

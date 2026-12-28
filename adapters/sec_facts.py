@@ -176,10 +176,10 @@ def durations(
     return out
 
 
-def instants(gaap: dict, tags: list[str]) -> dict[str, tuple[float, str, str]]:
+def instants(gaap: dict, tags: list[str], unit: str = "USD") -> dict[str, tuple[float, str, str]]:
     """end -> (value, tag, filed); latest-filed wins."""
     out: dict[str, tuple[float, str, str]] = {}
-    for tag, r in _rows(gaap, tags):
+    for tag, r in _rows(gaap, tags, unit):
         if "start" in r:
             continue
         k = r["end"]
@@ -421,11 +421,18 @@ PREDECESSOR_CIKS = {2012383: [1364742]}
 AnnualSeries = dict[str, tuple[float, str]]
 
 
-def _annual(gaap: dict, tags: list[str], instant: bool = False, unit: str = "USD") -> AnnualSeries:
-    """10-K facts only. Flows must span 350-380 days. Latest filed wins across all tags."""
+def _annual(
+    gaap: dict,
+    tags: list[str],
+    instant: bool = False,
+    unit: str = "USD",
+    forms: tuple[str, ...] = ("10-K",),
+) -> AnnualSeries:
+    """Annual-report facts only (10-K; 20-F/40-F for foreign filers). Flows must span
+    350-380 days. Latest filed wins across all tags."""
     out: AnnualSeries = {}
     for _, r in _rows(gaap, tags, unit):
-        if r.get("form") != "10-K":
+        if r.get("form") not in forms:
             continue
         if instant:
             if "start" in r:
@@ -598,7 +605,7 @@ QUARTERLY_PERIODS = 12
 
 
 def _clean(v: float, unit: str) -> float | int:
-    return round(v, 4) if unit != "USD" else int(round(v))
+    return round(v, 4) if "/" in unit else int(round(v))
 
 
 def _pick(series_by_tag: list[tuple[str, dict]]) -> tuple[dict, str | None]:
@@ -685,41 +692,121 @@ def split_adjust_rows(rows: list[dict]) -> list[dict]:
     return out
 
 
-def statements(facts: dict) -> dict:
-    """{annual, quarterly} income statement, balance sheet and cash flow lines from companyfacts.
+# ---------------------------------------------------------------------------
+# Foreign filers (20-F / 40-F): ifrs-full taxonomy
+# ---------------------------------------------------------------------------
+# UNVERIFIED: tag names below come from the ifrs-full taxonomy documentation, not from a live
+# companyfacts payload (the build sandbox had no SEC contact). Verify against TSM, SHEL, NVO
+# (see scripts/bootstrap_new_shards.sh) and fix any tag that yields an empty line.
+# Units are reported in the filer's presentation currency, so "USD" below is a placeholder that
+# `_ifrs_unit` swaps for the filer's own currency ("TWD", "DKK", ...).
+IFRS_FORMS = ("20-F", "40-F")
+IFRS_FLOW_LINES: dict[str, tuple[list[str], str]] = {
+    "revenue": (["Revenue", "RevenueFromContractsWithCustomers"], "USD"),
+    "grossProfit": (["GrossProfit"], "USD"),
+    "operatingIncome": (["ProfitLossFromOperatingActivities"], "USD"),
+    "netIncome": (["ProfitLossAttributableToOwnersOfParent", "ProfitLoss"], "USD"),
+    "epsDiluted": (["DilutedEarningsLossPerShare"], "USD/shares"),
+    "ocf": (["CashFlowsFromUsedInOperatingActivities"], "USD"),
+    "capex": (
+        [
+            "PurchaseOfPropertyPlantAndEquipmentClassifiedAsInvestingActivities",
+            "PurchaseOfPropertyPlantAndEquipment",
+        ],
+        "USD",
+    ),
+    "sbc": (["AdjustmentsForSharebasedPayments"], "USD"),
+}
+IFRS_INSTANT_LINES: dict[str, list[str]] = {
+    "cash": ["CashAndCashEquivalents"],
+    "totalAssets": ["Assets"],
+    "totalLiabilities": ["Liabilities"],
+    "equity": ["EquityAttributableToOwnersOfParent", "Equity"],
+    "debt": ["LongtermBorrowings", "Borrowings"],
+}
 
-    Annual uses 10-K facts only. Quarterly uses direct quarter facts, else YTD differencing,
-    else Q4 = FY - (Q1+Q2+Q3) (see `quarterly`). Each line uses ONE tag, recorded under `tags`.
-    EPS Q4 is derived the same way and is approximate. A company with no us-gaap facts
-    (foreign filer) gets empty periods.
-    """
-    gaap = facts.get("facts", {}).get("us-gaap") or {}
-    if not gaap:
-        empty = {"periods": [], "lines": {}, "tags": {}}
-        return {"annual": empty, "quarterly": dict(empty)}
 
+def ifrs_currency(ifrs: dict) -> str | None:
+    """Presentation currency: the currency unit (not shares, not per-share) on the newest
+    revenue/profit fact. None when no currency unit is found."""
+    best: tuple[str, str] | None = None
+    for tag in ("Revenue", "RevenueFromContractsWithCustomers", "ProfitLoss", "Assets"):
+        for unit, rows in ifrs.get(tag, {}).get("units", {}).items():
+            if "/" in unit or unit.lower() in ("shares", "pure"):
+                continue
+            for r in rows:
+                if best is None or r.get("end", "") > best[0]:
+                    best = (r.get("end", ""), unit)
+    return best[1] if best else None
+
+
+def _ifrs_unit(unit: str, ccy: str) -> str:
+    return unit.replace("USD", ccy)
+
+
+def _statements_from(
+    gaap: dict,
+    flow_lines: dict[str, tuple[list[str], str]],
+    instant_lines: dict[str, list[str]],
+    forms: tuple[str, ...],
+    ccy: str = "USD",
+) -> dict:
     a_lines: dict[str, dict] = {}
     q_lines: dict[str, dict] = {}
     a_tags: dict[str, str | None] = {}
     q_tags: dict[str, str | None] = {}
     units: dict[str, str] = {}
-    for name, (tags, unit) in STATEMENT_FLOW_LINES.items():
+    for name, (tags, unit) in flow_lines.items():
+        unit = _ifrs_unit(unit, ccy)
         units[name] = unit
-        if unit == "USD/shares":
+        if unit.endswith("/shares"):  # "USD/shares", or e.g. "TWD/shares" for ifrs-full filers
             gaap = {**gaap, **{
                 t: {**gaap[t], "units": {**gaap[t]["units"], unit: split_adjust_rows(gaap[t]["units"][unit])}}
                 for t in tags if unit in gaap.get(t, {}).get("units", {})
             }}
-        series, a_tags[name] = _pick([(t, {k: v for k, (v, _) in _annual(gaap, [t], unit=unit).items()}) for t in tags])
+        series, a_tags[name] = _pick(
+            [(t, {k: v for k, (v, _) in _annual(gaap, [t], unit=unit, forms=forms).items()}) for t in tags]
+        )
         a_lines[name] = series
         q_lines[name], q_tags[name] = first_quarterly(gaap, tags, unit)
     quarter_ends = set(q_lines["revenue"]) | set(q_lines["netIncome"])
-    for name, tags in STATEMENT_INSTANT_LINES.items():
-        series, a_tags[name] = _pick([(t, {k: v for k, (v, _) in _annual(gaap, [t], instant=True).items()}) for t in tags])
+    for name, tags in instant_lines.items():
+        series, a_tags[name] = _pick(
+            [
+                (t, {k: v for k, (v, _) in _annual(gaap, [t], instant=True, unit=ccy, forms=forms).items()})
+                for t in tags
+            ]
+        )
         a_lines[name] = series
-        inst, q_tags[name] = _pick([(t, {k: v for k, (v, _, _) in instants(gaap, [t]).items()}) for t in tags])
+        inst, q_tags[name] = _pick(
+            [(t, {k: v for k, (v, _, _) in instants(gaap, [t], ccy).items()}) for t in tags]
+        )
         q_lines[name] = {k: v for k, v in inst.items() if k in quarter_ends}
-    return {
+    out = {
         "annual": _assemble(a_lines, a_tags, units, ANNUAL_PERIODS),
         "quarterly": _assemble(q_lines, q_tags, units, QUARTERLY_PERIODS),
     }
+    if ccy != "USD":
+        out["annual"]["currency"] = out["quarterly"]["currency"] = ccy
+    return out
+
+
+def statements(facts: dict) -> dict:
+    """{annual, quarterly} income statement, balance sheet and cash flow lines from companyfacts.
+
+    Annual uses 10-K facts only (20-F/40-F for ifrs-full filers). Quarterly uses direct quarter
+    facts, else YTD differencing, else Q4 = FY - (Q1+Q2+Q3) (see `quarterly`). Each line uses ONE
+    tag, recorded under `tags`. EPS Q4 is derived the same way and is approximate. A company with
+    neither us-gaap nor ifrs-full facts gets empty periods. ifrs-full filers report in their own
+    currency, recorded as `currency` (UNVERIFIED mapping, see IFRS_FLOW_LINES).
+    """
+    all_facts = facts.get("facts", {})
+    gaap = all_facts.get("us-gaap") or {}
+    if gaap:
+        return _statements_from(gaap, STATEMENT_FLOW_LINES, STATEMENT_INSTANT_LINES, ("10-K",))
+    ifrs = all_facts.get("ifrs-full") or {}
+    ccy = ifrs_currency(ifrs) if ifrs else None
+    if ccy:
+        return _statements_from(ifrs, IFRS_FLOW_LINES, IFRS_INSTANT_LINES, IFRS_FORMS, ccy)
+    empty = {"periods": [], "lines": {}, "tags": {}}
+    return {"annual": empty, "quarterly": dict(empty)}

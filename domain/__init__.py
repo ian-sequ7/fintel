@@ -76,16 +76,6 @@ from .news import (
     filter_by_ticker,
     filter_by_priority,
 )
-from .briefing import (
-    EventImpact as BriefingEventImpact,
-    EconomicEvent,
-    PreMarketMover,
-    EarningsAnnouncement,
-    BriefingNewsItem,
-    DailyBriefing,
-    generate_daily_briefing,
-    briefing_to_dict,
-)
 from .backtest import (
     BacktestConfig,
     BacktestTrade,
@@ -141,18 +131,6 @@ from .scoring_bridge import (
     enhanced_score_to_legacy_format,
     get_regime_summary,
     get_scoring_stats,
-)
-from .backtest_enhanced import (
-    EnhancedBacktestConfig,
-    EnhancedBacktestTrade,
-    EnhancedBacktestResult,
-    PeriodReturn,
-    FactorAttribution,
-    RegimePerformance,
-    run_enhanced_backtest,
-    track_pick_performance,
-    analyze_picks_by_regime,
-    analyze_factor_effectiveness,
 )
 
 __all__ = [
@@ -247,15 +225,6 @@ __all__ = [
     "SmartMoneyContext",
     "signal_to_dict",
     "context_to_dict",
-    # Briefing
-    "BriefingEventImpact",
-    "EconomicEvent",
-    "PreMarketMover",
-    "EarningsAnnouncement",
-    "BriefingNewsItem",
-    "DailyBriefing",
-    "generate_daily_briefing",
-    "briefing_to_dict",
     # Backtesting
     "BacktestConfig",
     "BacktestTrade",
@@ -289,15 +258,4 @@ __all__ = [
     "enhanced_score_to_legacy_format",
     "get_regime_summary",
     "get_scoring_stats",
-    # Enhanced Backtesting (v3)
-    "EnhancedBacktestConfig",
-    "EnhancedBacktestTrade",
-    "EnhancedBacktestResult",
-    "PeriodReturn",
-    "FactorAttribution",
-    "RegimePerformance",
-    "run_enhanced_backtest",
-    "track_pick_performance",
-    "analyze_picks_by_regime",
-    "analyze_factor_effectiveness",
 ]

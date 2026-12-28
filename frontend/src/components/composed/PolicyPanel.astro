@@ -3,16 +3,15 @@
 import Panel from "../primitives/Panel.astro";
 import { getPolicyScreen } from "../../data/report";
 import { PUBLIC_CHECK_CODES, RANK_LABELS } from "../../data/policyLabels";
-import { DASH, fmtCap, fmtFracPct } from "../../data/stockView";
+import { DASH } from "../../data/stockView";
 import type { PolicyRow } from "../../data/types";
 
 interface Props {
   row: PolicyRow | null;
-  marketCap?: number | null;
-  revenueGrowth?: number | null;
+  ticker?: string;
 }
 
-const { row, marketCap, revenueGrowth } = Astro.props;
+const { row } = Astro.props;
 
 const verdictClass = { PASS: "text-success border-success/40", FAIL: "text-danger border-danger/40", INCOMPLETE: "text-warning border-warning/40" } as const;
 const resultClass: Record<string, string> = {
@@ -29,6 +28,8 @@ const checks = (row?.checks ?? []).filter((c) => PUBLIC_CHECK_CODES.includes(c.c
 const reason = (row?.reason ?? "").replace(/\s*\(personal checks[^)]*\)/i, "");
 const notes = [...(row?.notes ?? []), ...(row?.errors ?? [])].filter((n) => !/\b(D4|D5|G7)\b/.test(n));
 const metrics = Object.entries(row?.rankMetrics ?? {});
+// Valuation and drawdown inputs to the rank are vendor data: shown live, not committed.
+const LIVE_ONLY_METRICS = ["Forward P/E", "FCF yield %", "Worst 10y drop %"];
 const passCount = screen?.counts.PASS;
 const sources = [...new Set(checks.map((c) => c.source.split(/[,;(]/)[0].trim()))].join(", ");
 ---
@@ -44,7 +45,7 @@ const sources = [...new Set(checks.map((c) => c.source.split(/[,;(]/)[0].trim())
     )}
     {row?.rank !== undefined && (
       <span class="ml-2 text-text-primary tabular-nums">
-        Rank #{row.rank}{passCount ? ` of ${passCount}` : ""}{row.rankScore !== undefined && ` (score ${row.rankScore.toFixed(1)}/100)`}
+        Rank #{row.rank}{passCount ? ` of ${passCount}` : ""}
       </span>
     )}
   </Fragment>
@@ -53,7 +54,7 @@ const sources = [...new Set(checks.map((c) => c.source.split(/[,;(]/)[0].trim())
     <div class="text-xs text-warning">Policy screen unavailable this refresh.</div>
   ) : !row ? (
     <div class="text-xs text-text-secondary">
-      Not screened. The first-stage filter needs market cap of at least $10B and revenue growth of at least 15% (this stock: {fmtCap(marketCap)}, {fmtFracPct(revenueGrowth, 1)}). No verdict or rank.
+      Not screened. The first-stage filter needs market cap of at least $10B and revenue growth of at least 15%. No verdict or rank.
     </div>
   ) : (
     <div class="space-y-2">
@@ -74,7 +75,7 @@ const sources = [...new Set(checks.map((c) => c.source.split(/[,;(]/)[0].trim())
               <tr class="border-b border-border/60 align-top">
                 <td class="py-1 pr-2 text-text-primary"><span class="font-mono font-semibold">{c.code}</span> <span class="text-text-secondary">{c.name}</span></td>
                 <td class:list={["py-1 pr-2 font-semibold", resultClass[c.result] ?? "text-text-secondary"]}>{c.result}</td>
-                <td class="py-1 pr-2 text-text-primary">{c.value}</td>
+                <td class="py-1 pr-2 text-text-primary">{c.value ?? <span class="text-text-secondary">live (below)</span>}</td>
                 <td class="py-1 pr-2 text-text-secondary">{c.source}</td>
                 <td class="py-1 text-text-secondary whitespace-nowrap">{c.as_of ?? DASH}</td>
               </tr>
@@ -95,6 +96,9 @@ const sources = [...new Set(checks.map((c) => c.source.split(/[,;(]/)[0].trim())
                 <span class="text-text-primary">{v ?? DASH}</span>
               </div>
             ))}
+          </div>
+          <div class="text-[10px] text-text-secondary mt-1" data-testid="rank-live-note">
+            Live only (see "My rules: live values"): {LIVE_ONLY_METRICS.join(", ")}.
           </div>
           {row.rankSource && <div class="text-[10px] text-text-secondary mt-1">Rank source: {row.rankSource}</div>}
         </div>

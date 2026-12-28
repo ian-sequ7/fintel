@@ -15,71 +15,41 @@ import MyFitPanel from "../../components/islands/MyFitPanel";
 import ProfileLive from "../../components/islands/ProfileLive";
 import NewsLive from "../../components/islands/NewsLive";
 import { WatchlistButton } from "../../components/islands/WatchlistManager";
-import { getPicks, getAllStocks, getNewsForStock, getPolicyScreen, getReportSync, getStockDetail } from "../../data/report";
+import PolicyGatesLive from "../../components/islands/PolicyGatesLive";
+import { getUniverse, getPolicyScreen } from "../../data/report";
 import { getSecShard } from "../../data/sec";
-import { DASH, fmtPrice, fmtSigned } from "../../data/stockView";
-import type { StockPick, StockDetail, LiteStock, PolicyRow, PricePoint } from "../../data/types";
-// Render per request so any ticker works; the committed report is the instant baseline.
+import { DASH } from "../../data/stockView";
+import type { PolicyRow } from "../../data/types";
+
+// Render per request. The committed universe is the gate; prices, charts and fundamentals are live-only.
 export const prerender = false;
 
 const ticker = String(Astro.params.ticker ?? "").toUpperCase();
 if (!/^[A-Z0-9.-]{1,10}$/.test(ticker)) return Astro.rewrite("/404");
 
-const allPicks = getPicks("all");
-const pickStock = allPicks.find((p) => p.ticker === ticker) ?? null;
-const liteMatch = getAllStocks().find((s) => s.ticker === ticker) ?? null;
-const stock: StockPick | LiteStock | null = pickStock ?? liteMatch;
-if (!stock) return Astro.rewrite("/404");
-const isPick = pickStock !== null;
-const stockDetail: StockDetail | null = getStockDetail(ticker);
-// Indicators are index-aligned with the detail record's 1Y history, so prefer it over allStocks' 90d
-const priceHistory: PricePoint[] = stockDetail?.priceHistory ?? liteMatch?.priceHistory ?? [];
-const pick = stock as StockPick;
-const liteStock = stock as LiteStock;
-const fundamentals = stockDetail?.fundamentals ?? liteStock.fundamentals ?? null;
-const policyRow: PolicyRow | null = getPolicyScreen()?.rows.find((r) => r.ticker === stock.ticker) ?? null;
+const uni = getUniverse().find((u) => u.ticker === ticker);
+if (!uni) return Astro.rewrite("/404");
+const stock = { ticker, companyName: uni.name ?? ticker };
+const policyRow: PolicyRow | null = getPolicyScreen()?.rows.find((r) => r.ticker === ticker) ?? null;
 const secShard = getSecShard(ticker);
-const companyNews = getNewsForStock(stock.ticker).slice(0, 6);
 
-const lastBar = priceHistory[priceHistory.length - 1];
-const asOf = lastBar?.time ?? getReportSync().generatedAt.slice(0, 10);
-const up = stock.priceChange >= 0;
-const sector = String(stock.sector ?? "").replace(/_/g, " ").replace(/^./, (c) => c.toUpperCase());
-const indices = (stock as { indices?: string[] }).indices ?? [];
+const sector = String(uni.sector ?? "").replace(/_/g, " ").replace(/^./, (c) => c.toUpperCase());
+const indices = uni.indices ?? [];
 const snapshot = {
-  price: stock.currentPrice,
-  change: stock.priceChange,
-  changePct: stock.priceChangePercent,
-  dayLow: lastBar?.low ?? null,
-  dayHigh: lastBar?.high ?? null,
-  yearLow: fundamentals?.fiftyTwoWeekLow ?? null,
-  yearHigh: fundamentals?.fiftyTwoWeekHigh ?? null,
-  volume: stock.volume ?? null,
-  avgVolume: fundamentals?.avgVolume ?? null,
-  marketCap: stock.marketCap ?? null,
-  asOf,
-  source: "Yahoo Finance via report.json (daily)",
+  price: Number.NaN,
+  change: Number.NaN,
+  changePct: Number.NaN,
+  dayLow: null,
+  dayHigh: null,
+  yearLow: null,
+  yearHigh: null,
+  volume: null,
+  avgVolume: null,
+  marketCap: null,
+  asOf: "",
+  source: "live local sidecar (not committed)",
 };
 const verdictVariant = { PASS: "bullish", FAIL: "bearish", INCOMPLETE: "caution" } as const;
-
-const timeframeLabels = { short: "Short-term", medium: "Medium-term", long: "Long-term" } as const;
-
-function _tradeProgress() {
-  const { entryPrice: entry, targetPrice: target, stopLoss: stop, currentPrice: current } = pick;
-  if (!entry || !target) return null;
-  const gain = current - entry;
-  const potential = target - entry;
-  const progress = potential > 0 ? Math.min(100, Math.max(0, (gain / potential) * 100)) : 0;
-  const risk = stop ? entry - stop : entry * 0.1;
-  return {
-    gain,
-    gainPct: (gain / entry) * 100,
-    progress,
-    riskReward: risk > 0 ? potential / risk : 0,
-    status: current >= target ? "Target hit" : stop && current <= stop ? "Stop triggered" : gain >= 0 ? "In profit" : "Below entry",
-  };
-}
-const trade = isPick ? _tradeProgress() : null;
 ---
 
 <Layout title={`${stock.ticker} - ${stock.companyName}`} description={`${stock.companyName} (${stock.ticker}) quote, chart, tracked-fund holdings and policy screen.`}>
@@ -91,29 +61,17 @@ const trade = isPick ? _tradeProgress() : null;
       <Badge text={sector || "Unclassified"} variant="neutral" />
       {indices.map((i) => <Badge text={i} variant="neutral" />)}
       {policyRow && <Badge text={`Policy ${policyRow.verdict}`} variant={verdictVariant[policyRow.verdict]} />}
-      {isPick && <Badge text={`Pick \u00b7 ${timeframeLabels[pick.timeframe]}`} variant="info" />}
       <div class="ml-auto"><WatchlistButton client:load ticker={stock.ticker} companyName={stock.companyName} size="md" variant="icon" /></div>
     </div>
     <div class="flex flex-wrap items-end gap-x-6 gap-y-2 mt-2">
       <QuoteHeaderLive client:load ticker={stock.ticker} companyName={stock.companyName} bare fallback={snapshot} />
-      {trade && (
-        <div class="tabular-nums border-l border-border pl-4 flex gap-4 text-sm">
-          <div><div class="text-[10px] uppercase tracking-wider text-text-secondary">Entry</div>{fmtPrice(pick.entryPrice)}</div>
-          <div><div class="text-[10px] uppercase tracking-wider text-text-secondary">Target</div><span class="text-success">{fmtPrice(pick.targetPrice)}</span></div>
-          <div><div class="text-[10px] uppercase tracking-wider text-text-secondary">Stop</div><span class="text-danger">{fmtPrice(pick.stopLoss)}</span></div>
-          <div><div class="text-[10px] uppercase tracking-wider text-text-secondary">Since entry</div><span class:list={[trade.gain >= 0 ? "text-success" : "text-danger"]}>{fmtSigned(trade.gainPct, 2, "%")}</span></div>
-          <div><div class="text-[10px] uppercase tracking-wider text-text-secondary">To target</div>{trade.progress.toFixed(0)}%</div>
-          <div><div class="text-[10px] uppercase tracking-wider text-text-secondary">R:R</div>1:{trade.riskReward.toFixed(1)}</div>
-          <div><div class="text-[10px] uppercase tracking-wider text-text-secondary">Status</div>{trade.status}</div>
-        </div>
-      )}
     </div>
   </div>
 
   <!-- Above the fold: chart + smart money -->
   <div class="grid lg:grid-cols-[minmax(0,1fr)_26rem] gap-3 mb-3">
-    <Panel title="Price chart" source="Live Yahoo bars via local sidecar; falls back to report.json daily snapshot">
-      <IndicatorChart client:load ticker={stock.ticker} companyName={stock.companyName} data={priceHistory} indicators={stockDetail?.indicators ?? null} height={380} />
+    <Panel title="Price chart" source="Live bars via the local sidecar (npm run terminal)">
+      <IndicatorChart client:load ticker={stock.ticker} companyName={stock.companyName} data={[]} indicators={null} height={380} />
     </Panel>
     <SmartMoneyPanel ticker={stock.ticker} policyRow={policyRow} shard={secShard} />
   </div>
@@ -124,16 +82,7 @@ const trade = isPick ? _tradeProgress() : null;
     <InsiderTable shard={secShard} />
   </div>
 
-  <KeyStats
-    ticker={stock.ticker}
-    price={stock.currentPrice}
-    priceChange={stock.priceChange}
-    marketCap={stock.marketCap}
-    volume={stock.volume}
-    fundamentals={fundamentals}
-    history={priceHistory}
-    asOf={asOf}
-  />
+  <KeyStats ticker={stock.ticker} price={Number.NaN} priceChange={Number.NaN} fundamentals={null} history={[]} asOf="" />
 
   <div class="mt-3"><AnalysisPanel client:load ticker={stock.ticker} /></div>
 
@@ -143,7 +92,13 @@ const trade = isPick ? _tradeProgress() : null;
 
   <div class="grid lg:grid-cols-3 gap-3 mt-3">
     <div class="lg:col-span-2 space-y-3">
-      <PolicyPanel row={policyRow} marketCap={stock.marketCap} revenueGrowth={fundamentals?.revenueGrowth} />
+      <PolicyPanel row={policyRow} ticker={stock.ticker} />
+      <PolicyGatesLive
+        client:load
+        ticker={stock.ticker}
+        committed={Object.fromEntries((policyRow?.checks ?? []).map((c) => [c.code, c.result]))}
+        committedAsOf={getPolicyScreen()?.generatedAt?.slice(0, 10)}
+      />
       <MyFitPanel client:only="react" ticker={stock.ticker} />
       <ProfileLive
         client:load
@@ -155,23 +110,12 @@ const trade = isPick ? _tradeProgress() : null;
           ["Policy screen", policyRow ? policyRow.verdict : "not screened"],
         ]}
       />
-      {isPick && (
-        <Panel title="Thesis and risks" source="Fintel pick model" asOf={getReportSync().generatedAt.slice(0, 10)}>
-          <div class="text-sm text-text-primary leading-snug">{pick.thesis}</div>
-          {pick.riskFactors.length > 0 && (
-            <ul class="mt-2 space-y-0.5 text-xs text-text-primary list-disc pl-4">
-              {pick.riskFactors.map((r) => <li>{r}</li>)}
-            </ul>
-          )}
-        </Panel>
-      )}
     </div>
     <div class="space-y-3">
       <NewsLive
         client:load
         ticker={stock.ticker}
-        fallbackAsOf={companyNews[0]?.publishedAt.slice(0, 10)}
-        fallback={companyNews.map((n) => ({ title: n.headline, publisher: n.source, link: n.url, publishedAt: n.publishedAt }))}
+        fallback={[]}
       />
     </div>
   </div>

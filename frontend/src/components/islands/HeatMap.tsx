@@ -490,7 +490,7 @@ export default function HeatMap({
 
       {/* Stats */}
       <div className="flex flex-wrap gap-4 text-sm text-text-secondary">
-        <span>{tileData.length} stocks {liveAsOf ? `\u00b7 live % change, Yahoo via local sidecar, as of ${liveAsOf}` : "\u00b7 snapshot from report.json"}</span>
+        <span>{tileData.length} stocks {liveAsOf ? `\u00b7 live % change, Yahoo via local sidecar, as of ${liveAsOf}` : "\u00b7 no live data"}</span>
         <span>•</span>
         <span>
           Avg change:{" "}

@@ -11,6 +11,8 @@ export interface SecStatementBlock {
   lines: Record<string, (number | null)[]>;
   /** line -> XBRL tag used ("ocf - capex" for the derived fcf line) */
   tags: Record<string, string>;
+  /** Presentation currency of a foreign (ifrs-full) filer; absent means USD. */
+  currency?: string;
 }
 
 export interface SecInsiderRow {

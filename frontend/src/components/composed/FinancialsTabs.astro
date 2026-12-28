@@ -97,7 +97,7 @@ const src = shard?.sourceFiling;
             <table class="w-full text-xs tabular-nums">
               <thead>
                 <tr class="border-b border-border text-right text-text-secondary">
-                  <th class="py-1 pr-3 text-left font-medium">USD millions</th>
+                  <th class="py-1 pr-3 text-left font-medium">{block.currency ?? "USD"} millions</th>
                   {colHeads(block).map((c) => (
                     <th class="py-1 pl-3 font-medium whitespace-nowrap">{c.period}</th>
                   ))}

@@ -17,6 +17,7 @@ from dotenv import load_dotenv  # noqa: E402
 load_dotenv(project_root / ".env")
 
 from orchestration.macro_alarm import build_macro_alarm  # noqa: E402
+from orchestration.public_report import public_macro_alarm  # noqa: E402
 
 REPORT = project_root / "frontend" / "src" / "data" / "report.json"
 
@@ -35,7 +36,7 @@ def main() -> int:
         print(f"  [ERROR] {e}")
     if "--write" in sys.argv:
         report = json.loads(REPORT.read_text())
-        report.setdefault("macro", {})["ruleC"] = alarm
+        report.setdefault("macro", {})["ruleC"] = public_macro_alarm(alarm)
         REPORT.write_text(json.dumps(report, indent=2))
         print(f"Wrote macro.ruleC to {REPORT.relative_to(project_root)}")
     return 0

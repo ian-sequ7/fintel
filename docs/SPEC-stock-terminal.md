@@ -173,3 +173,21 @@ Size estimate: about 30 KB per shard, about 15 MB in total (UNVERIFIED).
 - Q5: **Build the local "My fit" panel** (D4/D5/G7 from FINTEL_PRIVATE_PORTFOLIO). Local only, never committed or prerendered into anything tracked. Phase C, once pages render per request.
 - Q6: Not needed (follows from Q1).
 - Design bar (owner): "make sure this embodies the effectiveness and understanding that bloomberg terminal and other high end software give." Aim for dense, scannable, every number labeled with source and as-of, comparisons in context, and keyboard-first navigation.
+
+## Migration done (2026-12-27)
+**Committed (public):**
+- `frontend/src/data/report.json`: sanitized policy screen (D1/D2/D3/G4/G6 values are null, no sector/marketCap/rankScore, no Yahoo rank metrics), FRED macro with the rule C market value null, smart money v2.
+- `frontend/public/data/sec/*.json` SEC shards, `config/universe.json` and `frontend/src/data/universe.json` (sector buckets from Wikipedia GICS).
+- `tests/test_redistribution.py` guards all of the above (empty allowlist).
+
+**Live only (local sidecar, `npm run terminal`):** quotes, charts, stats, analysis, profile, per-ticker news, gate values (`/gates/{T}`), market headlines (`/marketnews`), heatmap, watchlist. Caches live in gitignored `data/local/`.
+
+**Retired:** picks, backtest, briefing pages and scripts, calendar adapter, detail_selection, `stockDetails/allStocks/smartMoney` JSON.
+
+**Still TODO:**
+- Old engines PR (remaining Yahoo-fed scoring/backtest domain code, adapters kept only for local use).
+- History rewrite (`git filter-repo`, D6), owner decision, not done.
+- Workflow still passes FINNHUB/TIINGO secrets and runs twice daily; the spec's daily schedule, bootstrap input and 13F step are not applied.
+- HeatMap.tsx still carries its own live overlay fetch (HeatMapLive supersedes it).
+- React hydration error #418 appears in the console on stock pages (not investigated).
+- `astro check` not installed, so `.astro` files are checked by build only.

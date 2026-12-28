@@ -1,5 +1,6 @@
 import type { APIRoute } from 'astro';
 import { getReport, isUsingMockReport, parseTimestamp } from '../../data/report';
+import secIndex from '../../../public/data/sec/_index.json';
 
 // The refresh cron runs Mon-Fri only (14:30 and 21:00 UTC). Fri 21:00 -> Mon 14:30 is 65.5h,
 // and a Monday market holiday stretches that to 89.5h, so 100h avoids false 503s on weekends
@@ -30,8 +31,8 @@ export const GET: APIRoute = async () => {
       ...(reason && { reason }),
       lastUpdated: report.generatedAt,
       ageHours: Number.isNaN(ageHours) ? null : Math.round(ageHours * 10) / 10,
-      stockCount: report.allStocks?.length ?? 0,
-      picksCount: (report.picks?.short?.length ?? 0) + (report.picks?.medium?.length ?? 0) + (report.picks?.long?.length ?? 0),
+      // SEC shards committed under public/data/sec (the per-ticker baseline), not Yahoo rows.
+      stockCount: (secIndex as { count?: number }).count ?? 0,
     };
 
     const response = {
