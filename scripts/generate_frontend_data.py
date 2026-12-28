@@ -29,8 +29,8 @@ from orchestration.universe_builder import ensure_universe  # noqa: E402
 from config import reload_settings
 reload_settings()
 
-from orchestration.pipeline import Pipeline, PipelineConfig
 from domain import Trend
+from orchestration.macro_fetch import fetch_macro
 
 
 def map_trend(trend: Trend) -> str:
@@ -166,7 +166,7 @@ def fetch_sp500_batch_prices() -> dict[str, dict]:
 
 
 
-def generate_report_json(result, policy_screen: dict) -> dict:
+def generate_report_json(macro_indicators, macro_risks, policy_screen: dict) -> dict:
     """Public report: FRED macro, the sanitized policy screen, and (set by main) smart money v2."""
     now = datetime.now(timezone.utc).isoformat()
     return {
@@ -174,8 +174,8 @@ def generate_report_json(result, policy_screen: dict) -> dict:
         "version": "2.0.0",
         "policyScreen": public_policy_screen(policy_screen),
         "macro": {
-            "indicators": [indicator_to_frontend(i) for i in result.macro_indicators],
-            "risks": [risk_to_frontend(r) for r in result.macro_risks],
+            "indicators": [indicator_to_frontend(i) for i in macro_indicators],
+            "risks": [risk_to_frontend(r) for r in macro_risks],
             "lastUpdated": now,
             # Macro alarm (rule C): never raises, returns status UNKNOWN on failure
             "ruleC": public_macro_alarm(build_macro_alarm()),
@@ -198,9 +198,13 @@ def main():
     from adapters import sec_form4
 
     sec_form4.enable_run_cache()  # insider context and SEC shards share Form 4 fetches
-    print("Running fintel pipeline (macro only is published)...")
-    result = Pipeline(PipelineConfig(universe_source="sp500", universe_max_tickers=150)).run()
-    print(f"Collected {len(result.macro_indicators)} macro indicators")
+    print("Fetching FRED macro indicators...")
+    try:
+        macro_indicators, macro_risks = fetch_macro()
+    except Exception as e:  # a FRED outage must not block the policy screen
+        print(f"  FRED failed, publishing empty macro: {e}")
+        macro_indicators, macro_risks = [], []
+    print(f"Collected {len(macro_indicators)} macro indicators")
 
     # Stage-1 inputs stay in memory: Yahoo caps and growth are used for the screen, never written.
     sp500_prices = fetch_sp500_batch_prices()
@@ -208,7 +212,7 @@ def main():
     universe_tickers = [t["ticker"] for t in universe["tickers"]] if universe else None
     policy_screen = build_policy_screen(list(sp500_prices.values()), universe_tickers)
 
-    report = generate_report_json(result, policy_screen)
+    report = generate_report_json(macro_indicators, macro_risks, policy_screen)
     print("\nBuilding Smart Money v2...")
     report["smartMoneyV2"] = build_smart_money_v2()
     sm_v2 = report["smartMoneyV2"]

@@ -4,7 +4,6 @@ from .fred import FredAdapter
 from .reddit import RedditAdapter
 from .rss import RssAdapter
 from .congress import CongressAdapter
-from .sec_13f import SEC13FAdapter
 from .sec import SECAdapter
 from .finnhub import FinnhubAdapter
 from .finviz import FinvizAdapter
@@ -29,7 +28,6 @@ __all__ = [
     "RedditAdapter",
     "RssAdapter",
     "CongressAdapter",
-    "SEC13FAdapter",
     "SECAdapter",
     "FinnhubAdapter",
     "FinvizAdapter",
