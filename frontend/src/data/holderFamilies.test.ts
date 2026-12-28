@@ -33,6 +33,17 @@ describe("familyOf", () => {
   it("returns null for unmapped filers", () => {
     expect(familyOf("Berkshire Hathaway Inc")).toBeNull();
   });
+
+  it.each(["ACR Alpine Capital Research, LLC", "Capital One Financial", "Blackstone Inc", "Street Capital", "Bank of Montreal", "Morgan Creek Capital"])(
+    "does not false-merge %s",
+    (name) => {
+      expect(familyOf(name)).toBeNull();
+    },
+  );
+  it("keeps Morgan Stanley and JPMorgan apart", () => {
+    expect(familyOf("MORGAN STANLEY")).toBe("Morgan Stanley");
+    expect(familyOf("JPMORGAN CHASE & CO")).toBe("JPMorgan");
+  });
 });
 
 describe("groupHolders", () => {

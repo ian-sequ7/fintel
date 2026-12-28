@@ -16,7 +16,7 @@ const FAMILY_PATTERNS: [string, RegExp][] = [
   ["Goldman Sachs", /\bgoldman sachs\b/i],
   ["Northern Trust", /\bnorthern trust\b/i],
   ["T. Rowe Price", /\bt\.? ?rowe price\b/i],
-  ["Capital Group", /\bcapital (group|research|world|international)\b/i],
+  ["Capital Group", /^capital (group|research|world|international)\b/i],
   ["Invesco", /\binvesco\b/i],
   ["UBS", /\bubs\b/i],
   ["BNY Mellon", /\bbank of new york\b|\bbny\b|\bmellon\b/i],
