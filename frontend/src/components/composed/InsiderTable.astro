@@ -1,0 +1,81 @@
+---
+import type { SecShard } from "../../data/sec-types";
+import { fmtPrice, fmtShares, fmtUsdCompact } from "../../data/sec";
+
+interface Props {
+  shard: SecShard | null;
+}
+
+const { shard } = Astro.props;
+const ins = shard?.insiders ?? null;
+// Open-market buys and sells first matter most, but the table shows every non-derivative row, newest first.
+const rows = ins?.rows ?? [];
+const foreign = /^(20-F|40-F)/.test(shard?.sourceFiling?.form ?? "");
+const codeClass: Record<string, string> = { P: "text-success font-semibold", S: "text-danger font-semibold" };
+---
+
+<section class="rounded-md border border-border bg-bg-surface p-3" data-testid="insiders">
+  <div class="mb-2 flex flex-wrap items-baseline justify-between gap-2">
+    <div class="text-[11px] font-semibold uppercase tracking-wider text-text-primary">
+      Insiders, last {ins?.windowDays ?? 90} days <span class="font-normal text-text-secondary">(context only)</span>
+    </div>
+    {ins && (
+      <p class="text-xs tabular-nums text-text-secondary">
+        Buys (P) {ins.summary.buys} / {fmtUsdCompact(ins.summary.buyValue)}{ins.summary.valuePartial ? "+" : ""} &middot; Sells (S) {ins.summary.sells} / {fmtUsdCompact(ins.summary.sellValue)}{ins.summary.valuePartial ? "+" : ""}
+      </p>
+    )}
+  </div>
+
+  {!ins ? (
+    <p class="text-sm text-text-secondary">SEC data not yet built for this ticker.</p>
+  ) : rows.length === 0 ? (
+    <p class="text-sm text-text-secondary">
+      {ins.error
+        ? `SEC fetch failed (${ins.error}).`
+        : foreign
+          ? "No Form 4 filings (foreign private issuers are exempt)."
+          : `No Form 4 filings in ${ins.windowDays}d.`}
+    </p>
+  ) : (
+    <div class="overflow-auto max-h-[28rem]">
+      <table class="w-full text-xs tabular-nums">
+        <thead>
+          <tr class="border-b border-border text-left text-text-secondary sticky top-0 bg-bg-surface">
+            <th class="py-1 pr-2 font-medium">Date</th>
+            <th class="py-1 pr-2 font-medium">Name</th>
+            <th class="py-1 pr-2 font-medium">Title</th>
+            <th class="py-1 pr-2 font-medium">Code</th>
+            <th class="py-1 pr-2 text-right font-medium">Shares</th>
+            <th class="py-1 pr-2 text-right font-medium">Price</th>
+            <th class="py-1 pr-2 text-right font-medium">Value</th>
+            <th class="py-1 font-medium">10b5-1</th>
+          </tr>
+        </thead>
+        <tbody>
+          {rows.map((r) => (
+            <tr class="border-b border-border/50 align-top">
+              <td class="py-0.5 pr-2 whitespace-nowrap text-text-primary">{r.transaction_date ?? "-"}</td>
+              <td class="py-0.5 pr-2 text-text-primary">{r.name}</td>
+              <td class="py-0.5 pr-2 text-text-secondary">{r.title || "-"}</td>
+              <td class:list={["py-0.5 pr-2 font-mono", codeClass[r.transaction_code] ?? "text-text-secondary"]} title={r.acquired_disposed === "A" ? "Acquired" : r.acquired_disposed === "D" ? "Disposed" : ""}>{r.transaction_code || "-"}</td>
+              <td class="py-0.5 pr-2 text-right text-text-primary">{fmtShares(r.shares_change)}</td>
+              <td class="py-0.5 pr-2 text-right text-text-primary">{fmtPrice(r.transaction_price)}</td>
+              <td class="py-0.5 pr-2 text-right text-text-primary">
+                {r.shares_change != null && r.transaction_price ? fmtUsdCompact(r.shares_change * r.transaction_price) : "-"}
+              </td>
+              <td class="py-0.5 text-text-secondary">{r.is10b5_1 ? "Yes" : "-"}</td>
+            </tr>
+          ))}
+        </tbody>
+      </table>
+    </div>
+  )}
+
+  {ins?.summary.valuePartial && <p class="mt-1 text-[11px] text-warning">Value is partial: some P/S rows report no price, so totals are a lower bound.</p>}
+  {ins?.error && rows.length > 0 && <p class="mt-1 text-[11px] text-warning">{ins.error}</p>}
+  <p class="mt-2 text-[11px] text-text-secondary">
+    Source: SEC Form 4, non-derivative transactions, as of {ins?.asOf ?? "n/a"}. P = open-market purchase, S = open-market sale;
+    other codes (A grant, F tax withholding, M exercise, G gift) are routine. 10b5-1 = trade made under a pre-arranged plan.
+    Never changes a verdict or rank.
+  </p>
+</section>

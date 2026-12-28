@@ -1,0 +1,155 @@
+---
+import type { SecShard, SecStatementBlock } from "../../data/sec-types";
+import { fmtMillions, fmtNumber } from "../../data/sec";
+
+interface Props {
+  shard: SecShard | null;
+}
+
+const { shard } = Astro.props;
+const fin = shard?.financials ?? null;
+const uid = `fin-${shard?.ticker ?? "na"}`;
+
+type Section = { title: string; lines: [key: string, label: string, kind?: "eps"][] };
+const SECTIONS: Section[] = [
+  {
+    title: "Income statement",
+    lines: [
+      ["revenue", "Revenue"],
+      ["grossProfit", "Gross profit"],
+      ["operatingIncome", "Operating income"],
+      ["netIncome", "Net income"],
+      ["epsDiluted", "Diluted EPS ($)", "eps"],
+    ],
+  },
+  {
+    title: "Balance sheet",
+    lines: [
+      ["cash", "Cash and equivalents"],
+      ["totalAssets", "Total assets"],
+      ["totalLiabilities", "Total liabilities"],
+      ["equity", "Equity"],
+      ["debt", "Long-term debt"],
+    ],
+  },
+  {
+    title: "Cash flow",
+    lines: [
+      ["ocf", "Operating cash flow"],
+      ["capex", "Capex"],
+      ["fcf", "Free cash flow"],
+      ["sbc", "Stock-based comp"],
+    ],
+  },
+];
+
+const views: [id: "annual" | "quarterly", label: string][] = [
+  ["annual", "Annual"],
+  ["quarterly", "Quarterly"],
+];
+
+function cell(kind: string | undefined, v: number | null | undefined): string {
+  return kind === "eps" ? fmtNumber(v, 2) : fmtMillions(v);
+}
+function colHeads(block: SecStatementBlock): { period: string; idx: number }[] {
+  // newest period first, as terminals show it
+  return block.periods.map((period, idx) => ({ period, idx })).reverse();
+}
+function tagsUsed(block: SecStatementBlock): string {
+  return Object.entries(block.tags).map(([k, v]) => `${k}: ${v}`).join("; ");
+}
+const hasData = !!fin && (fin.annual.periods.length > 0 || fin.quarterly.periods.length > 0);
+const src = shard?.sourceFiling;
+---
+
+<section class="rounded-md border border-border bg-bg-surface p-3" data-testid="financials" id={uid}>
+  <div class="mb-2 flex items-center justify-between">
+    <div class="text-[11px] font-semibold uppercase tracking-wider text-text-primary">Financials</div>
+    {hasData && (
+      <div class="flex gap-1 text-xs" role="tablist">
+        {views.map(([id, label], i) => (
+          <button
+            type="button"
+            role="tab"
+            data-view={id}
+            aria-selected={i === 0 ? "true" : "false"}
+            class="rounded px-2 py-0.5 border border-border text-text-secondary aria-selected:bg-bg-elevated aria-selected:text-text-primary"
+          >
+            {label}
+          </button>
+        ))}
+      </div>
+    )}
+  </div>
+
+  {!hasData ? (
+    <p class="text-sm text-text-secondary">
+      No XBRL facts for this ticker (foreign filers and some issuers do not file us-gaap statements).
+    </p>
+  ) : (
+    views.map(([id], i) => {
+      const block = fin![id];
+      return (
+        <div data-panel={id} hidden={i !== 0} class="overflow-x-auto">
+          {block.periods.length === 0 ? (
+            <p class="text-sm text-text-secondary">No {id} facts.</p>
+          ) : (
+            <table class="w-full text-xs tabular-nums">
+              <thead>
+                <tr class="border-b border-border text-right text-text-secondary">
+                  <th class="py-1 pr-3 text-left font-medium">USD millions</th>
+                  {colHeads(block).map((c) => (
+                    <th class="py-1 pl-3 font-medium whitespace-nowrap">{c.period}</th>
+                  ))}
+                </tr>
+              </thead>
+              {SECTIONS.map((sec) => (
+                <tbody>
+                  <tr>
+                    <th colspan={block.periods.length + 1} class="pt-2 pb-0.5 text-left text-[11px] uppercase tracking-wide text-text-secondary">
+                      {sec.title}
+                    </th>
+                  </tr>
+                  {sec.lines
+                    .filter(([key]) => block.lines[key])
+                    .map(([key, label, kind]) => (
+                      <tr class="border-b border-border/50 text-right">
+                        <td class="py-0.5 pr-3 text-left text-text-primary" title={block.tags[key] ?? ""}>{label}</td>
+                        {colHeads(block).map((c) => (
+                          <td class="py-0.5 pl-3 text-text-primary">{cell(kind, block.lines[key][c.idx])}</td>
+                        ))}
+                      </tr>
+                    ))}
+                </tbody>
+              ))}
+            </table>
+          )}
+          <details class="mt-1 text-[11px] text-text-secondary">
+            <summary class="cursor-pointer">XBRL tags used</summary>
+            <p class="mt-1 break-words">{tagsUsed(block) || "none"}</p>
+          </details>
+        </div>
+      );
+    })
+  )}
+
+  <p class="mt-2 text-[11px] text-text-secondary">
+    Source: SEC EDGAR XBRL company facts (us-gaap).
+    {src && <> Latest filing: {src.form} filed {src.filed} ({src.accession}).</>}
+    {shard && <> Shard updated {shard.generatedAt.slice(0, 10)}.</>}
+    Annual = 10-K facts. Q4 derived as FY minus Q1..Q3 (not filed directly); cash-flow quarters are differenced from year-to-date figures. One XBRL tag per line, so a line is blank for years filed under a different tag.
+  </p>
+</section>
+
+<script>
+  document.querySelectorAll<HTMLElement>("section[data-testid='financials']").forEach((root) => {
+    const tabs = root.querySelectorAll<HTMLButtonElement>("button[data-view]");
+    const panels = root.querySelectorAll<HTMLElement>("[data-panel]");
+    tabs.forEach((tab) =>
+      tab.addEventListener("click", () => {
+        tabs.forEach((t) => t.setAttribute("aria-selected", String(t === tab)));
+        panels.forEach((p) => (p.hidden = p.dataset.panel !== tab.dataset.view));
+      }),
+    );
+  });
+</script>

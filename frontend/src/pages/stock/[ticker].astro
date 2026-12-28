@@ -4,6 +4,9 @@ import Badge from "../../components/primitives/Badge.astro";
 import Panel from "../../components/primitives/Panel.astro";
 import PolicyPanel from "../../components/composed/PolicyPanel.astro";
 import SmartMoneyPanel from "../../components/composed/SmartMoneyPanel.astro";
+import FinancialsTabs from "../../components/composed/FinancialsTabs.astro";
+import HoldersTable from "../../components/composed/HoldersTable.astro";
+import InsiderTable from "../../components/composed/InsiderTable.astro";
 import KeyStats from "../../components/composed/KeyStats.astro";
 import IndicatorChart from "../../components/islands/IndicatorChart";
 import QuoteHeaderLive from "../../components/islands/QuoteHeaderLive";
@@ -12,6 +15,7 @@ import ProfileLive from "../../components/islands/ProfileLive";
 import NewsLive from "../../components/islands/NewsLive";
 import { WatchlistButton } from "../../components/islands/WatchlistManager";
 import { getPicks, getAllStocks, getNewsForStock, getPolicyScreen, getReportSync, getStockDetail } from "../../data/report";
+import { getSecShard } from "../../data/sec";
 import { DASH, fmtPrice, fmtSigned } from "../../data/stockView";
 import type { StockPick, StockDetail, LiteStock, PolicyRow, PricePoint } from "../../data/types";
 // Render per request so any ticker works; the committed report is the instant baseline.
@@ -33,6 +37,7 @@ const pick = stock as StockPick;
 const liteStock = stock as LiteStock;
 const fundamentals = stockDetail?.fundamentals ?? liteStock.fundamentals ?? null;
 const policyRow: PolicyRow | null = getPolicyScreen()?.rows.find((r) => r.ticker === stock.ticker) ?? null;
+const secShard = getSecShard(ticker);
 const companyNews = getNewsForStock(stock.ticker).slice(0, 6);
 
 const lastBar = priceHistory[priceHistory.length - 1];
@@ -109,7 +114,13 @@ const trade = isPick ? _tradeProgress() : null;
     <Panel title="Price chart" source="Live Yahoo bars via local sidecar; falls back to report.json daily snapshot">
       <IndicatorChart client:load ticker={stock.ticker} companyName={stock.companyName} data={priceHistory} indicators={stockDetail?.indicators ?? null} height={380} />
     </Panel>
-    <SmartMoneyPanel ticker={stock.ticker} policyRow={policyRow} />
+    <SmartMoneyPanel ticker={stock.ticker} policyRow={policyRow} shard={secShard} />
+  </div>
+
+  <!-- SEC filings: all-filer 13F holders and Form 4 insiders, next to the tracked-fund panel -->
+  <div class="grid xl:grid-cols-2 gap-3 mb-3" data-testid="sec-ownership">
+    <HoldersTable shard={secShard} />
+    <InsiderTable shard={secShard} />
   </div>
 
   <KeyStats
@@ -124,6 +135,10 @@ const trade = isPick ? _tradeProgress() : null;
   />
 
   <div class="mt-3"><AnalysisPanel client:load ticker={stock.ticker} /></div>
+
+  <div class="mt-3">
+    {secShard ? <FinancialsTabs shard={secShard} /> : <Panel title="Financials" source="SEC XBRL"><div class="text-sm text-text-secondary" data-testid="sec-missing">SEC data not yet built for this ticker.</div></Panel>}
+  </div>
 
   <div class="grid lg:grid-cols-3 gap-3 mt-3">
     <div class="lg:col-span-2 space-y-3">

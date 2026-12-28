@@ -1,0 +1,71 @@
+---
+import type { SecShard } from "../../data/sec-types";
+import { fmtNumber, fmtShares, fmtUsdCompact } from "../../data/sec";
+
+interface Props {
+  shard: SecShard | null;
+  limit?: number;
+}
+
+const { shard, limit = 20 } = Astro.props;
+const h = shard?.holders13f ?? null;
+const rows = (h?.rows ?? []).slice(0, limit);
+const noChanges = rows.length > 0 && rows.every((r) => r.changeShares === null);
+const changeClass: Record<string, string> = { ADDED: "text-success", TRIMMED: "text-danger" };
+
+function change(r: { changeShares: number | null; changeType: string | null }): string {
+  if (r.changeShares === null || r.changeType === null) return "n/a";
+  if (r.changeType === "UNCHANGED") return "flat";
+  return `${r.changeShares > 0 ? "+" : ""}${fmtShares(r.changeShares)}`;
+}
+---
+
+<section class="rounded-md border border-border bg-bg-surface p-3" data-testid="holders">
+  <div class="mb-2 flex flex-wrap items-baseline justify-between gap-2">
+    <div class="text-[11px] font-semibold uppercase tracking-wider text-text-primary">
+      Top institutional holders <span class="font-normal text-text-secondary">(context only)</span>
+    </div>
+    {h && <p class="text-xs tabular-nums text-text-secondary">{fmtNumber(h.filers)} filers, period {h.period}</p>}
+  </div>
+
+  {!h || rows.length === 0 ? (
+    <p class="text-sm text-text-secondary">
+      Data set not yet processed for this period{shard ? "" : " (no SEC shard for this ticker)"}.
+    </p>
+  ) : (
+    <div class="overflow-auto max-h-[28rem]">
+      <table class="w-full text-xs tabular-nums">
+        <thead>
+          <tr class="border-b border-border text-left text-text-secondary sticky top-0 bg-bg-surface">
+            <th class="py-1 pr-2 font-medium">Holder</th>
+            <th class="py-1 pr-2 text-right font-medium">Shares</th>
+            <th class="py-1 pr-2 text-right font-medium">Value</th>
+            <th class="py-1 pr-2 text-right font-medium">% of shares</th>
+            <th class="py-1 pr-2 text-right font-medium">Q/Q</th>
+            <th class="py-1 font-medium">Period</th>
+          </tr>
+        </thead>
+        <tbody>
+          {rows.map((r) => (
+            <tr class="border-b border-border/50">
+              <td class="py-0.5 pr-2 text-text-primary">{r.name || `CIK ${r.cik}`}</td>
+              <td class="py-0.5 pr-2 text-right text-text-primary" title={fmtNumber(r.shares)}>{fmtShares(r.shares)}</td>
+              <td class="py-0.5 pr-2 text-right text-text-primary">{fmtUsdCompact(r.value)}</td>
+              <td class="py-0.5 pr-2 text-right text-text-primary">{r.pctOfShares === null ? "-" : `${r.pctOfShares.toFixed(2)}%`}</td>
+              <td class:list={["py-0.5 pr-2 text-right", changeClass[r.changeType ?? ""] ?? "text-text-secondary"]}>{change(r)}</td>
+              <td class="py-0.5 whitespace-nowrap text-text-secondary">{h.period}</td>
+            </tr>
+          ))}
+        </tbody>
+      </table>
+    </div>
+  )}
+
+  {noChanges && <p class="mt-1 text-[11px] text-text-secondary">Q/Q change available next quarter.</p>}
+  <p class="mt-2 text-[11px] text-text-secondary">
+    Source: SEC Form 13F data set ({h?.datasetFile ?? "n/a"}), as filed; values at the period end.
+    Filers up to ~2 weeks after the window may be missing. Parent firms and sub-advisers can report the same shares,
+    so holders are not additive and are never summed into "% institutional". Q/Q compares with the previous
+    quarter's top list; n/a = not in it. % of shares is blank for multi-class tickers. Context only.
+  </p>
+</section>
