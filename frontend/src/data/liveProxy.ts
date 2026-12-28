@@ -3,7 +3,7 @@
  * Only imported by API routes; never bundled into islands.
  */
 
-export const LIVE_SECTIONS = ['quote', 'chart', 'stats', 'analysis', 'news', 'profile'] as const;
+export const LIVE_SECTIONS = ['quote', 'chart', 'stats', 'analysis', 'news', 'profile', 'fit'] as const;
 export type LiveSection = (typeof LIVE_SECTIONS)[number];
 
 const SIDECAR = `http://127.0.0.1:${process.env.FINTEL_LIVE_PORT ?? '8765'}`;

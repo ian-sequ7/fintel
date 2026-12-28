@@ -14,5 +14,7 @@ export const GET: APIRoute = async ({ params, url }) => {
     if (!isValidRange(range)) return json(400, { error: `Invalid range: ${range}` });
     query = `?range=${range}`;
   }
-  return forward(`/${section}/${encodeURIComponent(ticker.toUpperCase())}${query}`);
+  // fit fetches multi-year weekly history for every compared holding, so it needs a longer budget.
+  const timeoutMs = section === 'fit' ? 95_000 : undefined;
+  return forward(`/${section}/${encodeURIComponent(ticker.toUpperCase())}${query}`, timeoutMs);
 };

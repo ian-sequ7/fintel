@@ -36,3 +36,6 @@ data/private/
 # local tooling caches
 .demongrep.db/
 .fastembed_cache/
+
+# Private data and local-only caches (never commit)
+data/local/

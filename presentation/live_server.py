@@ -12,6 +12,7 @@ Routes (GET, JSON):
     /health
     /quote/{T}  /chart/{T}?range=...  /stats/{T}  /analysis/{T}
     /news/{T}   /profile/{T}          /heatmap
+    /fit/{T}    private D4/D5/G7 checks; 404 unless FINTEL_PRIVATE_PORTFOLIO is set
 """
 
 from __future__ import annotations
@@ -22,6 +23,7 @@ import math
 import os
 import re
 import threading
+import time as _time
 from concurrent.futures import ThreadPoolExecutor
 from concurrent.futures import TimeoutError as FutureTimeout
 from datetime import datetime, time, timedelta, timezone
@@ -77,6 +79,8 @@ SECTIONS = ("quote", "chart", "stats", "analysis", "news", "profile")
 
 REQUEST_TIMEOUT = 25.0
 HEATMAP_TIMEOUT = 90.0
+FIT_TIMEOUT = 90.0  # weekly history for the candidate plus every compared holding
+FIT_TTL_SECONDS = 6 * 3600
 SURPRISES_WANTED = 8
 
 
@@ -459,6 +463,8 @@ class LiveService:
     def __init__(self, cache: PersistentCache | None = None, max_workers: int = 8):
         self.cache = cache or PersistentCache(CACHE_DB)
         self._locks: dict[str, threading.Lock] = {}
+        # Private fit results stay in memory only: never the on-disk PersistentCache.
+        self._fit_cache: dict[tuple[str, float], tuple[float, dict]] = {}
         self._locks_guard = threading.Lock()
         self._pool = ThreadPoolExecutor(
             max_workers=max_workers, thread_name_prefix="live"
@@ -510,9 +516,41 @@ class LiveService:
         except FutureTimeout as e:
             raise LiveError(504, f"Upstream timed out after {timeout:.0f}s") from e
 
+    def _fit(self, ticker: str) -> dict:
+        from services.personal_fit import (
+            PortfolioNotConfigured,
+            compute_fit,
+            load_portfolio,
+            portfolio_path,
+        )
+
+        try:
+            path = portfolio_path()
+        except PortfolioNotConfigured:
+            raise LiveError(404, "no private portfolio configured") from None
+        t = validate_ticker(ticker)
+        key = (t, path.stat().st_mtime)  # editing the portfolio invalidates the cache
+        with self._lock_for(f"fit:{t}"):
+            hit = self._fit_cache.get(key)
+            if hit and _time.monotonic() - hit[0] < FIT_TTL_SECONDS:
+                return {**hit[1], "cache": "hit"}
+            try:
+                portfolio = load_portfolio(path)
+            except ValueError:  # message may quote values; keep it out of the response
+                raise LiveError(500, "private portfolio file is invalid") from None
+            payload = {
+                **_clean(compute_fit(portfolio, t, yf)),
+                "source": "Local portfolio + Yahoo weekly returns",
+                "asOf": datetime.now(timezone.utc).isoformat(timespec="seconds"),
+            }
+            self._fit_cache[key] = (_time.monotonic(), payload)
+            return {**payload, "cache": "miss"}
+
     def get(
         self, section: str, ticker: str | None, query: dict[str, list[str]]
     ) -> dict:
+        if section == "fit":
+            return self._run(lambda: self._fit(ticker or ""), FIT_TIMEOUT)
         if section == "heatmap":
             result = self._run(
                 lambda: self._cached_or_fetch(
