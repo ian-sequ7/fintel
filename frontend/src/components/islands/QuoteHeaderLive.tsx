@@ -32,6 +32,9 @@ const FLASH_MS = 700;
 const _usd = (n: number | null | undefined, digits = 2) =>
   n == null || !Number.isFinite(n) ? "—" : n.toLocaleString("en-US", { minimumFractionDigits: digits, maximumFractionDigits: digits });
 
+// SSR sees the NaN placeholder from the stock page; island props serialize it as null. Treat both alike.
+const _missing = (n: number | null | undefined): boolean => n == null || !Number.isFinite(n);
+
 function _compact(n: number | null | undefined): string {
   if (n == null) return "—";
   return new Intl.NumberFormat("en-US", { notation: "compact", maximumFractionDigits: 2 }).format(n);
@@ -42,7 +45,7 @@ function _asOf(iso: string): string {
 }
 
 function _tone(n: number | null | undefined): string {
-  if (n == null || n === 0) return "text-text-secondary";
+  if (n == null || _missing(n) || n === 0) return "text-text-secondary";
   return n > 0 ? "text-success" : "text-danger";
 }
 
@@ -172,7 +175,7 @@ export default function QuoteHeaderLive({ ticker, companyName, bare = false, fal
   }
 
   const flashBg = flash === "up" ? "bg-success/20" : flash === "down" ? "bg-danger/20" : "bg-transparent";
-  const sign = (quote.change ?? 0) > 0 ? "+" : "";
+  const sign = !_missing(quote.change) && (quote.change as number) > 0 ? "+" : "";
 
   return (
     <section
@@ -200,8 +203,8 @@ export default function QuoteHeaderLive({ ticker, companyName, bare = false, fal
           )}
           <span className="font-mono text-3xl font-semibold tabular-nums">{_usd(quote.price)}</span>
           <span className={`ml-3 font-mono text-lg tabular-nums ${_tone(quote.change)}`}>
-            {quote.change == null ? "—" : `${sign}${_usd(quote.change)}`}
-            {quote.changePct != null && ` (${sign}${_usd(quote.changePct)}%)`}
+            {_missing(quote.change) ? "—" : `${sign}${_usd(quote.change)}`}
+            {!_missing(quote.changePct) && ` (${sign}${_usd(quote.changePct)}%)`}
           </span>
         </div>
         <_Range label="Day range" low={quote.dayLow} high={quote.dayHigh} price={quote.price} />
