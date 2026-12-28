@@ -469,7 +469,7 @@ export interface PolicyCheck {
   code: string; // D1-D3, G1-G6
   name: string;
   result: "PASS" | "FAIL" | "N/A" | "UNKNOWN";
-  value: string;
+  value: string | null; // null for vendor-fed checks (shown live)
   source: string;
   as_of: string | null;
 }
@@ -481,11 +481,8 @@ export interface PolicyRow {
   checks: PolicyCheck[];
   notes: string[];
   errors?: string[];
-  sector?: string | null;
-  marketCap?: number | null;
   // Long-term rank: PASS rows only, ranked against each other (1 = best). Never changes the verdict.
   rank?: number;
-  rankScore?: number;
   rankMetrics?: Record<string, number | null>;
   rankSource?: string;
   rankNotes?: string[];

@@ -28,6 +28,8 @@ const checks = (row?.checks ?? []).filter((c) => PUBLIC_CHECK_CODES.includes(c.c
 const reason = (row?.reason ?? "").replace(/\s*\(personal checks[^)]*\)/i, "");
 const notes = [...(row?.notes ?? []), ...(row?.errors ?? [])].filter((n) => !/\b(D4|D5|G7)\b/.test(n));
 const metrics = Object.entries(row?.rankMetrics ?? {});
+// Valuation and drawdown inputs to the rank are vendor data: shown live, not committed.
+const LIVE_ONLY_METRICS = ["Forward P/E", "FCF yield %", "Worst 10y drop %"];
 const passCount = screen?.counts.PASS;
 const sources = [...new Set(checks.map((c) => c.source.split(/[,;(]/)[0].trim()))].join(", ");
 ---
@@ -73,7 +75,7 @@ const sources = [...new Set(checks.map((c) => c.source.split(/[,;(]/)[0].trim())
               <tr class="border-b border-border/60 align-top">
                 <td class="py-1 pr-2 text-text-primary"><span class="font-mono font-semibold">{c.code}</span> <span class="text-text-secondary">{c.name}</span></td>
                 <td class:list={["py-1 pr-2 font-semibold", resultClass[c.result] ?? "text-text-secondary"]}>{c.result}</td>
-                <td class="py-1 pr-2 text-text-primary">{c.value}</td>
+                <td class="py-1 pr-2 text-text-primary">{c.value ?? <span class="text-text-secondary">live (below)</span>}</td>
                 <td class="py-1 pr-2 text-text-secondary">{c.source}</td>
                 <td class="py-1 text-text-secondary whitespace-nowrap">{c.as_of ?? DASH}</td>
               </tr>
@@ -94,6 +96,9 @@ const sources = [...new Set(checks.map((c) => c.source.split(/[,;(]/)[0].trim())
                 <span class="text-text-primary">{v ?? DASH}</span>
               </div>
             ))}
+          </div>
+          <div class="text-[10px] text-text-secondary mt-1" data-testid="rank-live-note">
+            Live only (see "My rules: live values"): {LIVE_ONLY_METRICS.join(", ")}.
           </div>
           {row.rankSource && <div class="text-[10px] text-text-secondary mt-1">Rank source: {row.rankSource}</div>}
         </div>
