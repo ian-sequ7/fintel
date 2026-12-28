@@ -30,8 +30,21 @@ trap 'exit 130' INT TERM
 PYTHONPATH="$PROJECT_ROOT" "$PY" cli.py live --port "$FINTEL_LIVE_PORT" &
 PIDS+=($!)
 
-(cd frontend && exec npx astro dev --port "$ASTRO_PORT") &
+# One server can't bind both families locally (--host localhost => [::1] only,
+# --host 127.0.0.1 => IPv4 only; 0.0.0.0/:: would expose it to the LAN). Use 127.0.0.1.
+(cd frontend && exec npx astro dev --port "$ASTRO_PORT" --host 127.0.0.1) &
 PIDS+=($!)
+
+# Announce the URL once Astro answers.
+(
+    for _ in $(seq 1 120); do
+        if curl -s -o /dev/null -m 1 "http://127.0.0.1:$ASTRO_PORT/"; then
+            echo "dev.sh: Open http://127.0.0.1:$ASTRO_PORT (http://localhost:$ASTRO_PORT also works where localhost resolves to IPv4)"
+            exit 0
+        fi
+        sleep 1
+    done
+) &
 
 # Exit as soon as either process dies, then cleanup stops the other.
 while true; do

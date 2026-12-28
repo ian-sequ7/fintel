@@ -34,7 +34,16 @@ export default function NewsLive({ ticker, fallback, fallbackAsOf }: Props) {
 
   const list = items ?? fallback;
   const foot = meta ?? `Report news feed (RSS headlines)${fallbackAsOf ? ` · as of ${fallbackAsOf}` : ""}`;
-  const shown = list.map((n) => ({ ...n, href: safeHttpUrl(n.link) })).slice(0, 10);
+  const seen = new Set<string>();
+  const shown = list
+    .filter((n) => {
+      const id = n.link || n.title;
+      if (seen.has(id)) return false;
+      seen.add(id);
+      return true;
+    })
+    .map((n) => ({ ...n, id: n.link || n.title, href: safeHttpUrl(n.link) }))
+    .slice(0, 10);
 
   return (
     <PanelShell title="News" foot={foot}>
@@ -43,7 +52,7 @@ export default function NewsLive({ ticker, fallback, fallbackAsOf }: Props) {
       ) : (
         <ul className="space-y-1.5">
           {shown.map((n) => (
-            <li key={`${n.link}-${n.title}`} className="text-xs leading-snug">
+            <li key={n.id} className="text-xs leading-snug">
               {n.href ? (
                 <a href={n.href} target="_blank" rel="noopener noreferrer" className="text-text-primary hover:underline">
                   {n.title}

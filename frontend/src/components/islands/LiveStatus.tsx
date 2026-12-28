@@ -16,10 +16,17 @@ export default function LiveStatus() {
       } catch {
         if (!ctrl.signal.aborted) setUp(false);
       }
-      if (!ctrl.signal.aborted) timer = setTimeout(probe, POLL_MS);
+      if (!ctrl.signal.aborted && document.visibilityState !== "hidden") timer = setTimeout(probe, POLL_MS);
     };
-    void probe();
+    // Pause polling while the tab is hidden; probe immediately when it becomes visible again.
+    const onVisibility = () => {
+      clearTimeout(timer);
+      if (document.visibilityState === "visible") void probe();
+    };
+    document.addEventListener("visibilitychange", onVisibility);
+    if (document.visibilityState !== "hidden") void probe();
     return () => {
+      document.removeEventListener("visibilitychange", onVisibility);
       ctrl.abort();
       clearTimeout(timer);
     };
