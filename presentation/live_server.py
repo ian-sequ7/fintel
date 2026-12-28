@@ -13,6 +13,7 @@ Routes (GET, JSON):
     /quote/{T}  /chart/{T}?range=...  /stats/{T}  /analysis/{T}
     /news/{T}   /profile/{T}          /heatmap
     /fit/{T}    private D4/D5/G7 checks; 404 unless FINTEL_PRIVATE_PORTFOLIO is set
+    /gates/{T}  live D1/D2/D3/G4/G6 values   /marketnews  RSS market headlines
 """
 
 from __future__ import annotations
@@ -76,10 +77,12 @@ TTL_SECONDS = {
     "news": 15 * 60,
     "profile": 7 * 86400,
     "heatmap": 300,
+    "gates": 6 * 3600,
+    "marketnews": 15 * 60,
 }
 QUOTE_TTL_OPEN = 15
 QUOTE_TTL_CLOSED = 300
-SECTIONS = ("quote", "chart", "stats", "analysis", "news", "profile")
+SECTIONS = ("quote", "chart", "stats", "analysis", "news", "profile", "gates")
 
 REQUEST_TIMEOUT = 25.0
 HEATMAP_TIMEOUT = 90.0
@@ -383,6 +386,84 @@ def _fetch_profile(sym: str) -> dict:
     }
 
 
+LIVE_GATE_CODES = ("D1", "D2", "D3", "G4", "G6")
+MARKET_FEEDS = ("google_market", "marketwatch", "cnbc")
+
+
+def _fetch_gates(ticker: str) -> dict:
+    """Live values for the vendor-fed policy checks, using the committed screen's own math."""
+    from datetime import date
+
+    from domain.policy_screen import ScreenInputs, data_checks, gates, load_config
+    from orchestration.policy_screen import _yahoo
+
+    cfg = load_config()
+    x = ScreenInputs(ticker=ticker, as_of=date.today().isoformat())
+    try:
+        for k, v in _yahoo(ticker).items():
+            setattr(x, k, v)
+    except Exception as e:
+        raise LiveError(502, f"Yahoo gate inputs failed for {ticker}: {e}") from e
+    checks = list(data_checks(x, cfg)[0]) + list(gates(x, cfg))
+    return {
+        "checks": [
+            {
+                "code": c.code,
+                "name": c.name,
+                "result": c.result,
+                "value": c.value,
+                "as_of": c.as_of,
+            }
+            for c in checks
+            if c.code in LIVE_GATE_CODES
+        ]
+    }
+
+
+def _fetch_marketnews() -> dict:
+    """Headlines from the RSS feeds the news adapter already uses; fetched locally, never committed."""
+    import urllib.request
+    from email.utils import parsedate_to_datetime
+    from xml.etree import ElementTree as ET
+
+    from adapters.rss import RSS_FEEDS
+
+    items: list[dict] = []
+    errors: list[str] = []
+    for name in MARKET_FEEDS:
+        try:
+            req = urllib.request.Request(
+                RSS_FEEDS[name], headers={"User-Agent": "fintel-live/1.0"}
+            )
+            with urllib.request.urlopen(req, timeout=10) as resp:  # noqa: S310 - fixed https feed URLs
+                root = ET.fromstring(resp.read())
+        except Exception as e:
+            errors.append(f"{name}: {type(e).__name__}")
+            continue
+        for it in root.iter("item"):
+            title = (it.findtext("title") or "").strip()
+            link = (it.findtext("link") or "").strip()
+            if not title or not link:
+                continue
+            published = None
+            try:
+                published = parsedate_to_datetime(it.findtext("pubDate") or "").isoformat()
+            except (TypeError, ValueError):
+                pass
+            items.append(
+                {
+                    "title": title,
+                    "publisher": (it.findtext("source") or name).strip(),
+                    "link": link,
+                    "publishedAt": published,
+                }
+            )
+    if not items:
+        raise LiveError(502, f"No market headlines ({'; '.join(errors) or 'feeds empty'})")
+    items.sort(key=lambda i: i["publishedAt"] or "", reverse=True)
+    return {"items": items[:80], "errors": errors}
+
+
 def load_universe() -> dict[str, dict]:
     """Ticker -> static metadata (sector) for the heatmap, from the committed universe.
 
@@ -632,6 +713,13 @@ class LiveService:
                 HEATMAP_TIMEOUT,
             )
             return result
+        if section == "marketnews":
+            return self._run(
+                lambda: self._cached_or_fetch(
+                    "marketnews", "__marketnews__", TTL_SECONDS["marketnews"], _fetch_marketnews
+                ),
+                REQUEST_TIMEOUT,
+            )
         if section not in SECTIONS:
             raise LiveError(
                 404, f"Unknown section {section!r}; expected one of {SECTIONS}"
@@ -655,6 +743,7 @@ class LiveService:
             "analysis": lambda: _fetch_analysis(sym),
             "news": lambda: _fetch_news(sym),
             "profile": lambda: _fetch_profile(sym),
+            "gates": lambda: _fetch_gates(t),
         }
         result = self._run(
             lambda: self._cached_or_fetch(
@@ -701,6 +790,8 @@ def _make_handler(service: LiveService) -> type[BaseHTTPRequestHandler]:
                 query = parse_qs(url.query)
                 if parts == ["health"]:
                     self._send(200, {"status": "ok", "marketState": market_state()})
+                elif parts == ["marketnews"]:
+                    self._send(200, service.get("marketnews", None, query))
                 elif parts == ["heatmap"]:
                     self._send(200, service.get("heatmap", None, query))
                 elif len(parts) == 2:

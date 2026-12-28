@@ -3,12 +3,12 @@ import Layout from "../layouts/Layout.astro";
 import MetricCard from "../components/primitives/MetricCard.astro";
 import Card from "../components/primitives/Card.astro";
 import RiskCard from "../components/composed/RiskCard.astro";
-import NewsCard from "../components/composed/NewsCard.astro";
+import MarketNewsLive from "../components/islands/MarketNewsLive";
 import MarketStatus from "../components/islands/MarketStatus";
 import {
   getMacroRisks,
   getMacroData,
-  getNews,
+  getUniverse,
   getGeneratedAt,
   formatRelativeTime,
   getPolicyScreen,
@@ -17,28 +17,18 @@ import {
 // Load data
 const macroData = getMacroData();
 const macroRisks = getMacroRisks();
-const latestNews = getNews("all");
+const sectorOf = new Map(getUniverse().map((u) => [u.ticker, u.sector ?? null]));
 const generatedAt = getGeneratedAt();
 
 // Top policy passes: PASS rows by rank (market cap when rank is absent)
 const policyScreen = getPolicyScreen();
 const topPasses = (policyScreen?.rows ?? [])
   .filter((r) => r.verdict === "PASS")
-  .sort((a, b) =>
-    (a.rank ?? Infinity) - (b.rank ?? Infinity) ||
-    (b.marketCap ?? 0) - (a.marketCap ?? 0)
-  )
+  .sort((a, b) => (a.rank ?? Infinity) - (b.rank ?? Infinity) || a.ticker.localeCompare(b.ticker))
   .slice(0, 10);
 
 const highRiskCount = macroRisks.filter((r) => r.severity === "high").length;
-const newsCount = latestNews.length;
 
-// Market sentiment display
-const sentimentLabels = {
-  up: "Bullish",
-  down: "Bearish",
-  flat: "Neutral",
-};
 ---
 
 <Layout title="Overview" description="Dashboard overview with market metrics, top Policy Screen passes, macro risks, and latest financial news.">
@@ -58,18 +48,9 @@ const sentimentLabels = {
   <!-- 1. Metrics strip -->
   <div class="grid grid-cols-2 lg:grid-cols-4 gap-4 mb-8">
     <MetricCard
-      label="Market Sentiment (VIX-based)"
-      value={sentimentLabels[macroData.marketSentiment]}
-      trend={macroData.marketSentiment === "up" ? "up" : macroData.marketSentiment === "down" ? "down" : "stable"}
-    />
-    <MetricCard
       label="High Risks"
       value={highRiskCount}
       trend={highRiskCount > 1 ? "down" : highRiskCount === 0 ? "up" : "stable"}
-    />
-    <MetricCard
-      label="News"
-      value={newsCount}
     />
   </div>
 
@@ -103,8 +84,7 @@ const sentimentLabels = {
               <tr class="text-left text-text-secondary border-b border-border">
                 <th class="py-2 pr-4 font-medium">Ticker</th>
                 <th class="py-2 pr-4 font-medium">Rank</th>
-                <th class="py-2 pr-4 font-medium">Score</th>
-                <th class="py-2 font-medium">Sector</th>
+                                <th class="py-2 font-medium">Sector</th>
               </tr>
             </thead>
             <tbody>
@@ -114,8 +94,7 @@ const sentimentLabels = {
                     <a href={`/stock/${row.ticker}`} class="font-mono font-semibold text-accent hover:underline">{row.ticker}</a>
                   </td>
                   <td class="py-2 pr-4">{row.rank ?? "–"}</td>
-                  <td class="py-2 pr-4">{row.rankScore != null ? row.rankScore.toFixed(2) : "–"}</td>
-                  <td class="py-2 text-text-secondary">{row.sector ?? "–"}</td>
+                  <td class="py-2 text-text-secondary">{(sectorOf.get(row.ticker) ?? "–").replace(/_/g, " ")}</td>
                 </tr>
               ))}
             </tbody>
@@ -156,16 +135,6 @@ const sentimentLabels = {
       </a>
     </div>
 
-    {latestNews.length === 0 ? (
-      <Card>
-        <p class="text-text-secondary text-center py-4">No news articles available.</p>
-      </Card>
-    ) : (
-      <div class="space-y-3">
-        {latestNews.slice(0, 5).map((news) => (
-          <NewsCard news={news} compact />
-        ))}
-      </div>
-    )}
+    <MarketNewsLive client:load limit={5} />
   </section>
 </Layout>

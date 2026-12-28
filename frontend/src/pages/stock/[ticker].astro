@@ -15,6 +15,7 @@ import MyFitPanel from "../../components/islands/MyFitPanel";
 import ProfileLive from "../../components/islands/ProfileLive";
 import NewsLive from "../../components/islands/NewsLive";
 import { WatchlistButton } from "../../components/islands/WatchlistManager";
+import PolicyGatesLive from "../../components/islands/PolicyGatesLive";
 import { getUniverse, getPolicyScreen } from "../../data/report";
 import { getSecShard } from "../../data/sec";
 import { DASH } from "../../data/stockView";
@@ -92,6 +93,12 @@ const verdictVariant = { PASS: "bullish", FAIL: "bearish", INCOMPLETE: "caution"
   <div class="grid lg:grid-cols-3 gap-3 mt-3">
     <div class="lg:col-span-2 space-y-3">
       <PolicyPanel row={policyRow} ticker={stock.ticker} />
+      <PolicyGatesLive
+        client:load
+        ticker={stock.ticker}
+        committed={Object.fromEntries((policyRow?.checks ?? []).map((c) => [c.code, c.result]))}
+        committedAsOf={getPolicyScreen()?.generatedAt?.slice(0, 10)}
+      />
       <MyFitPanel client:only="react" ticker={stock.ticker} />
       <ProfileLive
         client:load

@@ -30,6 +30,7 @@ SCHEMA = 1
 ROOT = Path(__file__).resolve().parent.parent
 SHARD_DIR = ROOT / "frontend" / "public" / "data" / "sec"
 REPORT_PATH = ROOT / "frontend" / "src" / "data" / "report.json"
+UNIVERSE_PATH = ROOT / "config" / "universe.json"
 HOLDERS_CACHE = sec_13f_dataset.CACHE_DIR
 SEC_GATE_CODES = frozenset({"G1", "G2", "G3", "G5"})  # explicit allowlist: never Yahoo-fed checks
 SOURCE_FORMS = ("10-K", "10-Q", "20-F", "40-F")
@@ -45,10 +46,10 @@ TIME_BUDGET_S = 2400  # whole run; the next run resumes (shards are the cache)
 STATEMENTS_VERSION = 3
 
 
-def universe_from_report(path: Path = REPORT_PATH) -> list[str]:
-    """Tickers in report.json allStocks (the universe the pipeline screens)."""
+def universe_from_report(path: Path = UNIVERSE_PATH) -> list[str]:
+    """Tickers in the committed universe (config/universe.json)."""
     data = json.loads(path.read_text())
-    return sorted({s["ticker"] for s in data.get("allStocks", []) if s.get("ticker")})
+    return sorted({s["ticker"] for s in data.get("tickers", []) if s.get("ticker")})
 
 
 def read_shard(ticker: str, shard_dir: Path = SHARD_DIR) -> dict | None:

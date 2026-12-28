@@ -39,8 +39,8 @@ PYTHONPATH=. python scripts/generate_frontend_data.py
 
 # Check if data was generated
 if [[ -f "frontend/src/data/report.json" ]]; then
-    STOCK_COUNT=$(cat frontend/src/data/report.json | python -c "import sys,json; print(len(json.load(sys.stdin).get('allStocks', [])))")
-    log "Success: Generated data for $STOCK_COUNT stocks"
+    ROW_COUNT=$(python -c "import json; print(len(json.load(open('frontend/src/data/report.json'))['policyScreen']['rows']))")
+    log "Success: policy screen has $ROW_COUNT rows"
 else
     log "ERROR: report.json not found"
     exit 1

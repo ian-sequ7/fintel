@@ -174,7 +174,7 @@ export interface MacroAlarm {
 export interface MacroContext {
   indicators: MacroIndicator[];
   risks: MacroRisk[];
-  marketSentiment: Trend;
+  marketSentiment?: Trend;
   lastUpdated: string;
   ruleC?: MacroAlarm;
 }
@@ -449,50 +449,20 @@ export interface ReportMeta {
 export interface FinancialReport {
   generatedAt: string; // ISO date string
   version: string;
-  watchlist: string[];
+  watchlist?: string[];
 
   // Optional metadata for incremental updates
   pricesUpdatedAt?: string;
   meta?: ReportMeta;
 
-  // Stock picks by timeframe
-  picks: {
-    short: StockPick[];
-    medium: StockPick[];
-    long: StockPick[];
-  };
-
-  // Detailed stock data with price history (lazy-loaded from /data/stockDetails.json)
-  stockDetails?: Record<string, StockDetail>;
-
-  // All S&P 500 stocks with prices (lazy-loaded from /data/allStocks.json)
-  allStocks?: LiteStock[];
-
   // Macro data
   macro: MacroContext;
-
-  // News
-  news: {
-    market: NewsItem[];
-    company: NewsItem[];
-  };
-
-  // Smart Money (lazy-loaded from /data/smartMoney.json)
-  smartMoney?: SmartMoneyContext;
-
-  // Daily Briefing
-  briefing?: DailyBriefing;
-
-  // Backtest/Performance Results
-  backtest?: BacktestContext;
 
   // Policy screen (IPS rule 9). Personal checks D4/D5/G7 are never in this public data.
   policyScreen?: PolicyScreen;
   // Verified 13F + NANC context (optional; older reports lack it)
   smartMoneyV2?: SmartMoneyV2;
 
-  // Summary metrics
-  summary: ReportSummary;
 }
 
 export interface PolicyCheck {
