@@ -44,7 +44,7 @@ jobs:
 
       - name: Run data pipeline
         run: |
-          PYTHONPATH=. python scripts/generate_frontend_data.py
+          PYTHONPATH=. python scripts/generate_frontend_data.py --sec-shards
         env:
           # Add any API keys here if needed
           FINTEL_FINNHUB_KEY: ${{ secrets.FINTEL_FINNHUB_KEY }}
@@ -68,7 +68,7 @@ jobs:
           git config --local user.name "github-actions[bot]"
 
           # Stage first so brand-new (untracked) files count as changes too
-          git add frontend/src/data/report.json frontend/public/data/*.json
+          git add frontend/src/data/report.json frontend/public/data/*.json frontend/public/data/sec/
           # OpenFIGI CUSIP->ticker cache (adapters/openfigi.py); persists newly resolved CUSIPs
           if [ -f data/cusip_tickers.json ]; then git add data/cusip_tickers.json; fi
 

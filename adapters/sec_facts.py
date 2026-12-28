@@ -163,11 +163,11 @@ def _rows(gaap: dict, tags: list[str], unit: str = "USD") -> list[tuple[str, dic
 
 
 def durations(
-    gaap: dict, tags: list[str]
+    gaap: dict, tags: list[str], unit: str = "USD"
 ) -> dict[tuple[str, str], tuple[float, str, str]]:
     """(start, end) -> (value, tag, filed); latest-filed wins across all tags."""
     out: dict[tuple[str, str], tuple[float, str, str]] = {}
-    for tag, r in _rows(gaap, tags):
+    for tag, r in _rows(gaap, tags, unit):
         if "start" not in r:
             continue
         k = (r["start"], r["end"])
@@ -188,9 +188,9 @@ def instants(gaap: dict, tags: list[str]) -> dict[str, tuple[float, str, str]]:
     return out
 
 
-def quarterly(gaap: dict, tags: list[str]) -> dict[str, float]:
+def quarterly(gaap: dict, tags: list[str], unit: str = "USD") -> dict[str, float]:
     """Quarter end -> value. Uses direct ~3-month facts, else YTD differencing."""
-    d = durations(gaap, tags)
+    d = durations(gaap, tags, unit)
     q: dict[str, float] = {}
     for (s, e), (v, _, _) in d.items():
         if 80 <= _days({"start": s, "end": e}) <= 100:
@@ -230,7 +230,7 @@ def ttm(q: dict[str, float]) -> tuple[float, str] | None:
 
 
 def first_quarterly(
-    gaap: dict, tag_groups: list[str]
+    gaap: dict, tag_groups: list[str], unit: str = "USD"
 ) -> tuple[dict[str, float], str | None]:
     """Pick the tag whose quarters are most recent (ties: earlier in the list).
 
@@ -239,7 +239,7 @@ def first_quarterly(
     """
     best: tuple[dict[str, float], str | None] = ({}, None)
     for t in tag_groups:
-        q = quarterly(gaap, [t])
+        q = quarterly(gaap, [t], unit)
         if q and (not best[0] or max(q) > max(best[0])):
             best = (q, t)
     return best
@@ -401,7 +401,9 @@ def frames_revenue_growth(today: dt.date | None = None) -> tuple[dict[int, float
 
 def ticker_cik_map() -> dict[str, int]:
     data = _cached("company_tickers.json", TICKERS_URL, 24 * 7)
-    return {row["ticker"].upper(): int(row["cik_str"]) for row in data.values()}
+    return {
+        row["ticker"].upper().replace(".", "-"): int(row["cik_str"]) for row in data.values()
+    }
 
 
 # ---------------------------------------------------------------------------
@@ -568,3 +570,156 @@ def get_annual_metrics(
     if metrics["rev_cagr_5y_%"] is None and metrics["opm_avg_%"] is None:
         return metrics, notes, "UNVERIFIED: no 10-K annual facts (foreign filer?)"
     return metrics, notes, "SEC XBRL 10-K"
+
+
+# ---------------------------------------------------------------------------
+# Financial statements for the stock page (shard `financials`)
+# ---------------------------------------------------------------------------
+
+STATEMENT_FLOW_LINES: dict[str, tuple[list[str], str]] = {
+    "revenue": (REVENUE_TAGS, "USD"),
+    "grossProfit": (["GrossProfit"], "USD"),
+    "operatingIncome": (OPERATING_INCOME_TAGS, "USD"),
+    "netIncome": (NET_INCOME_TAGS, "USD"),
+    "epsDiluted": (["EarningsPerShareDiluted"], "USD/shares"),
+    "ocf": (OCF_TAGS, "USD"),
+    "capex": (CAPEX_TAGS, "USD"),
+    "sbc": (SBC_TAGS, "USD"),
+}
+STATEMENT_INSTANT_LINES: dict[str, list[str]] = {
+    "cash": CASH_TAGS,
+    "totalAssets": ["Assets"],
+    "totalLiabilities": ["Liabilities"],
+    "equity": EQUITY_TAGS,
+    "debt": DEBT_NONCURRENT_TAGS,
+}
+ANNUAL_PERIODS = 10
+QUARTERLY_PERIODS = 12
+
+
+def _clean(v: float, unit: str) -> float | int:
+    return round(v, 4) if unit != "USD" else int(round(v))
+
+
+def _pick(series_by_tag: list[tuple[str, dict]]) -> tuple[dict, str | None]:
+    """One tag per line: the tag whose newest period is latest (ties: earlier in the list).
+    Stops a retired tag from shadowing the one the company files today, and never mixes tags."""
+    best: tuple[dict, str | None] = ({}, None)
+    for tag, s in series_by_tag:
+        if s and (not best[0] or max(s) > max(best[0])):
+            best = (s, tag)
+    return best
+
+
+def _assemble(
+    lines: dict[str, dict], tags: dict[str, str | None], units: dict[str, str], n: int
+) -> dict:
+    periods = sorted({k for s in lines.values() for k in s})[-n:]
+    out_lines = {
+        name: [None if k not in s else _clean(s[k], units.get(name, "USD")) for k in periods]
+        for name, s in lines.items()
+    }
+    if "ocf" in lines and "capex" in lines:  # fcf is derived: only where both exist
+        out_lines["fcf"] = [
+            None if o is None or c is None else o - c
+            for o, c in zip(out_lines["ocf"], out_lines["capex"], strict=True)
+        ]
+        tags["fcf"] = "ocf - capex"
+    return {"periods": periods, "lines": out_lines, "tags": {k: v for k, v in tags.items() if v}}
+
+# Per-share facts are restated for splits only by filings made after the split, so a period that
+# only appears in older filings stays on the old basis. Splits are detected from periods that two
+# filings report with a split-like ratio, then older rows are rescaled to the newest basis.
+_SPLIT_RATIOS = sorted(
+    {float(k) for k in range(2, 51)} | {1.5, 2.5, 3.5} | {1 / k for k in range(2, 51)} | {2 / 3, 0.4, 2 / 7}
+)
+
+
+def _split_ratio(old: float, new: float) -> float | None:
+    """old/new when it matches a split ratio (EPS rounds to cents, so allow rounding slack)."""
+    if old == 0 or new == 0 or (old > 0) != (new > 0):
+        return None
+    for k in _SPLIT_RATIOS:
+        if abs(old - k * new) <= max(0.01 * abs(old), 0.005 * (k + 1)):
+            return k
+    return None
+
+
+def split_adjust_rows(rows: list[dict]) -> list[dict]:
+    """Rows of one per-share tag rescaled onto the basis of the newest filing.
+
+    A split needs two or more periods agreeing on (ratio, filing window) so one restated
+    period cannot rescale the history.
+    """
+    by_period: dict[tuple[str, str], dict[str, float]] = {}
+    for r in rows:
+        if "start" in r and r.get("filed"):
+            by_period.setdefault((r["start"], r["end"]), {})[r["filed"]] = float(r["val"])
+    pairs: list[tuple[str, str, float]] = []  # (old filed, next filed, ratio)
+    for vals in by_period.values():
+        filed = sorted(vals)
+        for a, b in zip(filed, filed[1:]):
+            k = _split_ratio(vals[a], vals[b])
+            if k is not None:
+                pairs.append((a, b, k))
+    events: list[tuple[str, float]] = []  # (rows filed <= date are pre-split, ratio)
+    for k in sorted({k for _, _, k in pairs}):
+        grp = sorted(p for p in pairs if p[2] == k)
+        cluster = [grp[0]]
+        for p in grp[1:] + [None]:
+            if p is not None and p[0] < min(c[1] for c in cluster):
+                cluster.append(p)
+                continue
+            if len(cluster) >= 2:
+                events.append((max(c[0] for c in cluster), k))
+            cluster = [p] if p is not None else []
+    if not events:
+        return rows
+    out = []
+    for r in rows:
+        f = 1.0
+        for d, k in events:
+            if r.get("filed", "") <= d:
+                f *= k
+        out.append({**r, "val": r["val"] / f} if f != 1.0 else r)
+    return out
+
+
+def statements(facts: dict) -> dict:
+    """{annual, quarterly} income statement, balance sheet and cash flow lines from companyfacts.
+
+    Annual uses 10-K facts only. Quarterly uses direct quarter facts, else YTD differencing,
+    else Q4 = FY - (Q1+Q2+Q3) (see `quarterly`). Each line uses ONE tag, recorded under `tags`.
+    EPS Q4 is derived the same way and is approximate. A company with no us-gaap facts
+    (foreign filer) gets empty periods.
+    """
+    gaap = facts.get("facts", {}).get("us-gaap") or {}
+    if not gaap:
+        empty = {"periods": [], "lines": {}, "tags": {}}
+        return {"annual": empty, "quarterly": dict(empty)}
+
+    a_lines: dict[str, dict] = {}
+    q_lines: dict[str, dict] = {}
+    a_tags: dict[str, str | None] = {}
+    q_tags: dict[str, str | None] = {}
+    units: dict[str, str] = {}
+    for name, (tags, unit) in STATEMENT_FLOW_LINES.items():
+        units[name] = unit
+        if unit == "USD/shares":
+            gaap = {**gaap, **{
+                t: {**gaap[t], "units": {**gaap[t]["units"], unit: split_adjust_rows(gaap[t]["units"][unit])}}
+                for t in tags if unit in gaap.get(t, {}).get("units", {})
+            }}
+        series, a_tags[name] = _pick([(t, {k: v for k, (v, _) in _annual(gaap, [t], unit=unit).items()}) for t in tags])
+        a_lines[name] = series
+        q_lines[name], q_tags[name] = first_quarterly(gaap, tags, unit)
+    quarter_ends = set(q_lines["revenue"]) | set(q_lines["netIncome"])
+    for name, tags in STATEMENT_INSTANT_LINES.items():
+        series, a_tags[name] = _pick([(t, {k: v for k, (v, _) in _annual(gaap, [t], instant=True).items()}) for t in tags])
+        a_lines[name] = series
+        inst, q_tags[name] = _pick([(t, {k: v for k, (v, _, _) in instants(gaap, [t]).items()}) for t in tags])
+        q_lines[name] = {k: v for k, v in inst.items() if k in quarter_ends}
+    return {
+        "annual": _assemble(a_lines, a_tags, units, ANNUAL_PERIODS),
+        "quarterly": _assemble(q_lines, q_tags, units, QUARTERLY_PERIODS),
+    }

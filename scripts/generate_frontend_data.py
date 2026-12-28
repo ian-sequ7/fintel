@@ -5,8 +5,10 @@ Generate frontend report data from pipeline.
 Runs the pipeline and exports data in the format expected by the Astro frontend.
 """
 
+import argparse
 import json
 import sys
+import time
 from concurrent.futures import ThreadPoolExecutor, as_completed
 from datetime import datetime, timezone
 from pathlib import Path
@@ -1036,7 +1038,21 @@ def generate_report_json(result, config: PipelineConfig, stock_details: dict, sp
     }
 
 
+SHARDS_DEADLINE_S = 48 * 60  # script-relative; leaves ~12 min of the 60 for checkout/commit
+
+
 def main():
+    parser = argparse.ArgumentParser(description="Generate frontend data")
+    parser.add_argument(
+        "--sec-shards",
+        action="store_true",
+        help="also write frontend/public/data/sec/{TICKER}.json (SEC Form 4, 13F holders, statements)",
+    )
+    args = parser.parse_args()
+    run_start = time.monotonic()
+    from adapters import sec_form4
+
+    sec_form4.enable_run_cache()  # insider context and SEC shards share Form 4 fetches
     print("Running fintel pipeline...")
 
     # Get database reference
@@ -1154,6 +1170,24 @@ def main():
     print(f"Total picks: {report['summary']['totalPicks']}")
     print(f"Avg conviction: {report['summary']['avgConviction']:.0%}")
     print(f"Top sector: {report['summary']['topSector']}")
+
+    if args.sec_shards:
+        # Per-ticker SEC shards (context only). Never raises; incremental via committed shards.
+        from orchestration.sec_shards import build_shards
+
+        print("\nBuilding SEC shards...")
+        universe = sorted({s["ticker"] for s in report.get("allStocks", []) if s.get("ticker")})
+        # Last step, after report.json is written: a timeout here must not cost the refreshed data.
+        # Hard wall-clock deadline for the whole script (job timeout is 60 min, commit step follows).
+        res = build_shards(
+            universe,
+            policy_rows=policy_screen.get("rows"),
+            deadline=run_start + SHARDS_DEADLINE_S,
+        )
+        print(f"  {res['written']} written, {res['unchanged']} unchanged, {len(res['errors'])} errors")
+        for err in res["errors"][:10]:
+            print(f"  - {err}")
+
 
     # Show sample stock detail (from the split file). Debug output only: never fail the run.
     sample_ticker = list(stock_details.keys())[0] if stock_details else None
