@@ -23,6 +23,7 @@ import json
 import logging
 import re
 import shutil
+import threading
 from collections.abc import Callable
 from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
@@ -38,6 +39,7 @@ MIN_MARKET_CAP = 1e10
 EXCHANGES = ("NMS", "NYQ", "NGM", "NCM", "ASE")
 PAGE_SIZE = 250  # Yahoo rejects size > 250
 MAX_AGE_DAYS = 7
+SCREEN_TIMEOUT_S = 180  # whole paginated screen; yf.screen has no timeout of its own
 SEC_EXCHANGE_NAMES = {"Nasdaq", "NYSE"}
 SEC_EXCHANGE_URL = "https://www.sec.gov/files/company_tickers_exchange.json"
 
@@ -266,9 +268,10 @@ def load_cik_map(cache_path: Path | None = None) -> dict[str, int]:
 
 def read_universe(path: Path = UNIVERSE_PATH) -> dict | None:
     try:
-        return json.loads(path.read_text())
+        data = json.loads(path.read_text())
     except (OSError, json.JSONDecodeError):
         return None
+    return data if isinstance(data, dict) else None
 
 
 def is_fresh(
@@ -302,11 +305,34 @@ def write_universe(
         shutil.copyfile(path, frontend_copy)
 
 
-def build(cik_cache: Path | None = None) -> dict:
-    """Screener first, SEC+fast_info fallback, always unioned with the index members."""
+def _run_with_timeout(fn: Callable[[], list[dict]], timeout_s: float) -> list[dict]:
+    """Run fn in a daemon thread so a hung request cannot outlive the caller's deadline."""
+    box: dict[str, object] = {}
+
+    def target() -> None:
+        try:
+            box["rows"] = fn()
+        except BaseException as e:  # re-raised in the caller
+            box["err"] = e
+
+    t = threading.Thread(target=target, daemon=True)
+    t.start()
+    t.join(timeout_s)
+    if t.is_alive():
+        raise TimeoutError(f"Yahoo screener exceeded {timeout_s:.0f}s")
+    if "err" in box:
+        raise box["err"]  # type: ignore[misc]
+    return box["rows"]  # type: ignore[return-value]
+
+
+def build(cik_cache: Path | None = None, allow_fallback: bool = True) -> dict:
+    """Screener first, SEC+fast_info fallback, always unioned with the index members.
+    The fallback takes minutes, so CI passes allow_fallback=False and keeps the stale file."""
     try:
-        rows = screen_us_large_caps()
+        rows = _run_with_timeout(screen_us_large_caps, SCREEN_TIMEOUT_S)
     except Exception as e:
+        if not allow_fallback:
+            raise
         log.warning("Yahoo screener failed (%s); using SEC list fallback", e)
         from adapters import sec_facts
 
@@ -319,7 +345,10 @@ def build(cik_cache: Path | None = None) -> dict:
 
 
 def ensure_universe(
-    force: bool = False, path: Path = UNIVERSE_PATH, cik_cache: Path | None = None
+    force: bool = False,
+    path: Path = UNIVERSE_PATH,
+    cik_cache: Path | None = None,
+    allow_fallback: bool = True,
 ) -> dict | None:
     """Reuse the file when under a week old, else rebuild. Never raises: on failure the stale
     file (or None) is returned so the pipeline can fall back to allStocks."""
@@ -327,7 +356,8 @@ def ensure_universe(
     if not force and is_fresh(current):
         return current
     try:
-        fresh = build(cik_cache)
+        fresh = build(cik_cache, allow_fallback)
+        write_universe(fresh, path, FRONTEND_COPY if path == UNIVERSE_PATH else None)
     except Exception as e:
         log.warning(
             "universe rebuild failed (%s); keeping %s",
@@ -335,7 +365,6 @@ def ensure_universe(
             "stale file" if current else "nothing",
         )
         return current
-    write_universe(fresh, path, FRONTEND_COPY if path == UNIVERSE_PATH else None)
     return fresh
 
 

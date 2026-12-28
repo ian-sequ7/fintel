@@ -1082,7 +1082,7 @@ def main():
 
     # Policy screen first: its PASS rows decide which tickers get detail pages
     # Weekly-refreshed universe (US-listed >= $10B + index members); None falls back to allStocks.
-    universe = ensure_universe()
+    universe = ensure_universe(allow_fallback=False)  # fallback takes minutes: not in CI
     universe_tickers = [t["ticker"] for t in universe["tickers"]] if universe else None
     policy_screen = build_policy_screen(
         list(sp500_prices.values()) if sp500_prices else [], universe_tickers

@@ -30,7 +30,7 @@ const POLL_CLOSED_MS = 5 * 60_000;
 const FLASH_MS = 700;
 
 const _usd = (n: number | null | undefined, digits = 2) =>
-  n == null ? "—" : n.toLocaleString("en-US", { minimumFractionDigits: digits, maximumFractionDigits: digits });
+  n == null || !Number.isFinite(n) ? "—" : n.toLocaleString("en-US", { minimumFractionDigits: digits, maximumFractionDigits: digits });
 
 function _compact(n: number | null | undefined): string {
   if (n == null) return "—";
