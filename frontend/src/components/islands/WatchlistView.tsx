@@ -5,23 +5,13 @@ import {
   updateWatchlistNotes,
   type WatchlistStock,
 } from "./WatchlistManager";
-import { getStockDetails } from "../../data/lazy";
+import { live, type LiveQuote } from "../../data/live";
 
-interface StockDetail {
-  ticker: string;
-  companyName: string;
+interface QuoteRow {
   currentPrice: number;
   priceChange: number;
   priceChangePercent: number;
-  convictionScore: number;
-  timeframe: string;
-  sector: string;
-  entryPrice?: number;
-  targetPrice?: number;
-}
-
-interface Props {
-  stockDetails?: Record<string, StockDetail>;
+  marketState: string;
 }
 
 function _formatPrice(price?: number): string {
@@ -42,28 +32,17 @@ function _formatRelativeTime(isoDate: string): string {
   return date.toLocaleDateString();
 }
 
-export default function WatchlistView({ stockDetails: initialStockDetails }: Props) {
+export default function WatchlistView() {
   const [watchlist, setWatchlist] = useState<WatchlistStock[]>([]);
   const [mounted, setMounted] = useState(false);
   const [editingNotes, setEditingNotes] = useState<string | null>(null);
   const [noteText, setNoteText] = useState("");
-  const [stockDetails, setStockDetails] = useState<Record<string, StockDetail>>(initialStockDetails ?? {});
-  const [loading, setLoading] = useState(!initialStockDetails);
+  const [stockDetails, setStockDetails] = useState<Record<string, QuoteRow>>({});
+  const [sidecarDown, setSidecarDown] = useState(false);
 
   useEffect(() => {
     setMounted(true);
     setWatchlist(_getWatchlist());
-
-    // Lazy load stock details if not provided
-    if (!initialStockDetails) {
-      getStockDetails().then((data) => {
-        setStockDetails(data as Record<string, StockDetail>);
-        setLoading(false);
-      }).catch((err) => {
-        console.error("Failed to load stock details:", err);
-        setLoading(false);
-      });
-    }
 
     const handleUpdate = () => setWatchlist(_getWatchlist());
     window.addEventListener("watchlist-updated", handleUpdate);
@@ -74,6 +53,31 @@ export default function WatchlistView({ stockDetails: initialStockDetails }: Pro
       window.removeEventListener("storage", handleUpdate);
     };
   }, []);
+
+  const tickerKey = watchlist.map((w) => w.ticker).join(",");
+  useEffect(() => {
+    if (!tickerKey) return;
+    const ctrl = new AbortController();
+    setSidecarDown(false);
+    for (const t of tickerKey.split(",")) {
+      live.quote(t, ctrl.signal).then(
+        (q: LiveQuote) =>
+          setStockDetails((prev) => ({
+            ...prev,
+            [t]: {
+              currentPrice: q.price,
+              priceChange: q.change ?? 0,
+              priceChangePercent: q.changePct ?? 0,
+              marketState: q.marketState,
+            },
+          })),
+        (e) => {
+          if (!ctrl.signal.aborted && e?.sidecarDown) setSidecarDown(true);
+        },
+      );
+    }
+    return () => ctrl.abort();
+  }, [tickerKey]);
 
   const handleRemove = useCallback((ticker: string) => {
     removeFromWatchlist(ticker);
@@ -119,7 +123,7 @@ export default function WatchlistView({ stockDetails: initialStockDetails }: Pro
   }
 
   // Calculate portfolio summary
-  const { totalValue, totalChange, avgConviction } = useMemo(() => {
+  const { totalValue, totalChange } = useMemo(() => {
     const totalValue = watchlist.reduce((sum, item) => {
       const detail = stockDetails[item.ticker];
       return sum + (detail?.currentPrice || 0);
@@ -130,17 +134,17 @@ export default function WatchlistView({ stockDetails: initialStockDetails }: Pro
       return sum + (detail?.priceChange || 0);
     }, 0);
 
-    const avgConviction =
-      watchlist.reduce((sum, item) => {
-        const detail = stockDetails[item.ticker];
-        return sum + (detail?.convictionScore || 0);
-      }, 0) / watchlist.length;
 
-    return { totalValue, totalChange, avgConviction };
+    return { totalValue, totalChange };
   }, [watchlist, stockDetails]);
 
   return (
     <div>
+      {sidecarDown && (
+        <div className="mb-4 rounded border border-border bg-bg-surface p-3 text-sm text-text-secondary" data-testid="live-down">
+          Live quotes are off. Start the local sidecar with <code className="font-mono">npm run terminal</code> to see prices.
+        </div>
+      )}
       {/* Summary cards */}
       <div className="grid grid-cols-2 md:grid-cols-4 gap-4 mb-6">
         <div className="bg-bg-surface border border-border rounded-lg p-4">
@@ -174,10 +178,10 @@ export default function WatchlistView({ stockDetails: initialStockDetails }: Pro
         </div>
         <div className="bg-bg-surface border border-border rounded-lg p-4">
           <p className="text-xs text-text-secondary uppercase tracking-wide mb-1">
-            Avg Conviction
+            Prices
           </p>
           <p className="text-2xl font-bold text-text-primary">
-            {Math.round(avgConviction * 100)}%
+            {Object.keys(stockDetails).length}/{watchlist.length} live
           </p>
         </div>
       </div>
@@ -198,7 +202,7 @@ export default function WatchlistView({ stockDetails: initialStockDetails }: Pro
                   Change
                 </th>
                 <th className="text-center p-4 text-text-secondary font-medium text-sm">
-                  Conviction
+                  Session
                 </th>
                 <th className="text-left p-4 text-text-secondary font-medium text-sm">
                   Notes
@@ -249,21 +253,7 @@ export default function WatchlistView({ stockDetails: initialStockDetails }: Pro
                         : "-"}
                     </td>
                     <td className="p-4 text-center">
-                      {detail ? (
-                        <span
-                          className={`inline-block px-2 py-1 rounded text-sm font-medium ${
-                            detail.convictionScore >= 0.7
-                              ? "bg-success/20 text-success"
-                              : detail.convictionScore >= 0.4
-                                ? "bg-warning/20 text-warning"
-                                : "bg-danger/20 text-danger"
-                          }`}
-                        >
-                          {Math.round(detail.convictionScore * 100)}%
-                        </span>
-                      ) : (
-                        "-"
-                      )}
+                      {detail ? <span className="text-text-secondary text-sm">{detail.marketState}</span> : "-"}
                     </td>
                     <td className="p-4 max-w-[200px]">
                       {isEditing ? (

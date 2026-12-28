@@ -37,5 +37,8 @@ data/private/
 .demongrep.db/
 .fastembed_cache/
 
-# Private data and local-only caches (never commit)
+# Local-only Yahoo-derived data (never committed)
 data/local/
+frontend/public/data/stockDetails.json
+frontend/public/data/allStocks.json
+frontend/public/data/smartMoney.json

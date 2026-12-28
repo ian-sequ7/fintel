@@ -198,6 +198,8 @@ export interface UniverseEntry {
   exchange: string | null;
   indices: string[];
   foreign: boolean;
+  /** Wikipedia GICS bucket for index names; null for the rest. */
+  sector?: string | null;
 }
 
 /**

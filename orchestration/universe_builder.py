@@ -153,6 +153,31 @@ def _norm_name(name: str | None) -> str:
     return re.sub(r"[^a-z0-9]+", " ", (name or "").lower()).strip()
 
 
+_SECTOR_BUCKETS = {
+    "technology": "technology",
+    "healthcare": "healthcare",
+    "financial services": "finance",
+    "financials": "finance",
+    "consumer discretionary": "consumer",
+    "consumer staples": "consumer",
+    "consumer cyclical": "consumer",
+    "consumer defensive": "consumer",
+    "energy": "energy",
+    "industrials": "industrials",
+    "basic materials": "materials",
+    "materials": "materials",
+    "utilities": "utilities",
+    "real estate": "real_estate",
+    "communication services": "communications",
+    "communications": "communications",
+}
+
+
+def map_sector(sector: str | None) -> str | None:
+    """Wikipedia GICS sector -> the site's 10 sector buckets (None when unknown)."""
+    return _SECTOR_BUCKETS.get((sector or "").lower())
+
+
 def build_universe(
     screen_rows: list[dict],
     index_members: list[dict],
@@ -193,6 +218,7 @@ def build_universe(
                 "_rank": (0, 0),
             },
         )
+        row["sector"] = m.get("sector") or row.get("sector")
         row["indices"] = sorted(set(row["indices"]) | set(m.get("indices", [])))
         row["name"] = row["name"] or _clean_name(m.get("name"))
 
@@ -222,6 +248,7 @@ def build_universe(
                 "primary",
             )
         }
+        | {"sector": r.get("sector")}
         for r in sorted(by_ticker.values(), key=lambda r: r["ticker"])
     ]
     now = now or dt.datetime.now(dt.timezone.utc)
@@ -243,7 +270,12 @@ def index_members() -> list[dict]:
     from adapters.universe import get_universe_provider
 
     return [
-        {"ticker": t, "name": i.name, "indices": i.index_badges}
+        {
+            "ticker": t,
+            "name": i.name,
+            "indices": i.index_badges,
+            "sector": map_sector(i.sector),
+        }
         for t, i in get_universe_provider().get_universe().items()
     ]
 

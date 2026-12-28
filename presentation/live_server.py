@@ -36,6 +36,7 @@ from zoneinfo import ZoneInfo
 import yfinance as yf
 
 from adapters.cache import PersistentCache
+from orchestration.universe_builder import map_sector
 
 logger = logging.getLogger(__name__)
 
@@ -45,8 +46,11 @@ SOURCE = "Yahoo Finance via yfinance (unofficial)"
 
 ROOT = Path(__file__).resolve().parent.parent
 CACHE_DB = ROOT / "data" / "cache" / "live" / "live_cache.db"
-REPORT_JSON = ROOT / "frontend" / "src" / "data" / "report.json"
-SEC_SHARDS = ROOT / "frontend" / "public" / "data" / "sec"
+UNIVERSE_JSON = ROOT / "config" / "universe.json"
+LOCAL_SECTORS = ROOT / "data" / "local" / "sectors.json"
+LOCAL_CAPS = ROOT / "data" / "local" / "caps.json"
+CAPS_TTL = 24 * 3600
+CAPS_BUDGET = 60.0
 
 TICKER_RE = re.compile(r"^[A-Z0-9.\-]{1,10}$")
 _NY = ZoneInfo("America/New_York")
@@ -358,6 +362,7 @@ def _fetch_profile(sym: str) -> dict:
         raise LiveError(502, f"Yahoo info failed for {sym}: {e}") from e
     if not info or len(info) < 5:
         raise LiveError(404, f"No profile for {sym}")
+    _remember_sector(sym.replace("-", "."), info.get("sector"))
     officers = [
         {k: _clean(o.get(k)) for k in ("name", "title", "age", "totalPay")}
         for o in (info.get("companyOfficers") or [])[:10]
@@ -379,31 +384,91 @@ def _fetch_profile(sym: str) -> dict:
 
 
 def load_universe() -> dict[str, dict]:
-    """Ticker -> static metadata (sector, marketCap) for the heatmap.
+    """Ticker -> static metadata (sector) for the heatmap, from the committed universe.
 
-    Sources, first that works: report.json allStocks, then SEC shard filenames.
+    Index names carry a Wikipedia GICS sector bucket. For the rest, the sector comes from
+    the local sector cache, which the profile route fills (never committed).
     """
     try:
-        stocks = json.loads(REPORT_JSON.read_text()).get("allStocks") or []
-        if stocks:
-            return {
-                s["ticker"]: {
-                    "sector": s.get("sector"),
-                    "marketCap": s.get("marketCap"),
-                }
-                for s in stocks
-            }
+        tickers = json.loads(UNIVERSE_JSON.read_text()).get("tickers") or []
     except (OSError, ValueError) as e:
-        logger.warning("report.json universe unavailable: %s", e)
-    if SEC_SHARDS.is_dir():
-        return {p.stem: {} for p in sorted(SEC_SHARDS.glob("*.json"))}
-    raise LiveError(
-        503, "No ticker universe: report.json allStocks and SEC shards both missing"
-    )
+        raise LiveError(503, f"No ticker universe: {UNIVERSE_JSON} unreadable ({e})") from e
+    if not tickers:
+        raise LiveError(503, f"No ticker universe: {UNIVERSE_JSON} has no tickers")
+    local = _read_local_sectors()
+    return {
+        t["ticker"]: {"sector": t.get("sector") or local.get(t["ticker"])}
+        for t in tickers
+    }
+
+
+def _read_local_sectors() -> dict[str, str]:
+    try:
+        return json.loads(LOCAL_SECTORS.read_text())
+    except (OSError, ValueError):
+        return {}
+
+
+def _remember_sector(ticker: str, yahoo_sector: str | None) -> None:
+    """Cache a live-fetched sector bucket under data/local (gitignored)."""
+    bucket = map_sector(yahoo_sector)
+    if not bucket:
+        return
+    known = _read_local_sectors()
+    if known.get(ticker) == bucket:
+        return
+    known[ticker] = bucket
+    try:
+        LOCAL_SECTORS.parent.mkdir(parents=True, exist_ok=True)
+        LOCAL_SECTORS.write_text(json.dumps(known, indent=1, sort_keys=True))
+    except OSError as e:
+        logger.warning("could not write %s: %s", LOCAL_SECTORS, e)
+
+
+def _live_caps(tickers: list[str], now: float | None = None) -> dict[str, float]:
+    """Market caps via yfinance fast_info, cached under data/local for a day (never committed).
+
+    Fetches stale or missing names in parallel inside a fixed time budget; whatever misses the
+    budget stays out (the heatmap sizes those tiles by the minimum).
+    """
+    import time
+
+    now = time.time() if now is None else now
+    try:
+        cache = json.loads(LOCAL_CAPS.read_text())
+    except (OSError, ValueError):
+        cache = {}
+    todo = [t for t in tickers if now - cache.get(t, [0, 0])[0] > CAPS_TTL]
+
+    def one(t: str) -> tuple[str, float | None]:
+        try:
+            return t, _f(yf.Ticker(_yahoo_symbol(t)).fast_info["marketCap"])
+        except Exception:
+            return t, None
+
+    if todo:
+        pool = ThreadPoolExecutor(max_workers=16, thread_name_prefix="caps")
+        futs = [pool.submit(one, t) for t in todo]
+        deadline = time.time() + CAPS_BUDGET
+        for fut in futs:
+            try:
+                t, cap = fut.result(timeout=max(0.0, deadline - time.time()))
+            except FutureTimeout:
+                break
+            if cap:
+                cache[t] = [now, cap]
+        pool.shutdown(wait=False, cancel_futures=True)
+        try:
+            LOCAL_CAPS.parent.mkdir(parents=True, exist_ok=True)
+            LOCAL_CAPS.write_text(json.dumps(cache))
+        except OSError as e:
+            logger.warning("could not write %s: %s", LOCAL_CAPS, e)
+    return {t: cache[t][1] for t in tickers if t in cache}
 
 
 def _fetch_heatmap(universe: dict[str, dict]) -> dict:
     syms = {_yahoo_symbol(t): t for t in universe}
+    caps = _live_caps(list(universe))
     df = yf.download(
         list(syms),
         period="5d",
@@ -434,14 +499,13 @@ def _fetch_heatmap(universe: dict[str, dict]) -> dict:
                 "changePct": (last / prev - 1) * 100 if prev else None,
                 "volume": _f(sub["Volume"].iloc[-1]),
                 "sector": meta.get("sector"),
-                # static, from the last committed report; Yahoo batch has no market cap
-                "marketCap": meta.get("marketCap"),
+                "marketCap": caps.get(ticker),
             }
         )
     return {
         "count": len(rows),
         "requested": len(syms),
-        "marketCapSource": "report.json (static)",
+        "marketCapSource": "Yahoo fast_info (live, cached locally)",
         "rows": rows,
     }
 

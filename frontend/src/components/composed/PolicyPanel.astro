@@ -3,16 +3,15 @@
 import Panel from "../primitives/Panel.astro";
 import { getPolicyScreen } from "../../data/report";
 import { PUBLIC_CHECK_CODES, RANK_LABELS } from "../../data/policyLabels";
-import { DASH, fmtCap, fmtFracPct } from "../../data/stockView";
+import { DASH } from "../../data/stockView";
 import type { PolicyRow } from "../../data/types";
 
 interface Props {
   row: PolicyRow | null;
-  marketCap?: number | null;
-  revenueGrowth?: number | null;
+  ticker?: string;
 }
 
-const { row, marketCap, revenueGrowth } = Astro.props;
+const { row } = Astro.props;
 
 const verdictClass = { PASS: "text-success border-success/40", FAIL: "text-danger border-danger/40", INCOMPLETE: "text-warning border-warning/40" } as const;
 const resultClass: Record<string, string> = {
@@ -44,7 +43,7 @@ const sources = [...new Set(checks.map((c) => c.source.split(/[,;(]/)[0].trim())
     )}
     {row?.rank !== undefined && (
       <span class="ml-2 text-text-primary tabular-nums">
-        Rank #{row.rank}{passCount ? ` of ${passCount}` : ""}{row.rankScore !== undefined && ` (score ${row.rankScore.toFixed(1)}/100)`}
+        Rank #{row.rank}{passCount ? ` of ${passCount}` : ""}
       </span>
     )}
   </Fragment>
@@ -53,7 +52,7 @@ const sources = [...new Set(checks.map((c) => c.source.split(/[,;(]/)[0].trim())
     <div class="text-xs text-warning">Policy screen unavailable this refresh.</div>
   ) : !row ? (
     <div class="text-xs text-text-secondary">
-      Not screened. The first-stage filter needs market cap of at least $10B and revenue growth of at least 15% (this stock: {fmtCap(marketCap)}, {fmtFracPct(revenueGrowth, 1)}). No verdict or rank.
+      Not screened. The first-stage filter needs market cap of at least $10B and revenue growth of at least 15%. No verdict or rank.
     </div>
   ) : (
     <div class="space-y-2">
