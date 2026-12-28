@@ -529,14 +529,20 @@ class LiveService:
         except PortfolioNotConfigured:
             raise LiveError(404, "no private portfolio configured") from None
         t = validate_ticker(ticker)
-        key = (t, path.stat().st_mtime)  # editing the portfolio invalidates the cache
+        try:
+            key = (t, path.stat().st_mtime)  # editing the portfolio invalidates the cache
+        except OSError:
+            raise LiveError(404, "no private portfolio configured") from None
         with self._lock_for(f"fit:{t}"):
             hit = self._fit_cache.get(key)
             if hit and _time.monotonic() - hit[0] < FIT_TTL_SECONDS:
                 return {**hit[1], "cache": "hit"}
             try:
                 portfolio = load_portfolio(path)
-            except ValueError:  # message may quote values; keep it out of the response
+            except Exception as e:
+                # YAML/parse errors quote file lines and values: keep them out of the response
+                # AND the log (no traceback, type name only).
+                logger.warning("private portfolio failed to load (%s)", type(e).__name__)
                 raise LiveError(500, "private portfolio file is invalid") from None
             payload = {
                 **_clean(compute_fit(portfolio, t, yf)),

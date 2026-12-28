@@ -28,6 +28,38 @@ export function isValidRange(r: string): boolean {
   return RANGES.has(r);
 }
 
+const LOOPBACK_HOSTS = new Set(['localhost', '127.0.0.1', '[::1]']);
+const LOOPBACK_ADDRS = new Set(['127.0.0.1', '::1', '::ffff:127.0.0.1']);
+
+function _loopbackHost(hostPort: string | null): boolean {
+  if (!hostPort) return false;
+  try {
+    return LOOPBACK_HOSTS.has(new URL(`http://${hostPort}`).hostname);
+  } catch {
+    return false;
+  }
+}
+
+/**
+ * Local-only gate for private sections (fit). Defends against DNS rebinding (Host must be a
+ * loopback name), cross-site reads (an Origin, when sent, must be loopback too) and LAN access
+ * when server.mjs runs with HOST=0.0.0.0 (the peer address must be loopback, when known).
+ */
+export function isLoopbackRequest(request: Request, clientAddress?: string): boolean {
+  if (!_loopbackHost(request.headers.get('host'))) return false;
+  const origin = request.headers.get('origin');
+  if (origin !== null) {
+    let originHost: string | null = null;
+    try {
+      originHost = new URL(origin).host;
+    } catch {
+      return false; // includes the opaque "null" origin
+    }
+    if (!_loopbackHost(originHost)) return false;
+  }
+  return clientAddress === undefined || LOOPBACK_ADDRS.has(clientAddress);
+}
+
 /** Forward `path` to the sidecar. Sidecar unreachable or timed out -> 503 `{sidecar:"down"}`. */
 export async function forward(path: string, timeoutMs = 25_000): Promise<Response> {
   try {

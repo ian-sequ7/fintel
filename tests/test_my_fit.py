@@ -157,3 +157,67 @@ def test_frontend_src_never_references_private_data():
             text = p.read_text(errors="ignore")
             hits += [f"{p.relative_to(ROOT)}: {f}" for f in forbidden if f in text]
     assert not hits, "\n".join(hits)
+
+
+def test_fit_malformed_yaml_not_echoed_or_logged(fit_url, monkeypatch, tmp_path, caplog):
+    # yaml errors are not ValueError and their message quotes the offending line.
+    bad = tmp_path / "p.yaml"
+    bad.write_text("holdings:\n  - ticker: SECRETTKR\n    value: 7654321\n   bad: [\n")
+    monkeypatch.setenv(ENV, str(bad))
+    with caplog.at_level("DEBUG"):
+        status, body = _get(f"{fit_url}/fit/NEWC")
+    assert status == 500 and body == {"error": "private portfolio file is invalid"}
+    logged = "\n".join(r.getMessage() + (str(r.exc_info) if r.exc_info else "") for r in caplog.records)
+    for secret in ("SECRETTKR", "7654321"):
+        assert secret not in logged
+
+
+@pytest.mark.parametrize("arg", ["../escape", "A/B", "X" * 11])
+def test_script_rejects_path_like_tickers(tmp_path, monkeypatch, arg):
+    monkeypatch.setenv(ENV, str(EXAMPLE))
+    monkeypatch.setitem(sys.modules, "yfinance", FAKE_YF)
+    spec = importlib.util.spec_from_file_location("pc_script", ROOT / "scripts" / "personal_checks.py")
+    mod = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(mod)
+    monkeypatch.setattr(mod, "FIT_DIR", tmp_path / "fit")
+    monkeypatch.setattr(mod, "OUT", tmp_path / "personal_checks.json")
+    monkeypatch.setattr(sys, "argv", ["personal_checks.py", "--json-per-ticker", arg])
+    with pytest.raises(SystemExit):
+        mod.main()
+    assert not (tmp_path / "fit").exists()
+
+
+_NODE_GATE = """
+import { isLoopbackRequest } from %s;
+const r = (h) => new Request('http://x/api/live/AAA/fit', { headers: h });
+const cases = [
+  [r({ host: '127.0.0.1:4321' }), undefined, true],
+  [r({ host: 'localhost:4321' }), '127.0.0.1', true],
+  [r({ host: '[::1]:4321' }), '::1', true],
+  [r({ host: 'localhost:4321', origin: 'http://localhost:4321' }), '::1', true],
+  [r({ host: 'evil.example.com:4321' }), '127.0.0.1', false],
+  [r({ host: 'localhost.evil.com' }), '127.0.0.1', false],
+  [r({ host: '127.0.0.1:4321', origin: 'https://evil.example.com' }), '127.0.0.1', false],
+  [r({ host: '127.0.0.1:4321', origin: 'null' }), '127.0.0.1', false],
+  [r({ host: '127.0.0.1:4321' }), '192.168.1.20', false],
+  [r({}), '127.0.0.1', false],
+];
+const bad = cases.map(([q, a, want], i) => [i, isLoopbackRequest(q, a), want]).filter(([, g, w]) => g !== w);
+if (bad.length) { console.error(JSON.stringify(bad)); process.exit(1); }
+"""
+
+
+def test_astro_fit_gate_rejects_non_loopback(tmp_path):
+    node = subprocess.run(["node", "--version"], capture_output=True, text=True)
+    if node.returncode != 0 or int(node.stdout.strip().lstrip("v").split(".")[0]) < 23:
+        pytest.skip("needs node >= 23 (native TypeScript type stripping)")
+    src = ROOT / "frontend" / "src" / "data" / "liveProxy.ts"
+    script = tmp_path / "gate.mjs"
+    script.write_text(_NODE_GATE % json.dumps(src.as_uri()))
+    res = subprocess.run(["node", str(script)], capture_output=True, text=True)
+    assert res.returncode == 0, res.stderr
+
+
+def test_astro_route_applies_gate_to_fit():
+    route = (ROOT / "frontend/src/pages/api/live/[ticker]/[section].ts").read_text()
+    assert "isLoopbackRequest(request" in route and "section === 'fit'" in route

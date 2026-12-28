@@ -1,10 +1,20 @@
 import type { APIRoute } from 'astro';
-import { forward, isLiveSection, isValidRange, isValidTicker, json } from '../../../../data/liveProxy';
+import { forward, isLiveSection, isLoopbackRequest, isValidRange, isValidTicker, json } from '../../../../data/liveProxy';
 
 export const prerender = false;
 
-export const GET: APIRoute = async ({ params, url }) => {
+export const GET: APIRoute = async (ctx) => {
+  const { params, url, request } = ctx;
   const { ticker, section } = params;
+  if (section === 'fit') {
+    let addr: string | undefined;
+    try {
+      addr = ctx.clientAddress;
+    } catch {
+      addr = undefined; // adapter without client address support: Host/Origin checks still apply
+    }
+    if (!isLoopbackRequest(request, addr)) return json(403, { error: 'Forbidden' });
+  }
   if (!isValidTicker(ticker)) return json(400, { error: 'Invalid ticker' });
   if (!isLiveSection(section)) return json(404, { error: `Unknown live section: ${section}` });
 

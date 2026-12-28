@@ -13,6 +13,7 @@ report.json or anything under frontend/.
 """
 
 import json
+import re
 import sys
 from datetime import date
 from pathlib import Path
@@ -43,6 +44,7 @@ from services.personal_fit import (  # noqa: E402
 REPORT = project_root / "frontend" / "src" / "data" / "report.json"
 OUT = project_root / "data" / "private" / "personal_checks.json"
 FIT_DIR = project_root / "data" / "private" / "fit"
+TICKER_RE = re.compile(r"[A-Z0-9.\-]{1,10}")
 
 
 def _load_portfolio() -> Portfolio:
@@ -62,6 +64,9 @@ def main() -> int:
     p = _load_portfolio()
     per_ticker = "--json-per-ticker" in sys.argv[1:]
     tickers = [a.upper() for a in sys.argv[1:] if not a.startswith("--")] or _default_candidates()
+    bad = [t for t in tickers if not TICKER_RE.fullmatch(t)]
+    if bad:  # tickers become file names under data/private/fit/
+        raise SystemExit(f"Invalid ticker(s): {', '.join(map(repr, bad))}")
     if not tickers:
         raise SystemExit("No candidates: pass tickers or run the policy screen first (PASS rows in report.json).")
     import yfinance as yf
