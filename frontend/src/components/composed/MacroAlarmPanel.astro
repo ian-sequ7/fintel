@@ -63,7 +63,7 @@ function _fmt(sig: MacroAlarmSignal): string {
         </span>
       )}
     </div>
-    <p class="text-text-secondary mb-4">{s.blurb}</p>
+    <p class="text-text-secondary mb-4">{s.blurb}{alarm?.reason ? ` ${alarm.reason}.` : ""}</p>
 
     {alarm && alarm.signals.length > 0 && (
       <div class="overflow-x-auto">

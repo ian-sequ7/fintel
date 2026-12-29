@@ -1,12 +1,11 @@
 ---
 import Layout from "../layouts/Layout.astro";
-import MetricCard from "../components/primitives/MetricCard.astro";
 import Card from "../components/primitives/Card.astro";
-import RiskCard from "../components/composed/RiskCard.astro";
+import MacroAlarmPanel from "../components/composed/MacroAlarmPanel.astro";
+import MacroStrip from "../components/composed/MacroStrip.astro";
 import MarketNewsLive from "../components/islands/MarketNewsLive";
 import MarketStatus from "../components/islands/MarketStatus";
 import {
-  getMacroRisks,
   getMacroData,
   getUniverse,
   getGeneratedAt,
@@ -16,7 +15,6 @@ import {
 
 // Load data
 const macroData = getMacroData();
-const macroRisks = getMacroRisks();
 const sectorOf = new Map(getUniverse().map((u) => [u.ticker, u.sector ?? null]));
 const generatedAt = getGeneratedAt();
 
@@ -26,8 +24,6 @@ const topPasses = (policyScreen?.rows ?? [])
   .filter((r) => r.verdict === "PASS")
   .sort((a, b) => (a.rank ?? Infinity) - (b.rank ?? Infinity) || a.ticker.localeCompare(b.ticker))
   .slice(0, 10);
-
-const highRiskCount = macroRisks.filter((r) => r.severity === "high").length;
 
 ---
 
@@ -45,14 +41,8 @@ const highRiskCount = macroRisks.filter((r) => r.severity === "high").length;
     </div>
   </div>
 
-  <!-- 1. Metrics strip -->
-  <div class="grid grid-cols-2 lg:grid-cols-4 gap-4 mb-8">
-    <MetricCard
-      label="High Risks"
-      value={highRiskCount}
-      trend={highRiskCount > 1 ? "down" : highRiskCount === 0 ? "up" : "stable"}
-    />
-  </div>
+  <!-- 1. Rule C status -->
+  <MacroAlarmPanel alarm={macroData.ruleC} />
 
   <!-- 2. Top Policy Screen passes -->
   <section class="mb-8">
@@ -104,26 +94,14 @@ const highRiskCount = macroRisks.filter((r) => r.severity === "high").length;
     )}
   </section>
 
-  <!-- 3. Macro Risks section -->
+  <!-- 3. Macro context -->
   <section class="mb-8">
     <div class="flex items-center justify-between mb-4">
-      <h2 class="text-xl font-semibold text-text-primary">Key Headwinds</h2>
-      <a href="/macro" class="text-sm text-accent hover:underline">
-        Full analysis →
-      </a>
+      <h2 class="text-xl font-semibold text-text-primary">Macro context</h2>
+      <a href="/macro" class="text-sm text-accent hover:underline">All indicators →</a>
     </div>
-
-    {macroRisks.length === 0 ? (
-      <Card>
-        <p class="text-text-secondary text-center py-4">No significant risks identified.</p>
-      </Card>
-    ) : (
-      <div class="grid md:grid-cols-3 gap-4">
-        {macroRisks.slice(0, 3).map((risk) => (
-          <RiskCard risk={risk} />
-        ))}
-      </div>
-    )}
+    <MacroStrip indicators={macroData.indicators} />
+    <p class="text-xs text-text-secondary mt-2">Arrow = direction of the 3-month change. Source: FRED.</p>
   </section>
 
   <!-- 4. Recent News section -->
