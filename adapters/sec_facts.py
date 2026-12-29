@@ -415,7 +415,11 @@ NET_INCOME_TAGS = ["NetIncomeLoss", "ProfitLoss"]
 DILUTED_SHARES_TAGS = ["WeightedAverageNumberOfDilutedSharesOutstanding"]
 AFTER_TAX_FACTOR = 0.79  # ROIC proxy = operating income x 0.79 / (equity + long-term debt)
 # CIKs whose pre-merger filer history must be merged in (BlackRock re-registered in 2024).
-PREDECESSOR_CIKS = {2012383: [1364742]}
+# XOM and SYY re-registered under new holding-company CIKs in 2026; the new CIKs carry only
+# 10-Qs (XOM) or nothing (SYY), so every 10-K lives under the old CIK (34088 Exxon, 96021 Sysco).
+PREDECESSOR_CIKS = {2012383: [1364742], 2115436: [34088], 2134688: [96021]}
+# Annual reports: US 10-K (and transition 10-KT), foreign 20-F, Canadian 40-F, plus amendments.
+ANNUAL_FORMS = ("10-K", "10-K/A", "10-KT", "20-F", "20-F/A", "40-F", "40-F/A")
 
 # (value, filed) per fiscal period key "YYYY-MM"
 AnnualSeries = dict[str, tuple[float, str]]
@@ -426,11 +430,13 @@ def _annual(
     tags: list[str],
     instant: bool = False,
     unit: str = "USD",
-    forms: tuple[str, ...] = ("10-K",),
+    forms: tuple[str, ...] = ANNUAL_FORMS,
 ) -> AnnualSeries:
-    """Annual-report facts only (10-K; 20-F/40-F for foreign filers). Flows must span
-    350-380 days. Latest filed wins across all tags."""
+    """Annual-report facts only (10-K, 20-F, 40-F and amendments). Flows must span
+    350-380 days (covers 52/53-week years). Latest filed wins across all tags, except that
+    an amendment is used only for periods no original filing reports."""
     out: AnnualSeries = {}
+    amended: set[str] = set()
     for _, r in _rows(gaap, tags, unit):
         if r.get("form") not in forms:
             continue
@@ -441,6 +447,14 @@ def _annual(
             continue
         k = r["end"][:7]
         filed = r.get("filed", "")
+        is_amendment = r["form"].endswith("/A")
+        if is_amendment and k in out and k not in amended:
+            continue
+        if k in amended and not is_amendment:
+            del out[k]
+            amended.discard(k)
+        if is_amendment:
+            amended.add(k)
         if k not in out or filed > out[k][1]:
             out[k] = (float(r["val"]), filed)
     return dict(sorted(out.items()))
@@ -459,15 +473,33 @@ def _annual_capex(gaap: dict) -> AnnualSeries:
     return dict(sorted(out.items()))
 
 
-def merge_gaap(*facts: dict) -> dict:
-    """Concatenate us-gaap rows from several companyfacts payloads (predecessor CIKs)."""
+def merge_taxonomy(taxonomy: str, *facts: dict) -> dict:
+    """Concatenate one taxonomy's rows from several companyfacts payloads (predecessor CIKs)."""
     merged: dict = {}
     for f in facts:
-        for tag, body in f.get("facts", {}).get("us-gaap", {}).items():
+        for tag, body in f.get("facts", {}).get(taxonomy, {}).items():
             units = merged.setdefault(tag, {"units": {}})["units"]
             for unit, rows in body.get("units", {}).items():
                 units.setdefault(unit, []).extend(rows)
     return merged
+
+
+def merge_gaap(*facts: dict) -> dict:
+    """Concatenate us-gaap rows from several companyfacts payloads (predecessor CIKs)."""
+    return merge_taxonomy("us-gaap", *facts)
+
+
+def merge_company_facts(*facts: dict) -> dict:
+    """One companyfacts payload from a CIK and its predecessors: us-gaap and ifrs-full rows
+    concatenated, every other taxonomy (dei: share counts) from the first payload."""
+    if len(facts) == 1:
+        return facts[0]
+    out = dict(facts[0].get("facts", {}))
+    for taxonomy in ("us-gaap", "ifrs-full"):
+        merged = merge_taxonomy(taxonomy, *facts)
+        if merged:
+            out[taxonomy] = merged
+    return {**facts[0], "facts": out}
 
 
 def split_factor(old_filed: str, new_filed: str, splits: list[tuple[str, float]]) -> float:
@@ -583,8 +615,11 @@ def get_annual_metrics(
 # Financial statements for the stock page (shard `financials`)
 # ---------------------------------------------------------------------------
 
+# Extra revenue tags for the statements page only (REVENUE_TAGS also feeds the screen's growth
+# maths, which stays unchanged). _pick uses one tag per line, so extras never mix with the main tags.
+STATEMENT_REVENUE_TAGS = [*REVENUE_TAGS, "SalesRevenueGoodsNet", "RegulatedAndUnregulatedOperatingRevenue"]
 STATEMENT_FLOW_LINES: dict[str, tuple[list[str], str]] = {
-    "revenue": (REVENUE_TAGS, "USD"),
+    "revenue": (STATEMENT_REVENUE_TAGS, "USD"),
     "grossProfit": (["GrossProfit"], "USD"),
     "operatingIncome": (OPERATING_INCOME_TAGS, "USD"),
     "netIncome": (NET_INCOME_TAGS, "USD"),
@@ -700,7 +735,7 @@ def split_adjust_rows(rows: list[dict]) -> list[dict]:
 # (see scripts/bootstrap_new_shards.sh) and fix any tag that yields an empty line.
 # Units are reported in the filer's presentation currency, so "USD" below is a placeholder that
 # `_ifrs_unit` swaps for the filer's own currency ("TWD", "DKK", ...).
-IFRS_FORMS = ("20-F", "40-F")
+IFRS_FORMS = ANNUAL_FORMS
 IFRS_FLOW_LINES: dict[str, tuple[list[str], str]] = {
     "revenue": (["Revenue", "RevenueFromContractsWithCustomers"], "USD"),
     "grossProfit": (["GrossProfit"], "USD"),
@@ -730,7 +765,7 @@ def ifrs_currency(ifrs: dict) -> str | None:
     """Presentation currency: the currency unit (not shares, not per-share) on the newest
     revenue/profit fact. None when no currency unit is found."""
     best: tuple[str, str] | None = None
-    for tag in ("Revenue", "RevenueFromContractsWithCustomers", "ProfitLoss", "Assets"):
+    for tag in ("Revenue", "RevenueFromContractsWithCustomers", "ProfitLoss", "Assets", "Equity"):
         for unit, rows in ifrs.get(tag, {}).get("units", {}).items():
             if "/" in unit or unit.lower() in ("shares", "pure"):
                 continue
@@ -791,22 +826,35 @@ def _statements_from(
     return out
 
 
+def _has_data(st: dict) -> bool:
+    return bool(st["annual"]["periods"] or st["quarterly"]["periods"])
+
+
 def statements(facts: dict) -> dict:
     """{annual, quarterly} income statement, balance sheet and cash flow lines from companyfacts.
 
-    Annual uses 10-K facts only (20-F/40-F for ifrs-full filers). Quarterly uses direct quarter
-    facts, else YTD differencing, else Q4 = FY - (Q1+Q2+Q3) (see `quarterly`). Each line uses ONE
-    tag, recorded under `tags`. EPS Q4 is derived the same way and is approximate. A company with
-    neither us-gaap nor ifrs-full facts gets empty periods. ifrs-full filers report in their own
-    currency, recorded as `currency` (UNVERIFIED mapping, see IFRS_FLOW_LINES).
+    Annual uses annual-report facts (10-K, 20-F, 40-F, amendments only as a last resort).
+    Quarterly uses direct quarter facts, else YTD differencing, else Q4 = FY - (Q1+Q2+Q3) (see
+    `quarterly`). Each line uses ONE tag, recorded under `tags`; periods are the union of the
+    lines that exist, so a missing revenue tag never blanks the other lines. EPS Q4 is derived the
+    same way and is approximate. Tries us-gaap first, then ifrs-full (a 20-F filer can carry only
+    dei/us-gaap stubs); a company with neither gets empty periods. ifrs-full filers report in
+    their own currency, recorded as `currency` (UNVERIFIED mapping, see IFRS_FLOW_LINES).
     """
     all_facts = facts.get("facts", {})
     gaap = all_facts.get("us-gaap") or {}
+    result = None
     if gaap:
-        return _statements_from(gaap, STATEMENT_FLOW_LINES, STATEMENT_INSTANT_LINES, ("10-K",))
+        result = _statements_from(gaap, STATEMENT_FLOW_LINES, STATEMENT_INSTANT_LINES, ANNUAL_FORMS)
+        if _has_data(result):
+            return result
     ifrs = all_facts.get("ifrs-full") or {}
     ccy = ifrs_currency(ifrs) if ifrs else None
     if ccy:
-        return _statements_from(ifrs, IFRS_FLOW_LINES, IFRS_INSTANT_LINES, IFRS_FORMS, ccy)
+        alt = _statements_from(ifrs, IFRS_FLOW_LINES, IFRS_INSTANT_LINES, IFRS_FORMS, ccy)
+        if _has_data(alt) or result is None:
+            return alt
+    if result is not None:
+        return result
     empty = {"periods": [], "lines": {}, "tags": {}}
     return {"annual": empty, "quarterly": dict(empty)}
