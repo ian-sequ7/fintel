@@ -58,7 +58,16 @@ function colHeads(block: SecStatementBlock): { period: string; idx: number }[] {
 function tagsUsed(block: SecStatementBlock): string {
   return Object.entries(block.tags).map(([k, v]) => `${k}: ${v}`).join("; ");
 }
-const hasData = !!fin && (fin.annual.periods.length > 0 || fin.quarterly.periods.length > 0);
+const hasAny = !!fin && (fin.annual.periods.length > 0 || fin.quarterly.periods.length > 0);
+// Some foreign filers stopped filing structured (XBRL) statements years ago; never present
+// decade-old numbers as current. Stale = newest period more than ~30 months old.
+const latestPeriod = hasAny
+  ? [...fin!.annual.periods, ...fin!.quarterly.periods].sort().at(-1) ?? null
+  : null;
+const staleCutoff = new Date();
+staleCutoff.setMonth(staleCutoff.getMonth() - 30);
+const isStale = !!latestPeriod && new Date(`${latestPeriod.slice(0, 7)}-28`) < staleCutoff;
+const hasData = hasAny && !isStale;
 const src = shard?.sourceFiling;
 ---
 
@@ -84,7 +93,9 @@ const src = shard?.sourceFiling;
 
   {!hasData ? (
     <p class="text-sm text-text-secondary">
-      No XBRL facts for this ticker (foreign filers and some issuers do not file us-gaap statements).
+      {isStale
+        ? `SEC structured financials for this company stop at ${latestPeriod}. It no longer files XBRL statements, so they are hidden rather than shown as current.`
+        : "No XBRL facts for this ticker (foreign filers and some issuers do not file us-gaap statements)."}
     </p>
   ) : (
     views.map(([id], i) => {
