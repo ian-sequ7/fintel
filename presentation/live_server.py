@@ -85,7 +85,8 @@ QUOTE_TTL_CLOSED = 300
 SECTIONS = ("quote", "chart", "stats", "analysis", "news", "profile", "gates")
 
 REQUEST_TIMEOUT = 25.0
-HEATMAP_TIMEOUT = 90.0
+HEATMAP_WAIT = 8.0  # a cold heatmap request answers "warming" after this, never hangs
+HEATMAP_RETRY_AFTER = 15.0  # after a failed refresh, serve the error instead of re-hammering Yahoo
 FIT_TIMEOUT = 90.0  # weekly history for the candidate plus every compared holding
 FIT_TTL_SECONDS = 6 * 3600
 SURPRISES_WANTED = 8
@@ -506,6 +507,15 @@ def _remember_sector(ticker: str, yahoo_sector: str | None) -> None:
         logger.warning("could not write %s: %s", LOCAL_SECTORS, e)
 
 
+def _read_caps(tickers: list[str]) -> dict[str, float]:
+    """Cached market caps of any age (instant, no network)."""
+    try:
+        cache = json.loads(LOCAL_CAPS.read_text())
+    except (OSError, ValueError):
+        return {}
+    return {t: cache[t][1] for t in tickers if t in cache}
+
+
 def _live_caps(tickers: list[str], now: float | None = None) -> dict[str, float]:
     """Market caps via yfinance fast_info, cached under data/local for a day (never committed).
 
@@ -547,9 +557,11 @@ def _live_caps(tickers: list[str], now: float | None = None) -> dict[str, float]
     return {t: cache[t][1] for t in tickers if t in cache}
 
 
-def _fetch_heatmap(universe: dict[str, dict]) -> dict:
+def _fetch_heatmap(universe: dict[str, dict], caps: dict[str, float] | None = None) -> dict:
+    """Batch quotes for the universe. `caps=None` fetches missing caps inline (slow, cold)."""
     syms = {_yahoo_symbol(t): t for t in universe}
-    caps = _live_caps(list(universe))
+    if caps is None:
+        caps = _live_caps(list(universe))
     df = yf.download(
         list(syms),
         period="5d",
@@ -583,10 +595,17 @@ def _fetch_heatmap(universe: dict[str, dict]) -> dict:
                 "marketCap": caps.get(ticker),
             }
         )
+    if len(rows) * 2 < len(syms):
+        raise LiveError(
+            502,
+            f"Yahoo returned quotes for only {len(rows)} of {len(syms)} tickers "
+            "(likely rate limited); retrying shortly",
+        )
     return {
         "count": len(rows),
         "requested": len(syms),
         "marketCapSource": "Yahoo fast_info (live, cached locally)",
+        "capsPending": any(r["marketCap"] is None for r in rows),
         "rows": rows,
     }
 
@@ -611,6 +630,8 @@ class LiveService:
         # Private fit results stay in memory only: never the on-disk PersistentCache.
         self._fit_cache: dict[tuple[str, float], tuple[float, dict]] = {}
         self._locks_guard = threading.Lock()
+        self._hm_done: threading.Event | None = None
+        self._hm_error: tuple[float, LiveError] | None = None
         self._pool = ThreadPoolExecutor(
             max_workers=max_workers, thread_name_prefix="live"
         )
@@ -646,13 +667,78 @@ class LiveService:
                 if stale is not None:
                     return {**stale, "cache": "stale", "upstreamError": str(e)}
                 raise LiveError(502, f"Upstream fetch failed: {e}") from e
-            payload = {
-                **_clean(data),
+            payload = self._store(section, data, ttl, **kw)
+            return {**payload, "cache": "miss"}
+
+    def _store(self, section: str, data: dict, ttl: int, **kw: str) -> dict:
+        payload = {
+            **_clean(data),
+            "source": SOURCE,
+            "asOf": datetime.now(timezone.utc).isoformat(timespec="seconds"),
+        }
+        self.cache.set(f"live:{section}", payload, ttl=timedelta(seconds=ttl), **kw)
+        return payload
+
+    def _heatmap_job(self, done: threading.Event) -> None:
+        """Quotes first (caps from the local cache, any age), then refresh caps and re-store."""
+        ttl = TTL_SECONDS["heatmap"]
+        universe: dict[str, dict] = {}
+        data: dict = {}
+        try:
+            universe = load_universe()
+            data = _fetch_heatmap(universe, _read_caps(list(universe)))
+            self._store("heatmap", data, ttl)
+            self._hm_error = None
+        except LiveError as e:
+            self._hm_error = (_time.monotonic(), e)
+        except Exception as e:
+            logger.exception("heatmap refresh failed")
+            self._hm_error = (_time.monotonic(), LiveError(502, f"Upstream fetch failed: {e}"))
+        finally:
+            done.set()
+        if self._hm_error is not None or not data.get("capsPending"):
+            return
+        try:
+            caps = _live_caps(list(universe))
+            for r in data["rows"]:
+                r["marketCap"] = caps.get(r["ticker"])
+            data["capsPending"] = False
+            self._store("heatmap", data, ttl)
+        except Exception:
+            logger.exception("heatmap market-cap refresh failed")
+
+    def _heatmap(self) -> dict:
+        """Never blocks past HEATMAP_WAIT: fresh cache, else stale + background refresh,
+        else a `warming` marker the client polls while the first batch lands."""
+        hit = self.cache.get("live:heatmap")
+        if hit is not None:
+            return {**hit, "cache": "hit"}
+        with self._locks_guard:
+            failed = self._hm_error
+            if failed and _time.monotonic() - failed[0] < HEATMAP_RETRY_AFTER:
+                stale = self.cache.get("live:heatmap", allow_stale=True)
+                if stale is not None:
+                    return {**stale, "cache": "stale", "upstreamError": failed[1].message}
+                raise failed[1]
+            if self._hm_done is None or self._hm_done.is_set():
+                self._hm_done = threading.Event()
+                threading.Thread(
+                    target=self._heatmap_job, args=(self._hm_done,), name="heatmap", daemon=True
+                ).start()
+            done = self._hm_done
+        stale = self.cache.get("live:heatmap", allow_stale=True)
+        if stale is not None:
+            return {**stale, "cache": "stale"}
+        if not done.wait(HEATMAP_WAIT):
+            return {
+                "warming": True,
                 "source": SOURCE,
                 "asOf": datetime.now(timezone.utc).isoformat(timespec="seconds"),
             }
-            self.cache.set(f"live:{section}", payload, ttl=timedelta(seconds=ttl), **kw)
-            return {**payload, "cache": "miss"}
+        fresh = self.cache.get("live:heatmap", allow_stale=True)
+        if fresh is None:
+            raise (self._hm_error[1] if self._hm_error else LiveError(502, "Heatmap refresh failed"))
+        return {**fresh, "cache": "miss"}
 
     def _run(self, fn: Callable[[], dict], timeout: float) -> dict:
         fut = self._pool.submit(fn)
@@ -703,16 +789,7 @@ class LiveService:
         if section == "fit":
             return self._run(lambda: self._fit(ticker or ""), FIT_TIMEOUT)
         if section == "heatmap":
-            result = self._run(
-                lambda: self._cached_or_fetch(
-                    "heatmap",
-                    "__heatmap__",
-                    TTL_SECONDS["heatmap"],
-                    lambda: _fetch_heatmap(load_universe()),
-                ),
-                HEATMAP_TIMEOUT,
-            )
-            return result
+            return self._heatmap()
         if section == "marketnews":
             return self._run(
                 lambda: self._cached_or_fetch(
