@@ -42,8 +42,9 @@ TIME_BUDGET_S = 2400  # whole run; the next run resumes (shards are the cache)
 
 
 # Bump when sec_facts.statements() output changes so committed shards re-extract
-# financials on the next run (v2: per-share lines on one split basis; v3: ifrs-full + currency).
-STATEMENTS_VERSION = 3
+# financials on the next run (v2: per-share lines on one split basis; v3: ifrs-full + currency;
+# v4: all annual forms, predecessor CIKs, revenue fallbacks).
+STATEMENTS_VERSION = 4
 
 
 def universe_from_report(path: Path = UNIVERSE_PATH) -> list[str]:
@@ -258,7 +259,12 @@ def build_shard(
     if reuse and prev.get("financials"):
         financials, shares_out = prev["financials"], prev.get("sharesOutstanding")
     else:
-        facts = sec_facts.company_facts(cik, max_age_hours=0)
+        facts = sec_facts.merge_company_facts(
+            *(
+                sec_facts.company_facts(c, max_age_hours=0)
+                for c in [cik, *sec_facts.PREDECESSOR_CIKS.get(cik, [])]
+            )
+        )
         financials, shares_out = sec_facts.statements(facts), shares_outstanding(facts)
         financials["version"] = STATEMENTS_VERSION
 
