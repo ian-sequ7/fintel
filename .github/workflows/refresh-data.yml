@@ -46,6 +46,7 @@ jobs:
         run: |
           PYTHONPATH=. python scripts/generate_frontend_data.py --sec-shards
         env:
+          PYTHONUNBUFFERED: '1'  # show per-ticker Yahoo counters live in the CI log
           # FINNHUB and TIINGO stay: Tiingo feeds the screen in memory; Finnhub is the optional insider fallback
           FINTEL_FINNHUB_KEY: ${{ secrets.FINTEL_FINNHUB_KEY }}
           FINTEL_FRED_KEY: ${{ secrets.FINTEL_FRED_KEY }}

@@ -487,6 +487,17 @@ export interface PolicyRow {
   rankSource?: string;
   rankNotes?: string[];
   context?: PolicyContext;
+  // INCOMPLETE explanation (vendor-free). "data" = a transient input is missing this run;
+  // "na" = the rule can't be scored for this company.
+  incompleteKind?: "data" | "na";
+  incompleteWhy?: string;
+  dataGaps?: string[];
+  marketDataFailed?: boolean;
+  // Only when no known check fails, G1/G2 pass, and just market-data checks are missing.
+  availablePass?: { passed: number; known: number };
+  // Row kept from the previous committed screen because this run's market data failed.
+  stale?: boolean;
+  staleSince?: string;
 }
 
 // Context only (IPS rule 12): never part of the verdict or the rank. Null = source failed.
@@ -499,12 +510,20 @@ export interface PolicyContext {
   error?: string;
 }
 
+export interface PolicyHealth {
+  yahooFailures: number;
+  total: number;
+  degraded: boolean;
+  keptPrevious: number;
+}
+
 export interface PolicyScreen {
   generatedAt: string;
   rules?: string;
   thresholds?: Record<string, number | string>;
   stage1?: Record<string, number | string>;
   counts: Partial<Record<"PASS" | "INCOMPLETE" | "FAIL", number>>;
+  health?: PolicyHealth;
   rows: PolicyRow[];
   error?: string;
 }
