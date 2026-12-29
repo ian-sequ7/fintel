@@ -1,6 +1,7 @@
 ---
 import type { SecShard } from "../../data/sec-types";
 import { fmtNumber, fmtShares, fmtUsdCompact } from "../../data/sec";
+import { groupHolders } from "../../data/holderFamilies";
 
 interface Props {
   shard: SecShard | null;
@@ -10,6 +11,7 @@ interface Props {
 const { shard, limit = 20 } = Astro.props;
 const h = shard?.holders13f ?? null;
 const rows = (h?.rows ?? []).slice(0, limit);
+const families = groupHolders(h?.rows ?? [], shard?.sharesOutstanding?.value).slice(0, limit);
 const noChanges = rows.length > 0 && rows.every((r) => r.changeShares === null);
 const changeClass: Record<string, string> = { ADDED: "text-success", TRIMMED: "text-danger" };
 
@@ -33,6 +35,64 @@ function change(r: { changeShares: number | null; changeType: string | null }): 
       Data set not yet processed for this period{shard ? "" : " (no SEC shard for this ticker)"}.
     </p>
   ) : (
+    <>
+      <input type="radio" name="holders-view" id="holders-view-family" class="peer/family sr-only" checked />
+      <input type="radio" name="holders-view" id="holders-view-filed" class="peer/filed sr-only" />
+      <div class="mb-2 inline-flex rounded border border-border text-[11px]" role="group" aria-label="Holders view">
+        <label for="holders-view-family" class="cursor-pointer px-2 py-0.5 text-text-secondary peer-checked/family:bg-bg-elevated peer-checked/family:text-text-primary peer-focus-visible/family:ring-1 peer-focus-visible/family:ring-accent">By family</label>
+        <label for="holders-view-filed" class="cursor-pointer border-l border-border px-2 py-0.5 text-text-secondary peer-checked/filed:bg-bg-elevated peer-checked/filed:text-text-primary peer-focus-visible/filed:ring-1 peer-focus-visible/filed:ring-accent">As filed</label>
+      </div>
+
+      <div class="hidden peer-checked/family:block" data-testid="holders-family">
+        <div class="overflow-auto max-h-[28rem]">
+          <table class="w-full text-xs tabular-nums">
+            <thead>
+              <tr class="border-b border-border text-left text-text-secondary sticky top-0 bg-bg-surface">
+                <th class="py-1 pr-2 font-medium">Family</th>
+                <th class="py-1 pr-2 text-right font-medium">Shares</th>
+                <th class="py-1 pr-2 text-right font-medium">Value</th>
+                <th class="py-1 pr-2 text-right font-medium">% of shares</th>
+                <th class="py-1 pr-2 text-right font-medium">Q/Q</th>
+                <th class="py-1 font-medium">Period</th>
+              </tr>
+            </thead>
+            <tbody>
+              {families.map((f) => (
+                <tr class="border-b border-border/50 align-top" data-family={f.name}>
+                  <td class="py-0.5 pr-2 text-text-primary">
+                    {f.members.length > 1 ? (
+                      <details>
+                        <summary class="cursor-pointer">{f.name} <span class="text-text-secondary">({f.members.length} filers)</span></summary>
+                        <ul class="mt-0.5 mb-1 ml-3 space-y-0.5 text-text-secondary">
+                          {f.members.map((m) => (
+                            <li class="flex justify-between gap-3">
+                              <span>{m.name || `CIK ${m.cik}`}</span>
+                              <span class="whitespace-nowrap">{fmtShares(m.shares)} / {fmtUsdCompact(m.value)}</span>
+                            </li>
+                          ))}
+                        </ul>
+                      </details>
+                    ) : (
+                      f.name
+                    )}
+                  </td>
+                  <td class="py-0.5 pr-2 text-right text-text-primary" title={fmtNumber(f.shares)}>{fmtShares(f.shares)}</td>
+                  <td class="py-0.5 pr-2 text-right text-text-primary">{fmtUsdCompact(f.value)}</td>
+                  <td class="py-0.5 pr-2 text-right text-text-primary">{f.pctOfShares === null ? "-" : `${f.pctOfShares.toFixed(2)}%`}</td>
+                  <td class="py-0.5 pr-2 text-right text-text-secondary">{f.changeShares === null ? "n/a" : (f.changeShares === 0 ? "flat" : `${f.changeShares > 0 ? "+" : ""}${fmtShares(f.changeShares)}`)}</td>
+                  <td class="py-0.5 whitespace-nowrap text-text-secondary">{h.period}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+        <p class="mt-1 text-[11px] text-text-secondary">
+          Family totals sum separate 13F filers. Sub-advisers can overlap, so totals may double-count. Shown as filed below.
+          Only filers in the top list are included.
+        </p>
+      </div>
+
+      <div class="hidden peer-checked/filed:block" data-testid="holders-filed">
     <div class="overflow-auto max-h-[28rem]">
       <table class="w-full text-xs tabular-nums">
         <thead>
@@ -59,6 +119,8 @@ function change(r: { changeShares: number | null; changeType: string | null }): 
         </tbody>
       </table>
     </div>
+      </div>
+    </>
   )}
 
   {noChanges && <p class="mt-1 text-[11px] text-text-secondary">Q/Q change available next quarter.</p>}
