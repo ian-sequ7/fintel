@@ -3,5 +3,5 @@ import { forward } from '../../../data/liveProxy';
 
 export const prerender = false;
 
-// Batch download of ~500 tickers can take a while on a cold cache.
-export const GET: APIRoute = () => forward('/heatmap', 90_000);
+// The sidecar answers within ~10s (data, stale data, or a `warming` marker the client polls).
+export const GET: APIRoute = () => forward('/heatmap', 20_000);

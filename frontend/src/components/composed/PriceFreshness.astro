@@ -1,7 +1,8 @@
 ---
 /**
  * Price freshness indicator.
- * Shows how recently prices were updated.
+ * Age of the committed snapshot (policy screen, filings). Hidden while the live sidecar is up:
+ * LiveStatus sets data-sidecar="live" on <html> and the header already says "Live".
  */
 import { getPricesUpdatedAt, formatRelativeTime } from "../../data/report";
 
@@ -35,12 +36,16 @@ const freshnessIcons = {
 };
 ---
 
-<div class="flex items-center gap-1.5 text-xs text-text-secondary" title={`Last price update: ${updatedAt.toLocaleString()}`}>
+<div class="snapshot-age flex items-center gap-1.5 text-xs text-text-secondary" title={`Committed snapshot generated ${updatedAt.toLocaleString()}. Prices are live only while the sidecar runs.`}>
   <span class={`w-1.5 h-1.5 rounded-full ${freshnessColors[freshnessLevel]}`}
         style={freshnessLevel === "fresh" ? "animation: pulse 2s infinite" : ""}>
   </span>
-  <span>Prices {relativeTime}</span>
+  <span>Data {relativeTime}</span>
 </div>
+
+<style is:global>
+  :root[data-sidecar="live"] .snapshot-age { display: none; }
+</style>
 
 <style>
   @keyframes pulse {

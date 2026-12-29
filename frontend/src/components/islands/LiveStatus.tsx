@@ -32,6 +32,11 @@ export default function LiveStatus() {
     };
   }, []);
 
+  useEffect(() => {
+    if (up === null) return;
+    document.documentElement.dataset.sidecar = up ? "live" : "down";
+  }, [up]);
+
   const label = up ? "Live" : "Snapshot";
   return (
     <span

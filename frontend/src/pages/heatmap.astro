@@ -3,8 +3,8 @@ import Layout from "../layouts/Layout.astro";
 import HeatMapLive from "../components/islands/HeatMapLive";
 import { getUniverse } from "../data/report";
 
-const names: Record<string, [string, string | null]> = {};
-for (const u of getUniverse()) names[u.ticker] = [u.name ?? u.ticker, u.sector ?? null];
+const names: Record<string, [string, string | null, string[]]> = {};
+for (const u of getUniverse()) names[u.ticker] = [u.name ?? u.ticker, u.sector ?? null, u.indices ?? []];
 
 const pageTitle = "Market Heat Map";
 const pageDescription = "Live heat map of the universe by sector, sized by market cap, colored by daily price change.";

@@ -141,6 +141,10 @@ export interface LiveMarketNews extends LiveMeta {
 }
 
 export interface LiveHeatmap extends LiveMeta {
+  /** True while the sidecar is still building the first batch (no rows yet); poll again. */
+  warming?: boolean;
+  /** True while market caps are still being fetched; tiles without one are sized by the minimum. */
+  capsPending?: boolean;
   count: number;
   requested: number;
   marketCapSource: string;
