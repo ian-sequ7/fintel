@@ -29,7 +29,7 @@ def classify_incomplete(row: dict) -> None:
 
     incompleteKind "data": a transient input (market data) is missing this run, will retry.
     incompleteKind "na":   the rule can't be scored for this company (N/A sector, missing SEC facts).
-    dataGaps: which live checks lack data. passOnAvailable: no known check fails and the SEC
+    dataGaps: which live checks lack data. availablePass: no known check fails and the SEC
     gates G1/G2 pass, so only the transient inputs stand between the name and a PASS.
     """
     if row.get("verdict") != "INCOMPLETE":
@@ -86,7 +86,7 @@ def guard_degraded(public: dict, previous: dict | None) -> dict:
         if r["ticker"] in failed and old is not None:
             old = copy.deepcopy(old)
             old["stale"] = True
-            old["staleSince"] = prev_at
+            old["staleSince"] = old.get("staleSince") or prev_at  # keep the date the verdict was really computed
             rows.append(old)
             kept += 1
         else:
@@ -94,7 +94,10 @@ def guard_degraded(public: dict, previous: dict | None) -> dict:
     passes = sum(r.get("verdict") == "PASS" for r in rows)
     prev_passes = sum(r.get("verdict") == "PASS" for r in previous["rows"])
     if passes == 0 and prev_passes > 0:
-        rows = [{**copy.deepcopy(r), "stale": True, "staleSince": prev_at} for r in previous["rows"]]
+        rows = [
+            {**copy.deepcopy(r), "stale": True, "staleSince": r.get("staleSince") or prev_at}
+            for r in previous["rows"]
+        ]
         kept = len(rows)
     out["rows"] = rows
     out["counts"] = {v: sum(r.get("verdict") == v for r in rows) for v in ("PASS", "INCOMPLETE", "FAIL")}
