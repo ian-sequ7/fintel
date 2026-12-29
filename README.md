@@ -85,7 +85,7 @@ fintel/
 | `yahoo.py` | Yahoo Finance | Prices, fundamentals, historical data |
 | `finnhub.py` | Finnhub API | Earnings, insider transactions, company data |
 | `fred.py` | Federal Reserve | 22+ macroeconomic indicators |
-| `sec_13f.py` | SEC EDGAR | Institutional 13F holdings |
+| `sec_13f_v2.py`, `sec_13f_dataset.py` | SEC EDGAR | Institutional 13F holdings |
 | `sec.py` | SEC EDGAR | 8-K material event filings |
 | `finviz.py` | Finviz | Ticker-specific news |
 | `calendar.py` | Finnhub | Economic & earnings calendars |
@@ -205,27 +205,21 @@ fred = 30
 ### CLI Commands
 
 ```bash
-# Generate full report
-fintel report
-
 # Market news
 fintel news --category market
 
 # Macro risks
 fintel macro
 
-# Pipeline status
-fintel status
+# Live local sidecar (127.0.0.1)
+fintel live
 ```
 
 ### Scripts
 
 ```bash
-# Main data generation (runs full pipeline)
+# Main data generation (policy screen, FRED macro, smart money v2)
 python scripts/generate_frontend_data.py
-
-# Update 13F holdings
-python scripts/update_13f.py
 ```
 
 ### Frontend Development
@@ -273,17 +267,7 @@ Astro + React architecture:
 
 ### Orchestration (`orchestration/`)
 
-Pipeline coordination:
-
-```python
-from orchestration import Pipeline
-
-pipeline = Pipeline()
-report = pipeline.run_pipeline(
-    watchlist=["AAPL", "MSFT"],
-    dry_run=False
-)
-```
+Builders for the policy screen, FRED macro (`macro_fetch.py`), smart money v2, SEC shards and the universe.
 
 ## Insider Cluster Detection
 
@@ -294,13 +278,12 @@ Based on 2IQ Research findings:
 
 ## Data Refresh
 
-The main pipeline (`generate_frontend_data.py`) performs:
+`generate_frontend_data.py` performs:
 
-1. **Fetch** - Prices, fundamentals, macro data
-2. **Score** - Apply multi-factor algorithm to all stocks
-3. **Analyze** - Generate theses, identify risks
-4. **Aggregate** - Deduplicate and score news
-5. **Export** - Write to `frontend/src/data/report.json`
+1. **Macro** - FRED indicators and headwinds
+2. **Screen** - Policy screen over the universe (in memory data only)
+3. **Smart money** - 13F v2
+4. **Export** - Write to `frontend/src/data/report.json` (and SEC shards with `--sec-shards`)
 
 Recommended refresh schedule:
 - Prices: Every 1-5 minutes during market hours

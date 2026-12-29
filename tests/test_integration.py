@@ -1,26 +1,16 @@
 """
-Integration tests for fintel pipeline.
+Integration tests for fintel adapters, errors and configuration.
 
-Tests the full pipeline with mocked adapters to avoid external API calls.
+Adapters are mocked to avoid external API calls.
 """
 
 import pytest
 from datetime import datetime, timedelta
-from unittest.mock import Mock, patch, MagicMock
+from unittest.mock import patch, MagicMock
 
 from domain import Observation, Category
 from ports import FetchError, RateLimitError, DataError, ValidationError, ErrorCode
 from adapters import YahooAdapter, FredAdapter, RedditAdapter, RssAdapter
-from orchestration.pipeline import (
-    Pipeline,
-    PipelineConfig,
-    DataFetcher,
-    DataTransformer,
-    Analyzer,
-    SourceStatus,
-    run_pipeline,
-)
-from presentation.report import ReportData
 
 
 # ============================================================================
@@ -127,17 +117,6 @@ def mock_news_observations():
     ]
 
 
-@pytest.fixture
-def pipeline_config():
-    """Create test pipeline config."""
-    return PipelineConfig(
-        watchlist=["AAPL", "MSFT"],
-        max_picks_per_timeframe=3,
-        max_news_items=5,
-        fail_fast=False,
-    )
-
-
 # ============================================================================
 # Adapter Tests
 # ============================================================================
@@ -240,195 +219,6 @@ class TestErrorTypes:
         assert d["source"] == "yahoo"
 
 
-# ============================================================================
-# DataFetcher Tests
-# ============================================================================
-
-class TestDataFetcher:
-    """Tests for DataFetcher with mocked adapters."""
-
-    def test_dry_run_returns_mock_data(self, pipeline_config):
-        """Dry run should return mock data without API calls."""
-        fetcher = DataFetcher(pipeline_config, dry_run=True)
-        result = fetcher.fetch_all()
-
-        assert "prices" in result
-        assert "fundamentals" in result
-        assert "macro" in result
-        assert "news" in result
-
-        # Check mock data was generated
-        assert len(result["prices"]) > 0
-        assert all(obs.source == "yahoo" for obs in result["prices"])
-
-    def test_fetch_handles_partial_failures(self, pipeline_config):
-        """Fetcher should continue when some sources fail."""
-        fetcher = DataFetcher(pipeline_config, dry_run=False)
-
-        # Create mock adapters
-        mock_yahoo = Mock()
-        mock_yahoo.get_price.side_effect = FetchError("yahoo", "API error")
-        mock_yahoo.get_fundamentals.side_effect = FetchError("yahoo", "API error")
-        mock_yahoo.get_news.side_effect = FetchError("yahoo", "API error")
-
-        mock_fred = Mock()
-        mock_fred.get_all_indicators.return_value = []
-
-        mock_rss = Mock()
-        mock_rss.get_market_news.return_value = []
-
-        mock_reddit = Mock()
-        mock_reddit.get_all.return_value = []
-
-        # Inject mocks using private attributes
-        fetcher._yahoo = mock_yahoo
-        fetcher._fred = mock_fred
-        fetcher._rss = mock_rss
-        fetcher._reddit = mock_reddit
-
-        result = fetcher.fetch_all()
-
-        # Should not raise, should have warnings
-        assert len(fetcher.status.warnings) > 0
-
-    def test_status_tracking(self, pipeline_config):
-        """Fetcher should track source status correctly."""
-        fetcher = DataFetcher(pipeline_config, dry_run=True)
-        fetcher.fetch_all()
-
-        status = fetcher.status
-        assert status.completed_at is not None
-        assert len(status.sources) > 0
-        assert status.is_healthy
-
-
-# ============================================================================
-# DataTransformer Tests
-# ============================================================================
-
-class TestDataTransformer:
-    """Tests for DataTransformer."""
-
-    def test_transform_to_metrics(
-        self,
-        pipeline_config,
-        mock_price_observation,
-        mock_fundamental_observation,
-    ):
-        """Transformer should create StockMetrics from observations."""
-        transformer = DataTransformer(pipeline_config)
-        metrics, sectors = transformer.transform_to_metrics(
-            prices=[mock_price_observation],
-            fundamentals=[mock_fundamental_observation],
-        )
-
-        assert "AAPL" in metrics
-        aapl = metrics["AAPL"]
-        assert aapl.price == 250.00
-        assert aapl.pe_trailing == 28.5
-        assert "AAPL" in sectors
-        assert sectors["AAPL"] == "technology"
-
-    def test_transform_to_macro_context(
-        self,
-        pipeline_config,
-        mock_macro_observations,
-    ):
-        """Transformer should create MacroContext from observations."""
-        transformer = DataTransformer(pipeline_config)
-        context, indicators = transformer.transform_to_macro_context(
-            mock_macro_observations
-        )
-
-        assert len(indicators) == 2
-        assert context.unemployment_rate == 4.2
-
-
-# ============================================================================
-# Analyzer Tests
-# ============================================================================
-
-class TestAnalyzer:
-    """Tests for Analyzer."""
-
-    def test_analyze_stocks_generates_picks(
-        self,
-        pipeline_config,
-        mock_price_observation,
-        mock_fundamental_observation,
-    ):
-        """Analyzer should generate stock picks."""
-        transformer = DataTransformer(pipeline_config)
-        metrics, sectors = transformer.transform_to_metrics(
-            prices=[mock_price_observation],
-            fundamentals=[mock_fundamental_observation],
-        )
-        context, _ = transformer.transform_to_macro_context([])
-
-        analyzer = Analyzer(pipeline_config)
-        picks, scores = analyzer.analyze_stocks(metrics, context)
-
-        assert len(picks) == 1
-        assert picks[0].ticker == "AAPL"
-        assert 0 <= picks[0].conviction_score <= 1
-        assert "AAPL" in scores
-
-
-# ============================================================================
-# Full Pipeline Tests
-# ============================================================================
-
-class TestPipeline:
-    """Integration tests for full pipeline."""
-
-    def test_pipeline_dry_run(self, pipeline_config):
-        """Pipeline dry run should produce valid report."""
-        pipeline = Pipeline(pipeline_config, dry_run=True)
-        report = pipeline.run()
-
-        assert isinstance(report, ReportData)
-        assert report.generated_at is not None
-        assert len(report.watchlist) > 0
-
-    def test_pipeline_returns_report_data(self, pipeline_config):
-        """Pipeline should return complete ReportData."""
-        pipeline = Pipeline(pipeline_config, dry_run=True)
-        report = pipeline.run()
-
-        # Check all required fields
-        assert hasattr(report, "generated_at")
-        assert hasattr(report, "macro_indicators")
-        assert hasattr(report, "macro_risks")
-        assert hasattr(report, "short_term_picks")
-        assert hasattr(report, "medium_term_picks")
-        assert hasattr(report, "long_term_picks")
-        assert hasattr(report, "market_news")
-        assert hasattr(report, "company_news")
-
-    def test_run_pipeline_convenience_function(self):
-        """run_pipeline convenience function should work."""
-        report = run_pipeline(
-            watchlist=["AAPL"],
-            dry_run=True,
-        )
-
-        assert isinstance(report, ReportData)
-        assert "AAPL" in report.watchlist
-
-    def test_pipeline_status_accessible(self, pipeline_config):
-        """Pipeline status should be accessible after run."""
-        pipeline = Pipeline(pipeline_config, dry_run=True)
-        pipeline.run()
-
-        status = pipeline.get_status()
-        assert status.completed_at is not None
-        assert status.duration is not None
-
-
-# ============================================================================
-# Configuration Tests
-# ============================================================================
-
 class TestConfiguration:
     """Tests for configuration system."""
 
@@ -479,36 +269,6 @@ class TestErrorHandling:
         assert error.source == "yahoo"
         assert "url" in error.context
         assert error.code is not None
-
-    def test_pipeline_continues_on_adapter_failure(self, pipeline_config):
-        """Pipeline should continue when individual adapters fail."""
-        pipeline = Pipeline(pipeline_config, dry_run=False)
-
-        # Create mock adapters
-        mock_yahoo = Mock()
-        mock_yahoo.get_price.side_effect = FetchError("yahoo", "Timeout")
-        mock_yahoo.get_fundamentals.side_effect = FetchError("yahoo", "Timeout")
-        mock_yahoo.get_news.side_effect = FetchError("yahoo", "Timeout")
-
-        mock_fred = Mock()
-        mock_fred.get_all_indicators.return_value = []
-
-        mock_rss = Mock()
-        mock_rss.get_market_news.return_value = []
-
-        mock_reddit = Mock()
-        mock_reddit.get_all.return_value = []
-
-        # Inject mocks using private attributes
-        pipeline.fetcher._yahoo = mock_yahoo
-        pipeline.fetcher._fred = mock_fred
-        pipeline.fetcher._rss = mock_rss
-        pipeline.fetcher._reddit = mock_reddit
-
-        # Should not raise
-        report = pipeline.run()
-
-        assert isinstance(report, ReportData)
 
 
 if __name__ == "__main__":

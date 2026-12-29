@@ -185,7 +185,7 @@ Size estimate: about 30 KB per shard, about 15 MB in total (UNVERIFIED).
 **Retired:** picks, backtest, briefing pages and scripts, calendar adapter, detail_selection, `stockDetails/allStocks/smartMoney` JSON.
 
 **Still TODO:**
-- Old engines PR (remaining Yahoo-fed scoring/backtest domain code, adapters kept only for local use).
+- ~~Old engines PR~~ done: scoring, backtest, strategies, Pipeline, json_api/report/export, sec_13f v1 removed. Left: db/ and picks-era adapters (congress, finviz, reddit, finnhub, capitol_trades) kept pending owner call.
 - History rewrite (`git filter-repo`, D6), owner decision, not done.
 - Workflow still passes FINNHUB/TIINGO secrets and runs twice daily; the spec's daily schedule, bootstrap input and 13F step are not applied.
 - HeatMap.tsx still carries its own live overlay fetch (HeatMapLive supersedes it).
