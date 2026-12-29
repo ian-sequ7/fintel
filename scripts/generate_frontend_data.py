@@ -28,19 +28,7 @@ from orchestration.universe_builder import ensure_universe  # noqa: E402
 from config import reload_settings
 reload_settings()
 
-from domain import Trend
 from orchestration.macro_fetch import fetch_macro
-
-
-# LEGACY (unused by the report): kept only because tests/test_generator_macro.py, a
-# locked test, still imports them. Delete both together with that test.
-def map_trend(trend: Trend) -> str:
-    return {Trend.RISING: "up", Trend.FALLING: "down"}.get(trend, "flat")
-
-
-def indicator_to_frontend(ind) -> dict:
-    return {"id": ind.series_id, "name": ind.name, "value": ind.current_value,
-            "trend": map_trend(ind.trend), "source": "FRED"}
 
 
 def fetch_universe_stocks() -> dict[str, dict]:
