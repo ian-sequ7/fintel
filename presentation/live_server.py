@@ -631,6 +631,7 @@ class LiveService:
         self._fit_cache: dict[tuple[str, float], tuple[float, dict]] = {}
         self._locks_guard = threading.Lock()
         self._hm_done: threading.Event | None = None
+        self._hm_job_lock = threading.Lock()  # a new job waits for the previous one's caps refresh
         self._hm_error: tuple[float, LiveError] | None = None
         self._pool = ThreadPoolExecutor(
             max_workers=max_workers, thread_name_prefix="live"
@@ -681,6 +682,10 @@ class LiveService:
 
     def _heatmap_job(self, done: threading.Event) -> None:
         """Quotes first (caps from the local cache, any age), then refresh caps and re-store."""
+        with self._hm_job_lock:
+            self._heatmap_job_locked(done)
+
+    def _heatmap_job_locked(self, done: threading.Event) -> None:
         ttl = TTL_SECONDS["heatmap"]
         universe: dict[str, dict] = {}
         data: dict = {}

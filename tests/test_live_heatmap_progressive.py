@@ -82,3 +82,25 @@ def test_failed_refresh_raises_then_is_not_hammered(hm, monkeypatch):
     with pytest.raises(ls.LiveError):
         hm.get("heatmap", None, {})
     assert len(calls) == 1
+
+
+def test_partial_quotes_are_a_502_not_a_cached_result(hm, monkeypatch):
+    monkeypatch.setattr(ls, "load_universe", lambda: {"AAA": {}, "BBB": {}, "CCC": {}})
+    monkeypatch.setattr(ls, "yf", SimpleNamespace(download=lambda *a, **k: _df()))  # 1 of 3 tickers
+    with pytest.raises(ls.LiveError) as e:
+        hm.get("heatmap", None, {})
+    assert e.value.status == 502
+    assert hm.cache.get("live:heatmap") is None
+
+
+def test_caps_refresh_updates_cached_rows(hm, monkeypatch):
+    class Ticker:
+        def __init__(self, sym):
+            self.fast_info = {"marketCap": 9e9}
+
+    monkeypatch.setattr(ls, "yf", SimpleNamespace(download=lambda *a, **k: _df(), Ticker=Ticker))
+    assert hm.get("heatmap", None, {})["capsPending"] is True
+    with hm._hm_job_lock:  # job finished when the lock is free again
+        pass
+    again = hm.get("heatmap", None, {})
+    assert again["rows"][0]["marketCap"] == 9e9 and again["capsPending"] is False
