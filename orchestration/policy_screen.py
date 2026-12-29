@@ -242,6 +242,8 @@ def _yahoo(ticker: str, errors: list[str] | None = None, known: dict | None = No
             prices = [(ts.to_pydatetime().replace(tzinfo=None), float(v)) for ts, v in hist.items()]
     if prices is not None:
         out["prices"] = prices
+        if out.get("price") is None and prices:
+            out["price"] = prices[-1][1]  # last close when info() failed
 
     def estimates():
         ee = y.earnings_estimate
@@ -435,7 +437,7 @@ def build_policy_screen(all_stocks: list[dict], universe: list[str] | None = Non
         known = {
             s["ticker"]: {"market_cap": s.get("marketCap"), "price": s.get("currentPrice"), "sector": s.get("sector")}
             for s in all_stocks
-            if s.get("ticker")
+            if s.get("ticker") and (s.get("marketCap") or s.get("currentPrice"))
         }
         YSTATS.reset()
         t0 = time.monotonic()

@@ -78,93 +78,23 @@ def risk_to_frontend(risk) -> dict:
 
 
 
-def fetch_sp500_batch_prices() -> dict[str, dict]:
-    """
-    Fetch comprehensive data for combined universe (S&P 500 + Dow + NASDAQ-100).
+def fetch_universe_stocks() -> dict[str, dict]:
+    """Stage-1 input: S&P 500 + Dow + NASDAQ-100 names, with NO Yahoo calls.
 
-    Fetches:
-    - Current prices (~10 seconds for ~516 tickers)
-    - Market caps (~10 seconds)
-    - 90-day price history for charts (~15-20 seconds)
-    - Full fundamentals (P/E, dividend yield, beta, 52W high/low, etc.) (~60-90 seconds)
-
-    Returns stock data with price history and fundamentals suitable for charts,
-    heatmap, Key Metrics display, and overview displays.
-    Includes index membership badges for each stock.
-    """
-    from adapters.yahoo import YahooAdapter
+    Stage 1 used to fetch prices, market caps and fundamentals for ~516 names (~1000 per-ticker
+    Yahoo calls) before stage 2 even started, burning the budget Yahoo gives a CI runner. It now
+    needs none: revenue growth comes from SEC frames, and every name in config/universe.json is
+    already >= $10B when the universe is built (stage 2 re-checks D1 with live data). An absent
+    market cap means "unknown: keep" in stage1_from_all_stocks."""
     from adapters.universe import get_universe_provider
-    import time
 
-    print("Fetching combined universe batch prices...")
-    start = time.time()
-
-    # Get combined universe (S&P 500 + Dow + NASDAQ-100, deduplicated)
-    universe = get_universe_provider()
-    universe_info = universe.get_universe()
-    tickers = list(universe_info.keys())
-
-    print(f"  Found {len(tickers)} tickers (S&P 500 + Dow + NASDAQ-100)")
-
-    # Batch fetch prices
-    yahoo = YahooAdapter()
-    prices = yahoo.get_prices_batch(tickers)
-    price_time = time.time() - start
-
-    # Batch fetch market caps (threaded, ~10s for 500 tickers)
-    print(f"  Fetched {len(prices)} prices in {price_time:.1f}s, fetching market caps...")
-    cap_start = time.time()
-    market_caps = yahoo.get_market_caps_batch(tickers)
-    cap_time = time.time() - cap_start
-
-
-    # Batch fetch fundamentals for ALL stocks (P/E, dividend yield, beta, 52W high/low, etc.)
-    print(f"  Fetching fundamentals for {len(tickers)} stocks (this may take 60-90 seconds)...")
-    fund_start = time.time()
-    fundamentals = yahoo.get_fundamentals_batch(tickers)
-    fund_time = time.time() - fund_start
-    fund_found = sum(1 for v in fundamentals.values() if v and v.get("pe_trailing") is not None)
-    print(f"  Fetched fundamentals for {fund_found}/{len(tickers)} stocks in {fund_time:.1f}s")
-    if fund_found < len(tickers) * 0.5:
-        print(f"!!! WARNING: only {fund_found}/{len(tickers)} fundamentals: Yahoo is likely throttling this runner", flush=True)
-
-    # Merge with sector info, index membership, price history, and fundamentals
-    result = {}
-    for ticker, price_data in prices.items():
-        info = universe_info.get(ticker)
-        fund = fundamentals.get(ticker, {})
-
-        result[ticker] = {
-            "ticker": ticker,
-            "companyName": info.name if info else ticker,
-            "currentPrice": price_data["price"],
-            "priceChange": price_data["change"],
-            "priceChangePercent": price_data["change_percent"],
-            "volume": price_data.get("volume"),
-            "marketCap": market_caps.get(ticker) or fund.get("market_cap"),
-            # Index membership badges (e.g., ["S&P 500", "Dow 30", "NASDAQ-100"])
-            "indices": info.index_badges if info else [],
-            # Full fundamentals for Key Metrics display
-            "fundamentals": {
-                "peTrailing": fund.get("pe_trailing"),
-                "peForward": fund.get("pe_forward"),
-                "pegRatio": fund.get("peg_ratio"),
-                "priceToBook": fund.get("price_to_book"),
-                "revenueGrowth": fund.get("revenue_growth"),
-                "profitMargin": fund.get("profit_margin"),
-                "dividendYield": fund.get("dividend_yield"),
-                "beta": fund.get("beta"),
-                "fiftyTwoWeekHigh": fund.get("fifty_two_week_high"),
-                "fiftyTwoWeekLow": fund.get("fifty_two_week_low"),
-                "avgVolume": fund.get("average_volume"),
-            } if fund else None,
-        }
-
-    elapsed = time.time() - start
-    caps_found = sum(1 for v in market_caps.values() if v is not None)
-    print(f"  Fetched {len(result)} stocks ({caps_found} with market cap, {fund_found} with fundamentals) in {elapsed:.1f}s")
-
-    return result
+    print("Loading index constituents (no Yahoo)...")
+    info = get_universe_provider().get_universe()
+    print(f"  {len(info)} tickers (S&P 500 + Dow + NASDAQ-100)")
+    return {
+        t: {"ticker": t, "companyName": i.name, "indices": i.index_badges}
+        for t, i in info.items()
+    }
 
 
 
@@ -226,8 +156,8 @@ def main():
         macro_indicators, macro_risks = [], []
     print(f"Collected {len(macro_indicators)} macro indicators")
 
-    # Stage-1 inputs stay in memory: Yahoo caps and growth are used for the screen, never written.
-    sp500_prices = fetch_sp500_batch_prices()
+    # Stage 1 uses SEC growth only (no Yahoo before stage 2).
+    sp500_prices = fetch_universe_stocks()
     universe = ensure_universe(allow_fallback=False)  # fallback takes minutes: not in CI
     universe_tickers = [t["ticker"] for t in universe["tickers"]] if universe else None
     policy_screen = build_policy_screen(list(sp500_prices.values()), universe_tickers)

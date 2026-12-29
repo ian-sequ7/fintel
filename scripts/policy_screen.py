@@ -26,9 +26,9 @@ REPORT = project_root / "frontend" / "src" / "data" / "report.json"
 def main() -> int:
     args = [a for a in sys.argv[1:] if not a.startswith("--")]
     if "--all" in sys.argv:
-        from scripts.generate_frontend_data import fetch_sp500_batch_prices  # in memory only
+        from scripts.generate_frontend_data import fetch_universe_stocks  # in memory only
 
-        out = build_policy_screen(list(fetch_sp500_batch_prices().values()))
+        out = build_policy_screen(list(fetch_universe_stocks().values()))
     else:
         out = run_screen([a.upper() for a in args])
     print(f"Stage 1: {out.get('stage1') or 'n/a'}")
