@@ -12,7 +12,9 @@ is more than `market_drawdown` below its 52-week high.
 Early warnings (info only, never trades): credit OAS above warn level,
 10-year yield above warn level.
 
-Status: REVIEW if rule C fires; WATCH if any core signal or warning fires; else OK.
+Status: REVIEW if rule C fires; else INCOMPLETE if any input is missing (a clean
+OK can never be claimed on partial data); else WATCH if any core signal or
+warning fires; else OK.
 No network access here; callers pass in history.
 """
 
@@ -41,13 +43,14 @@ class Signal:
 
 @dataclass
 class MacroRulesResult:
-    status: str  # OK | WATCH | REVIEW
+    status: str  # OK | WATCH | REVIEW | INCOMPLETE
     rule_c_fired: bool
     core_fired: int
     core_needed: int
     signals: list[Signal] = field(default_factory=list)
     warnings: list[Signal] = field(default_factory=list)
     missing: list[str] = field(default_factory=list)
+    reason: str = ""
 
     def to_dict(self) -> dict:
         return asdict(self)
@@ -236,8 +239,12 @@ def evaluate(
     ]
     core_fired = sum(s.fired for s in core)
     rule_c = core_fired >= rc["core_signals_needed"] or market.fired
+    reason = ""
     if rule_c:
         status = "REVIEW"
+    elif missing:
+        status = "INCOMPLETE"
+        reason = "Missing input(s): " + ", ".join(missing)
     elif core_fired or any(w.fired for w in warnings):
         status = "WATCH"
     else:
@@ -250,4 +257,5 @@ def evaluate(
         core + [market],
         warnings,
         missing,
+        reason,
     )

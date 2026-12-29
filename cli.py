@@ -85,8 +85,7 @@ def cmd_macro(args: argparse.Namespace) -> int:
     setup_logging(args.verbose)
 
     from adapters import FredAdapter
-    from domain import identify_headwinds, MacroIndicator, Trend, Impact
-
+    
     print("Fetching macro data...", file=sys.stderr)
     fred = FredAdapter()
 
@@ -104,33 +103,11 @@ def cmd_macro(args: argparse.Namespace) -> int:
     print(f"{'Indicator':<30} {'Value':>12} {'Unit':<10}")
     print("-" * 55)
 
-    indicators = []
     for obs in observations:
         name = obs.data.get("name", "Unknown")
         value = obs.data.get("value", 0)
         unit = obs.data.get("unit", "")
-
         print(f"{name:<30} {value:>12.2f} {unit:<10}")
-
-        indicators.append(MacroIndicator(
-            name=name,
-            series_id=obs.data.get("series_id"),
-            current_value=value,
-            unit=unit,
-            trend=Trend.STABLE,
-            impact_assessment=Impact.NEUTRAL,
-        ))
-
-    # Identify risks
-    risks = identify_headwinds(indicators)
-
-    if risks:
-        print("\n### Headwinds & Risks\n")
-        for i, risk in enumerate(risks[:5], 1):
-            severity_pct = int(risk.severity * 100)
-            print(f"{i}. {risk.name} (severity: {severity_pct}%)")
-            print(f"   {risk.description}")
-            print()
 
     return 0
 

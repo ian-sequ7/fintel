@@ -20,7 +20,6 @@ sys.path.insert(0, str(project_root))
 from dotenv import load_dotenv
 load_dotenv(project_root / ".env")
 
-from orchestration.macro_alarm import build_macro_alarm  # noqa: E402
 from orchestration.policy_screen import build_policy_screen  # noqa: E402
 from orchestration.public_report import guard_degraded, public_macro_alarm, public_policy_screen  # noqa: E402
 from orchestration.smart_money_v2 import build_smart_money_v2  # noqa: E402
@@ -33,49 +32,15 @@ from domain import Trend
 from orchestration.macro_fetch import fetch_macro
 
 
+# LEGACY (unused by the report): kept only because tests/test_generator_macro.py, a
+# locked test, still imports them. Delete both together with that test.
 def map_trend(trend: Trend) -> str:
-    """Map domain Trend to frontend trend type."""
-    return {
-        Trend.RISING: "up",
-        Trend.FALLING: "down",
-        Trend.STABLE: "flat",
-    }.get(trend, "flat")
+    return {Trend.RISING: "up", Trend.FALLING: "down"}.get(trend, "flat")
 
 
 def indicator_to_frontend(ind) -> dict:
-    """Convert MacroIndicator to frontend format."""
-    return {
-        "id": ind.series_id or ind.name.lower().replace(" ", "_"),
-        "name": ind.name,
-        "value": round(ind.current_value, 2) if ind.current_value else 0,
-        "previousValue": round(ind.previous_value, 2) if ind.previous_value else None,
-        "unit": ind.unit or "",
-        "trend": map_trend(ind.trend),
-        "source": "FRED",
-        "updatedAt": datetime.now(timezone.utc).isoformat(),
-        "description": f"{ind.name} indicator",
-    }
-
-
-
-def risk_to_frontend(risk) -> dict:
-    """Convert Risk to frontend MacroRisk format."""
-    severity = "low"
-    if risk.severity >= 0.7:
-        severity = "high"
-    elif risk.severity >= 0.4:
-        severity = "medium"
-
-    return {
-        "id": risk.name.lower().replace(" ", "_"),
-        "name": risk.name,
-        "severity": severity,
-        "description": risk.description,
-        "affectedSectors": ["technology", "finance"],  # Default affected sectors
-        "likelihood": round(risk.probability, 2),
-        "potentialImpact": f"Risk score: {risk.risk_score:.0%}",
-    }
-
+    return {"id": ind.series_id, "name": ind.name, "value": ind.current_value,
+            "trend": map_trend(ind.trend), "source": "FRED"}
 
 
 def fetch_universe_stocks() -> dict[str, dict]:
@@ -107,7 +72,7 @@ def load_previous_policy_screen(path: Path) -> dict | None:
 
 
 def generate_report_json(
-    macro_indicators, macro_risks, policy_screen: dict, previous_screen: dict | None = None
+    macro_indicators, macro_alarm, policy_screen: dict, previous_screen: dict | None = None
 ) -> dict:
     """Public report: FRED macro, the sanitized policy screen, and (set by main) smart money v2."""
     now = datetime.now(timezone.utc).isoformat()
@@ -124,11 +89,10 @@ def generate_report_json(
         "version": "2.0.0",
         "policyScreen": public,
         "macro": {
-            "indicators": [indicator_to_frontend(i) for i in macro_indicators],
-            "risks": [risk_to_frontend(r) for r in macro_risks],
+            "indicators": macro_indicators,
             "lastUpdated": now,
             # Macro alarm (rule C): never raises, returns status UNKNOWN on failure
-            "ruleC": public_macro_alarm(build_macro_alarm()),
+            "ruleC": public_macro_alarm(macro_alarm),
         },
     }
 
@@ -150,10 +114,10 @@ def main():
     sec_form4.enable_run_cache()  # insider context and SEC shards share Form 4 fetches
     print("Fetching FRED macro indicators...")
     try:
-        macro_indicators, macro_risks = fetch_macro()
+        macro_indicators, macro_alarm = fetch_macro()
     except Exception as e:  # a FRED outage must not block the policy screen
         print(f"  FRED failed, publishing empty macro: {e}")
-        macro_indicators, macro_risks = [], []
+        macro_indicators, macro_alarm = [], {"status": "UNKNOWN", "rule_c_fired": False, "signals": [], "warnings": [], "missing": [], "errors": [str(e)], "generatedAt": datetime.now(timezone.utc).isoformat(timespec="seconds")}
     print(f"Collected {len(macro_indicators)} macro indicators")
 
     # Stage 1 uses SEC growth only (no Yahoo before stage 2).
@@ -164,7 +128,7 @@ def main():
 
     output_path = project_root / "frontend" / "src" / "data" / "report.json"
     previous_screen = load_previous_policy_screen(output_path)
-    report = generate_report_json(macro_indicators, macro_risks, policy_screen, previous_screen)
+    report = generate_report_json(macro_indicators, macro_alarm, policy_screen, previous_screen)
     print("\nBuilding Smart Money v2...")
     report["smartMoneyV2"] = build_smart_money_v2()
     sm_v2 = report["smartMoneyV2"]
