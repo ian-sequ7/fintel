@@ -15,7 +15,7 @@ months (e.g. CPI for 2025-10).
 
 from __future__ import annotations
 
-from datetime import datetime
+from datetime import datetime, timedelta
 
 Series = list[tuple[datetime, float]]
 
@@ -101,12 +101,23 @@ def last_move(series: Series) -> tuple[datetime, float, float] | None:
     return None
 
 
+def _range_move(upper: Series, lower: Series) -> tuple[datetime, float, float] | None:
+    """Latest date either bound changed; (date, old, new) of the bound that moved
+    (upper if both did), so a lower-only move after an upper move is not missed."""
+    mu, ml = last_move(upper), last_move(lower)
+    moves = [m for m in (mu, ml) if m]
+    if not moves:
+        return None
+    d = max(m[0] for m in moves)
+    return mu if mu and mu[0] == d else ml
+
+
 def fed_target(upper: Series, lower: Series) -> dict | None:
     """Fed target range from DFEDTARU/DFEDTARL, with its last move."""
     if not upper or not lower:
         return None
     hi, lo = upper[-1][1], lower[-1][1]
-    mv = last_move(upper)
+    mv = _range_move(upper, lower)
     if mv is None:
         note = "No change in the target range in the available history"
     else:

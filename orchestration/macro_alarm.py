@@ -56,7 +56,7 @@ def build_macro_alarm(
             prices = _fetch_prices(cfg["rule_c"]["market_ticker"])
         except Exception as e:
             prices, errors = [], errors + [f"{cfg['rule_c']['market_ticker']}: {e}"]
-        result = evaluate(series, prices, cfg).to_dict()
+        result = evaluate(series, prices, cfg, today=datetime.now()).to_dict()
         result["errors"] = errors
         result["generatedAt"] = datetime.now(timezone.utc).isoformat(timespec="seconds")
         return result

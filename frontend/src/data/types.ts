@@ -150,17 +150,6 @@ export interface MacroIndicator {
   sourceUrl: string;
 }
 
-/** @deprecated legacy report shape only */
-export interface MacroRisk {
-  id: string;
-  name: string;
-  severity: Severity;
-  description: string;
-  affectedSectors: Sector[];
-  likelihood?: number;
-  potentialImpact?: string;
-}
-
 export interface MacroAlarmSignal {
   key: string;
   name: string;
@@ -180,6 +169,7 @@ export interface MacroAlarm {
   signals: MacroAlarmSignal[];
   warnings: MacroAlarmSignal[];
   missing: string[];
+  stale?: string[];
   reason?: string;
   errors?: string[];
   generatedAt: string;
@@ -579,7 +569,6 @@ export interface ReportData {
   generated_at: string;
   watchlist: string[];
   macro_indicators: MacroIndicator[];
-  macro_risks: MacroRisk[];
   short_term_picks: StockPick[];
   medium_term_picks: StockPick[];
   long_term_picks: StockPick[];

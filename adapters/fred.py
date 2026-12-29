@@ -35,7 +35,8 @@ class MacroIndicator:
     unit: str
 
 
-# Key FRED series for macro analysis 
+# Key FRED series for macro analysis. WILL5000PR (Wilshire) and GOLDAMGBD228NLBM (LBMA gold)
+# were dropped: FRED's CSV endpoint returns 404 for both (no longer published).
 MACRO_SERIES = {
     # Labor market (4)
     "UNRATE": ("Unemployment Rate", "%"),
@@ -78,12 +79,9 @@ MACRO_SERIES = {
     "MORTGAGE30US": ("30-Year Mortgage Rate", "%"),
     "CSUSHPINSA": ("Case-Shiller Home Price Index", "Index"),
     "DRSFRMACBS": ("Mortgage Delinquency Rate", "%"),
-    # Market Valuation (1)
-    "WILL5000PR": ("Wilshire 5000 Price Index", "Index"),
     # Commodities (2)
     "DCOILWTICO": ("WTI Crude Oil Price", "USD/Barrel"),
     "DCOILBRENTEU": ("Brent Crude Oil Price", "USD/Barrel"),
-    "GOLDAMGBD228NLBM": ("Gold Price", "USD/Oz"),
     # Debt & Credit (1)
     "BOGZ1FL073164003Q": ("Household Debt", "Billions USD"),
     # Global & Currency (2)

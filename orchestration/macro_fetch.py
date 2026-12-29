@@ -30,8 +30,8 @@ log = logging.getLogger(__name__)
 YOY_SERIES = {"CPIAUCSL", "CPILFESL", "PCEPI"}
 # Level series whose 3-month change is more meaningful as a % change.
 PCT_CHANGE_SERIES = {
-    "PAYEMS", "GDP", "INDPRO", "RSXFS", "CSUSHPINSA", "WILL5000PR",
-    "GOLDAMGBD228NLBM", "DCOILWTICO", "DCOILBRENTEU", "DTWEXBGS", "WALCL",
+    "PAYEMS", "GDP", "INDPRO", "RSXFS", "CSUSHPINSA",
+    "DCOILWTICO", "DCOILBRENTEU", "DTWEXBGS", "WALCL",
     "BOGZ1FL073164003Q", "HOUST", "ICSA",
 }  # fmt: skip
 # Shown through the synthetic "Fed target range" row instead.
