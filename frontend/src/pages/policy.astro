@@ -1,6 +1,6 @@
 ---
 /**
- * Policy screen: IPS rule 9 data checks (D1-D3) and entry gates (G1-G6) on the S&P 500.
+ * Policy screen: IPS rule 9 data checks (D1-D3) and entry gates (G1-G6) on the US large-cap universe.
  * Personal checks (D4 overlap, D5 sector cap, G7 fit) depend on private holdings
  * and are never part of this public page.
  */
@@ -11,10 +11,19 @@ import type { PolicyRow, PolicyCheck, PolicyContext } from "../data/types";
 
 const screen = getPolicyScreen();
 const rows: PolicyRow[] = screen?.rows ?? [];
-const groups: { key: PolicyRow["verdict"]; title: string; blurb: string }[] = [
-  { key: "PASS", title: "Pass", blurb: "Clears D1-D3 and G1-G6. Still needs your personal checks (overlap, sector cap, fit) and a thesis file before any buy." },
-  { key: "INCOMPLETE", title: "Needs judgment", blurb: "Data missing or a gate doesn't apply (banks, insurers, foreign filers). Never treated as a pass." },
-  { key: "FAIL", title: "Fail", blurb: "Fails a data check, a required gate (G1, G2, G4), or fewer than 2 of G3/G5/G6." },
+type Section = { id: string; verdict: PolicyRow["verdict"]; title: string; blurb: string; list: PolicyRow[] };
+const byAvail = (a: PolicyRow, b: PolicyRow) => (b.availablePass?.passed ?? 0) - (a.availablePass?.passed ?? 0) || a.ticker.localeCompare(b.ticker);
+const incomplete = rows.filter((r) => r.verdict === "INCOMPLETE");
+const availableList = incomplete.filter((r) => r.incompleteKind === "data" && r.availablePass).sort(byAvail);
+const dataList = incomplete.filter((r) => r.incompleteKind === "data" && !r.availablePass);
+const naList = incomplete.filter((r) => r.incompleteKind !== "data");
+const health = screen?.health;
+const sections: Section[] = [
+  { id: "pass", verdict: "PASS", title: "Pass", blurb: "Clears D1-D3 and G1-G6. Still needs your personal checks (overlap, sector cap, fit) and a thesis file before any buy.", list: rows.filter((r) => r.verdict === "PASS") },
+  { id: "available", verdict: "INCOMPLETE", title: "Pass on available data", blurb: "Every check we could run passes, including revenue growth and profitability from SEC filings. Only market-data checks (marked ?) are missing this run, so these are the likeliest passes once data returns. Ordered by checks passed. Not a pass yet.", list: availableList },
+  { id: "data", verdict: "INCOMPLETE", title: "Data missing this run", blurb: "Market data (size, history, drawdown, PEG, EPS record) could not be fetched this run, so the verdict is open. The next scheduled refresh (weekdays at market open and close) tries again.", list: dataList },
+  { id: "na", verdict: "INCOMPLETE", title: "Rule doesn't apply", blurb: "A gate can't be scored mechanically for these companies (banks, insurers, foreign filers without the needed SEC facts). Judge them by hand. This does not change when data refreshes.", list: naList },
+  { id: "fail", verdict: "FAIL", title: "Fail", blurb: "Fails a data check, a required gate (G1, G2, G4), or fewer than 2 of G3/G5/G6.", list: rows.filter((r) => r.verdict === "FAIL") },
 ];
 
 function _badge(r: string): string {
@@ -47,11 +56,11 @@ const CODES = ["D1", "D2", "D3", "G1", "G2", "G3", "G4", "G5", "G6"];
 const st = screen?.stage1 ?? {};
 ---
 
-<Layout title="Policy Screen" description="S&P 500 screened with my investment policy rules: size, history, drawdown, growth, profitability, quality, valuation, balance sheet and earnings record.">
+<Layout title="Policy Screen" description="US large caps screened with my investment policy rules: size, history, drawdown, growth, profitability, quality, valuation, balance sheet and earnings record.">
   <div class="mb-6">
     <h1 class="text-2xl font-bold text-text-primary">Policy Screen</h1>
     <p class="text-text-secondary">
-      My buy rules applied to the S&P 500. Committed numbers come from SEC filings. Price-based values (size, history, drawdown, PEG, EPS record) show live on each stock page while the local terminal runs. A pass is a candidate, not a buy.
+      My buy rules applied to {st.universe ?? "a universe of"} US stocks worth $10B or more. Committed numbers come from SEC filings. Price-based values (size, history, drawdown, PEG, EPS record) show live on each stock page while the local terminal runs. A pass is a candidate, not a buy.
     </p>
   </div>
 
@@ -62,11 +71,18 @@ const st = screen?.stage1 ?? {};
   ) : (
     <>
       <section class="mb-6 grid grid-cols-2 md:grid-cols-4 gap-3 text-sm">
-        <div class="rounded-lg border border-border p-3"><div class="text-text-secondary">Screened</div><div class="text-xl font-semibold">{st.universe ?? "—"} → {st.stage2 ?? rows.length}</div><div class="text-xs text-text-secondary">S&P list → full check (≥$10B, growth ≥15%)</div></div>
+        <div class="rounded-lg border border-border p-3"><div class="text-text-secondary">Screened</div><div class="text-xl font-semibold">{st.universe ?? "—"} → {st.stage2 ?? rows.length}</div><div class="text-xs text-text-secondary">stocks in the universe → the {st.stage2 ?? rows.length} fastest growers (revenue growth ≥15%) get the full check</div></div>
         <div class="rounded-lg border border-border p-3"><div class="text-text-secondary">Pass</div><div class="text-xl font-semibold text-success">{screen.counts.PASS ?? 0}</div></div>
         <div class="rounded-lg border border-border p-3"><div class="text-text-secondary">Needs judgment</div><div class="text-xl font-semibold text-warning">{screen.counts.INCOMPLETE ?? 0}</div></div>
         <div class="rounded-lg border border-border p-3"><div class="text-text-secondary">Fail</div><div class="text-xl font-semibold text-danger">{screen.counts.FAIL ?? 0}</div></div>
       </section>
+
+      {health?.degraded && (
+        <div class="mb-6 rounded-lg border border-warning p-4 text-sm text-text-secondary">
+          <b class="text-warning">Market data was unavailable for {health.yahooFailures} of {health.total} names in the latest refresh.</b>{" "}
+          {health.keptPrevious > 0 ? `${health.keptPrevious} rows are kept from the previous refresh (marked stale) so good verdicts are not overwritten.` : "No earlier results were available to keep, so affected names show as needing judgment."} See the CI log for the failure counts.
+        </div>
+      )}
 
       <details class="mb-8 rounded-lg border border-border p-4 text-sm">
         <summary class="cursor-pointer font-medium text-text-primary">The rules (IPS rule 9)</summary>
@@ -84,11 +100,11 @@ const st = screen?.stage1 ?? {};
         </ul>
       </details>
 
-      {groups.map((g) => {
-        const list = rows.filter((r) => r.verdict === g.key);
+      {sections.map((g) => {
+        const list = g.list;
         return list.length === 0 ? null : (
           <section class="mb-10">
-            <h2 class:list={["text-xl font-semibold mb-1", _badge(g.key)]}>{g.title} ({list.length})</h2>
+            <h2 class:list={["text-xl font-semibold mb-1", _badge(g.verdict)]}>{g.title} ({list.length})</h2>
             <p class="text-sm text-text-secondary mb-3">{g.blurb}</p>
             <div class="overflow-x-auto">
               <table class="w-full text-sm">
@@ -96,9 +112,9 @@ const st = screen?.stage1 ?? {};
                   <tr class="text-left text-text-secondary border-b border-border">
                     <th class="py-2 pr-3 font-medium">Ticker</th>
                     {CODES.map((c) => <th class="py-2 px-1 font-medium text-center">{c}</th>)}
-                    {g.key === "PASS" && <th class="py-2 px-2 font-medium" title="Long-term rank among the passing names: quality 40, durability 30, valuation 15, growth 10, shareholder 5. Does not change pass/fail.">Rank</th>}
-                    {g.key !== "FAIL" && <th class="py-2 px-2 font-medium text-center" title={`Open-market purchases (Form 4 code P) in the last 90 days, with dollar value. ${CONTEXT_NOTE}`}>Insider buys 90d</th>}
-                    {g.key !== "FAIL" && <th class="py-2 px-2 font-medium text-center" title={`Open-market sales (code S) in the last 90 days. ${CONTEXT_NOTE}`}>Sells 90d</th>}
+                    {g.id === "pass" && <th class="py-2 px-2 font-medium" title="Long-term rank among the passing names: quality 40, durability 30, valuation 15, growth 10, shareholder 5. Does not change pass/fail.">Rank</th>}
+                    {g.verdict !== "FAIL" && <th class="py-2 px-2 font-medium text-center" title={`Open-market purchases (Form 4 code P) in the last 90 days, with dollar value. ${CONTEXT_NOTE}`}>Insider buys 90d</th>}
+                    {g.verdict !== "FAIL" && <th class="py-2 px-2 font-medium text-center" title={`Open-market sales (code S) in the last 90 days. ${CONTEXT_NOTE}`}>Sells 90d</th>}
                     <th class="py-2 pl-2 font-medium">Why</th>
                   </tr>
                 </thead>
@@ -123,10 +139,10 @@ const st = screen?.stage1 ?? {};
                             {by[c] ? _short(by[c]) : "·"}
                           </td>
                         ))}
-                        {g.key === "PASS" && <td class="py-2 px-2 whitespace-nowrap" title={r.rank ? _rankTip(r) : ""}>{r.rank ? <>#{r.rank}</> : "—"}</td>}
-                        {g.key !== "FAIL" && <td class="py-2 px-2 text-center text-text-secondary whitespace-nowrap" title={_ctxTip(r.context)}>{_buys(r.context)}</td>}
-                        {g.key !== "FAIL" && <td class="py-2 px-2 text-center text-text-secondary" title={_ctxTip(r.context)}>{r.context?.insiderSellsS90d ?? "—"}</td>}
-                        <td class="py-2 pl-2 text-text-secondary">{r.reason}</td>
+                        {g.id === "pass" && <td class="py-2 px-2 whitespace-nowrap" title={r.rank ? _rankTip(r) : ""}>{r.rank ? <>#{r.rank}</> : "—"}</td>}
+                        {g.verdict !== "FAIL" && <td class="py-2 px-2 text-center text-text-secondary whitespace-nowrap" title={_ctxTip(r.context)}>{_buys(r.context)}</td>}
+                        {g.verdict !== "FAIL" && <td class="py-2 px-2 text-center text-text-secondary" title={_ctxTip(r.context)}>{r.context?.insiderSellsS90d ?? "—"}</td>}
+                        <td class="py-2 pl-2 text-text-secondary">{r.stale && <span class="text-warning" title={`Kept from the refresh of ${r.staleSince ?? "earlier"}`}>stale · </span>}{r.verdict === "INCOMPLETE" ? (r.incompleteWhy ?? r.reason) : r.reason}</td>
                       </tr>
                     );
                   })}

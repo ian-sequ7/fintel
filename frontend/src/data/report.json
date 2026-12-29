@@ -124,6 +124,19 @@
           "insiderBuys90d": 0,
           "insiderBuyValue90d": 0.0,
           "insiderSellsS90d": 19
+        },
+        "dataGaps": [
+          "D1",
+          "D2",
+          "D3",
+          "G4",
+          "G6"
+        ],
+        "incompleteKind": "data",
+        "incompleteWhy": "market data unavailable (see CI log): D1, D2, D3, G4, G6. Retried on the next refresh.",
+        "availablePass": {
+          "passed": 4,
+          "known": 4
         }
       },
       {
@@ -216,6 +229,19 @@
           "insiderBuys90d": 0,
           "insiderBuyValue90d": 0.0,
           "insiderSellsS90d": 1
+        },
+        "dataGaps": [
+          "D1",
+          "D2",
+          "D3",
+          "G4",
+          "G6"
+        ],
+        "incompleteKind": "data",
+        "incompleteWhy": "market data unavailable (see CI log): D1, D2, D3, G4, G6. Retried on the next refresh.",
+        "availablePass": {
+          "passed": 4,
+          "known": 4
         }
       },
       {
@@ -308,6 +334,19 @@
           "insiderBuys90d": 0,
           "insiderBuyValue90d": 0.0,
           "insiderSellsS90d": 0
+        },
+        "dataGaps": [
+          "D1",
+          "D2",
+          "D3",
+          "G4",
+          "G6"
+        ],
+        "incompleteKind": "data",
+        "incompleteWhy": "market data unavailable (see CI log): D1, D2, D3, G4, G6. Retried on the next refresh.",
+        "availablePass": {
+          "passed": 3,
+          "known": 3
         }
       },
       {
@@ -399,6 +438,19 @@
           "insiderBuys90d": 0,
           "insiderBuyValue90d": 0.0,
           "insiderSellsS90d": 41
+        },
+        "dataGaps": [
+          "D1",
+          "D2",
+          "D3",
+          "G4",
+          "G6"
+        ],
+        "incompleteKind": "data",
+        "incompleteWhy": "market data unavailable (see CI log): D1, D2, D3, G4, G6. Retried on the next refresh.",
+        "availablePass": {
+          "passed": 4,
+          "known": 4
         }
       },
       {
@@ -491,6 +543,19 @@
           "insiderBuys90d": 3,
           "insiderBuyValue90d": 122253519.34,
           "insiderSellsS90d": 147
+        },
+        "dataGaps": [
+          "D1",
+          "D2",
+          "D3",
+          "G4",
+          "G6"
+        ],
+        "incompleteKind": "data",
+        "incompleteWhy": "market data unavailable (see CI log): D1, D2, D3, G4, G6. Retried on the next refresh.",
+        "availablePass": {
+          "passed": 4,
+          "known": 4
         }
       },
       {
@@ -583,7 +648,16 @@
           "insiderBuys90d": 0,
           "insiderBuyValue90d": 0.0,
           "insiderSellsS90d": 7
-        }
+        },
+        "dataGaps": [
+          "D1",
+          "D2",
+          "D3",
+          "G4",
+          "G6"
+        ],
+        "incompleteKind": "data",
+        "incompleteWhy": "market data unavailable (see CI log): D1, D2, D3, G4, G6. Retried on the next refresh."
       },
       {
         "ticker": "PANW",
@@ -675,6 +749,19 @@
           "insiderBuys90d": 0,
           "insiderBuyValue90d": 0.0,
           "insiderSellsS90d": 90
+        },
+        "dataGaps": [
+          "D1",
+          "D2",
+          "D3",
+          "G4",
+          "G6"
+        ],
+        "incompleteKind": "data",
+        "incompleteWhy": "market data unavailable (see CI log): D1, D2, D3, G4, G6. Retried on the next refresh.",
+        "availablePass": {
+          "passed": 4,
+          "known": 4
         }
       },
       {
@@ -766,6 +853,19 @@
           "insiderBuys90d": 1,
           "insiderBuyValue90d": 9709680.0,
           "insiderSellsS90d": 0
+        },
+        "dataGaps": [
+          "D1",
+          "D2",
+          "D3",
+          "G4",
+          "G6"
+        ],
+        "incompleteKind": "data",
+        "incompleteWhy": "market data unavailable (see CI log): D1, D2, D3, G4, G6. Retried on the next refresh.",
+        "availablePass": {
+          "passed": 4,
+          "known": 4
         }
       },
       {
@@ -858,6 +958,19 @@
           "insiderBuys90d": 0,
           "insiderBuyValue90d": 0.0,
           "insiderSellsS90d": 238
+        },
+        "dataGaps": [
+          "D1",
+          "D2",
+          "D3",
+          "G4",
+          "G6"
+        ],
+        "incompleteKind": "data",
+        "incompleteWhy": "market data unavailable (see CI log): D1, D2, D3, G4, G6. Retried on the next refresh.",
+        "availablePass": {
+          "passed": 4,
+          "known": 4
         }
       },
       {
@@ -949,6 +1062,19 @@
           "insiderBuys90d": 0,
           "insiderBuyValue90d": 0.0,
           "insiderSellsS90d": 7
+        },
+        "dataGaps": [
+          "D1",
+          "D2",
+          "D3",
+          "G4",
+          "G6"
+        ],
+        "incompleteKind": "data",
+        "incompleteWhy": "market data unavailable (see CI log): D1, D2, D3, G4, G6. Retried on the next refresh.",
+        "availablePass": {
+          "passed": 4,
+          "known": 4
         }
       },
       {
@@ -1041,6 +1167,19 @@
           "insiderBuys90d": 2,
           "insiderBuyValue90d": 829025.0,
           "insiderSellsS90d": 0
+        },
+        "dataGaps": [
+          "D1",
+          "D2",
+          "D3",
+          "G4",
+          "G6"
+        ],
+        "incompleteKind": "data",
+        "incompleteWhy": "market data unavailable (see CI log): D1, D2, D3, G4, G6. Retried on the next refresh.",
+        "availablePass": {
+          "passed": 3,
+          "known": 3
         }
       },
       {
@@ -1133,6 +1272,19 @@
           "insiderBuys90d": 0,
           "insiderBuyValue90d": 0.0,
           "insiderSellsS90d": 3
+        },
+        "dataGaps": [
+          "D1",
+          "D2",
+          "D3",
+          "G4",
+          "G6"
+        ],
+        "incompleteKind": "data",
+        "incompleteWhy": "market data unavailable (see CI log): D1, D2, D3, G4, G6. Retried on the next refresh.",
+        "availablePass": {
+          "passed": 3,
+          "known": 3
         }
       },
       {
@@ -1225,6 +1377,19 @@
           "insiderBuys90d": 0,
           "insiderBuyValue90d": 0.0,
           "insiderSellsS90d": 0
+        },
+        "dataGaps": [
+          "D1",
+          "D2",
+          "D3",
+          "G4",
+          "G6"
+        ],
+        "incompleteKind": "data",
+        "incompleteWhy": "market data unavailable (see CI log): D1, D2, D3, G4, G6. Retried on the next refresh.",
+        "availablePass": {
+          "passed": 4,
+          "known": 4
         }
       },
       {
@@ -1316,6 +1481,19 @@
           "insiderBuys90d": 0,
           "insiderBuyValue90d": 0.0,
           "insiderSellsS90d": 146
+        },
+        "dataGaps": [
+          "D1",
+          "D2",
+          "D3",
+          "G4",
+          "G6"
+        ],
+        "incompleteKind": "data",
+        "incompleteWhy": "market data unavailable (see CI log): D1, D2, D3, G4, G6. Retried on the next refresh.",
+        "availablePass": {
+          "passed": 4,
+          "known": 4
         }
       },
       {
@@ -1408,6 +1586,19 @@
           "insiderBuys90d": 3,
           "insiderBuyValue90d": 1043095.8,
           "insiderSellsS90d": 0
+        },
+        "dataGaps": [
+          "D1",
+          "D2",
+          "D3",
+          "G4",
+          "G6"
+        ],
+        "incompleteKind": "data",
+        "incompleteWhy": "market data unavailable (see CI log): D1, D2, D3, G4, G6. Retried on the next refresh.",
+        "availablePass": {
+          "passed": 2,
+          "known": 2
         }
       },
       {
@@ -1500,6 +1691,19 @@
           "insiderBuys90d": 0,
           "insiderBuyValue90d": 0.0,
           "insiderSellsS90d": 8
+        },
+        "dataGaps": [
+          "D1",
+          "D2",
+          "D3",
+          "G4",
+          "G6"
+        ],
+        "incompleteKind": "data",
+        "incompleteWhy": "market data unavailable (see CI log): D1, D2, D3, G4, G6. Retried on the next refresh.",
+        "availablePass": {
+          "passed": 4,
+          "known": 4
         }
       },
       {
@@ -1592,6 +1796,19 @@
           "insiderBuys90d": 0,
           "insiderBuyValue90d": 0.0,
           "insiderSellsS90d": 3
+        },
+        "dataGaps": [
+          "D1",
+          "D2",
+          "D3",
+          "G4",
+          "G6"
+        ],
+        "incompleteKind": "data",
+        "incompleteWhy": "market data unavailable (see CI log): D1, D2, D3, G4, G6. Retried on the next refresh.",
+        "availablePass": {
+          "passed": 4,
+          "known": 4
         }
       },
       {
@@ -1683,6 +1900,19 @@
           "insiderBuys90d": 0,
           "insiderBuyValue90d": 0.0,
           "insiderSellsS90d": 3
+        },
+        "dataGaps": [
+          "D1",
+          "D2",
+          "D3",
+          "G4",
+          "G6"
+        ],
+        "incompleteKind": "data",
+        "incompleteWhy": "market data unavailable (see CI log): D1, D2, D3, G4, G6. Retried on the next refresh.",
+        "availablePass": {
+          "passed": 4,
+          "known": 4
         }
       },
       {
@@ -1775,6 +2005,19 @@
           "insiderBuys90d": 0,
           "insiderBuyValue90d": 0.0,
           "insiderSellsS90d": 0
+        },
+        "dataGaps": [
+          "D1",
+          "D2",
+          "D3",
+          "G4",
+          "G6"
+        ],
+        "incompleteKind": "data",
+        "incompleteWhy": "market data unavailable (see CI log): D1, D2, D3, G4, G6. Retried on the next refresh.",
+        "availablePass": {
+          "passed": 3,
+          "known": 3
         }
       },
       {
@@ -1868,6 +2111,19 @@
           "insiderBuys90d": 0,
           "insiderBuyValue90d": 0.0,
           "insiderSellsS90d": 8
+        },
+        "dataGaps": [
+          "D1",
+          "D2",
+          "D3",
+          "G4",
+          "G6"
+        ],
+        "incompleteKind": "data",
+        "incompleteWhy": "market data unavailable (see CI log): D1, D2, D3, G4, G6. Retried on the next refresh.",
+        "availablePass": {
+          "passed": 3,
+          "known": 3
         }
       },
       {
@@ -1960,7 +2216,16 @@
           "insiderBuys90d": 0,
           "insiderBuyValue90d": 0.0,
           "insiderSellsS90d": 4
-        }
+        },
+        "dataGaps": [
+          "D1",
+          "D2",
+          "D3",
+          "G4",
+          "G6"
+        ],
+        "incompleteKind": "data",
+        "incompleteWhy": "market data unavailable (see CI log): D1, D2, D3, G4, G6. Retried on the next refresh."
       },
       {
         "ticker": "ISRG",
@@ -2052,6 +2317,19 @@
           "insiderBuys90d": 0,
           "insiderBuyValue90d": 0.0,
           "insiderSellsS90d": 20
+        },
+        "dataGaps": [
+          "D1",
+          "D2",
+          "D3",
+          "G4",
+          "G6"
+        ],
+        "incompleteKind": "data",
+        "incompleteWhy": "market data unavailable (see CI log): D1, D2, D3, G4, G6. Retried on the next refresh.",
+        "availablePass": {
+          "passed": 4,
+          "known": 4
         }
       },
       {
@@ -2143,6 +2421,19 @@
           "insiderBuys90d": 0,
           "insiderBuyValue90d": 0.0,
           "insiderSellsS90d": 18
+        },
+        "dataGaps": [
+          "D1",
+          "D2",
+          "D3",
+          "G4",
+          "G6"
+        ],
+        "incompleteKind": "data",
+        "incompleteWhy": "market data unavailable (see CI log): D1, D2, D3, G4, G6. Retried on the next refresh.",
+        "availablePass": {
+          "passed": 4,
+          "known": 4
         }
       },
       {
@@ -2234,6 +2525,19 @@
           "insiderBuys90d": 0,
           "insiderBuyValue90d": 0.0,
           "insiderSellsS90d": 9
+        },
+        "dataGaps": [
+          "D1",
+          "D2",
+          "D3",
+          "G4",
+          "G6"
+        ],
+        "incompleteKind": "data",
+        "incompleteWhy": "market data unavailable (see CI log): D1, D2, D3, G4, G6. Retried on the next refresh.",
+        "availablePass": {
+          "passed": 4,
+          "known": 4
         }
       },
       {
@@ -2325,6 +2629,19 @@
           "insiderBuys90d": 0,
           "insiderBuyValue90d": 0.0,
           "insiderSellsS90d": 23
+        },
+        "dataGaps": [
+          "D1",
+          "D2",
+          "D3",
+          "G4",
+          "G6"
+        ],
+        "incompleteKind": "data",
+        "incompleteWhy": "market data unavailable (see CI log): D1, D2, D3, G4, G6. Retried on the next refresh.",
+        "availablePass": {
+          "passed": 4,
+          "known": 4
         }
       },
       {
@@ -2417,7 +2734,16 @@
           "insiderBuys90d": 5,
           "insiderBuyValue90d": 820479.2,
           "insiderSellsS90d": 0
-        }
+        },
+        "dataGaps": [
+          "D1",
+          "D2",
+          "D3",
+          "G4",
+          "G6"
+        ],
+        "incompleteKind": "data",
+        "incompleteWhy": "market data unavailable (see CI log): D1, D2, D3, G4, G6. Retried on the next refresh."
       },
       {
         "ticker": "PH",
@@ -2508,7 +2834,16 @@
           "insiderBuys90d": 0,
           "insiderBuyValue90d": 0.0,
           "insiderSellsS90d": 0
-        }
+        },
+        "dataGaps": [
+          "D1",
+          "D2",
+          "D3",
+          "G4",
+          "G6"
+        ],
+        "incompleteKind": "data",
+        "incompleteWhy": "market data unavailable (see CI log): D1, D2, D3, G4, G6. Retried on the next refresh."
       },
       {
         "ticker": "NEM",
@@ -2600,6 +2935,19 @@
           "insiderBuys90d": 0,
           "insiderBuyValue90d": 0.0,
           "insiderSellsS90d": 7
+        },
+        "dataGaps": [
+          "D1",
+          "D2",
+          "D3",
+          "G4",
+          "G6"
+        ],
+        "incompleteKind": "data",
+        "incompleteWhy": "market data unavailable (see CI log): D1, D2, D3, G4, G6. Retried on the next refresh.",
+        "availablePass": {
+          "passed": 3,
+          "known": 3
         }
       },
       {
@@ -2691,6 +3039,19 @@
           "insiderBuys90d": 0,
           "insiderBuyValue90d": 0.0,
           "insiderSellsS90d": 109
+        },
+        "dataGaps": [
+          "D1",
+          "D2",
+          "D3",
+          "G4",
+          "G6"
+        ],
+        "incompleteKind": "data",
+        "incompleteWhy": "market data unavailable (see CI log): D1, D2, D3, G4, G6. Retried on the next refresh.",
+        "availablePass": {
+          "passed": 4,
+          "known": 4
         }
       },
       {
@@ -2782,7 +3143,16 @@
           "insiderBuys90d": 0,
           "insiderBuyValue90d": 0.0,
           "insiderSellsS90d": 35
-        }
+        },
+        "dataGaps": [
+          "D1",
+          "D2",
+          "D3",
+          "G4",
+          "G6"
+        ],
+        "incompleteKind": "data",
+        "incompleteWhy": "market data unavailable (see CI log): D1, D2, D3, G4, G6. Retried on the next refresh."
       },
       {
         "ticker": "ICE",
@@ -2873,7 +3243,16 @@
           "insiderBuys90d": 0,
           "insiderBuyValue90d": 0.0,
           "insiderSellsS90d": 28
-        }
+        },
+        "dataGaps": [
+          "D1",
+          "D2",
+          "D3",
+          "G4",
+          "G6"
+        ],
+        "incompleteKind": "data",
+        "incompleteWhy": "market data unavailable (see CI log): D1, D2, D3, G4, G6. Retried on the next refresh."
       },
       {
         "ticker": "PWR",
@@ -2964,6 +3343,19 @@
           "insiderBuys90d": 0,
           "insiderBuyValue90d": 0.0,
           "insiderSellsS90d": 0
+        },
+        "dataGaps": [
+          "D1",
+          "D2",
+          "D3",
+          "G4",
+          "G6"
+        ],
+        "incompleteKind": "data",
+        "incompleteWhy": "market data unavailable (see CI log): D1, D2, D3, G4, G6. Retried on the next refresh.",
+        "availablePass": {
+          "passed": 4,
+          "known": 4
         }
       },
       {
@@ -3056,6 +3448,19 @@
           "insiderBuys90d": 0,
           "insiderBuyValue90d": 0.0,
           "insiderSellsS90d": 12
+        },
+        "dataGaps": [
+          "D1",
+          "D2",
+          "D3",
+          "G4",
+          "G6"
+        ],
+        "incompleteKind": "data",
+        "incompleteWhy": "market data unavailable (see CI log): D1, D2, D3, G4, G6. Retried on the next refresh.",
+        "availablePass": {
+          "passed": 3,
+          "known": 3
         }
       },
       {
@@ -3147,6 +3552,19 @@
           "insiderBuys90d": 0,
           "insiderBuyValue90d": 0.0,
           "insiderSellsS90d": 0
+        },
+        "dataGaps": [
+          "D1",
+          "D2",
+          "D3",
+          "G4",
+          "G6"
+        ],
+        "incompleteKind": "data",
+        "incompleteWhy": "market data unavailable (see CI log): D1, D2, D3, G4, G6. Retried on the next refresh.",
+        "availablePass": {
+          "passed": 3,
+          "known": 3
         }
       },
       {
@@ -3238,7 +3656,16 @@
           "insiderBuys90d": 0,
           "insiderBuyValue90d": 0.0,
           "insiderSellsS90d": 1
-        }
+        },
+        "dataGaps": [
+          "D1",
+          "D2",
+          "D3",
+          "G4",
+          "G6"
+        ],
+        "incompleteKind": "data",
+        "incompleteWhy": "market data unavailable (see CI log): D1, D2, D3, G4, G6. Retried on the next refresh."
       },
       {
         "ticker": "GLW",
@@ -3329,7 +3756,16 @@
           "insiderBuys90d": 0,
           "insiderBuyValue90d": 0.0,
           "insiderSellsS90d": 2
-        }
+        },
+        "dataGaps": [
+          "D1",
+          "D2",
+          "D3",
+          "G4",
+          "G6"
+        ],
+        "incompleteKind": "data",
+        "incompleteWhy": "market data unavailable (see CI log): D1, D2, D3, G4, G6. Retried on the next refresh."
       },
       {
         "ticker": "MNST",
@@ -3421,6 +3857,19 @@
           "insiderBuys90d": 0,
           "insiderBuyValue90d": 0.0,
           "insiderSellsS90d": 0
+        },
+        "dataGaps": [
+          "D1",
+          "D2",
+          "D3",
+          "G4",
+          "G6"
+        ],
+        "incompleteKind": "data",
+        "incompleteWhy": "market data unavailable (see CI log): D1, D2, D3, G4, G6. Retried on the next refresh.",
+        "availablePass": {
+          "passed": 4,
+          "known": 4
         }
       },
       {
@@ -3512,6 +3961,19 @@
           "insiderBuys90d": 0,
           "insiderBuyValue90d": 0.0,
           "insiderSellsS90d": 3
+        },
+        "dataGaps": [
+          "D1",
+          "D2",
+          "D3",
+          "G4",
+          "G6"
+        ],
+        "incompleteKind": "data",
+        "incompleteWhy": "market data unavailable (see CI log): D1, D2, D3, G4, G6. Retried on the next refresh.",
+        "availablePass": {
+          "passed": 4,
+          "known": 4
         }
       },
       {
@@ -3603,6 +4065,19 @@
           "insiderBuys90d": 0,
           "insiderBuyValue90d": 0.0,
           "insiderSellsS90d": 44
+        },
+        "dataGaps": [
+          "D1",
+          "D2",
+          "D3",
+          "G4",
+          "G6"
+        ],
+        "incompleteKind": "data",
+        "incompleteWhy": "market data unavailable (see CI log): D1, D2, D3, G4, G6. Retried on the next refresh.",
+        "availablePass": {
+          "passed": 4,
+          "known": 4
         }
       },
       {
@@ -3695,6 +4170,19 @@
           "insiderBuys90d": 0,
           "insiderBuyValue90d": 0.0,
           "insiderSellsS90d": 92
+        },
+        "dataGaps": [
+          "D1",
+          "D2",
+          "D3",
+          "G4",
+          "G6"
+        ],
+        "incompleteKind": "data",
+        "incompleteWhy": "market data unavailable (see CI log): D1, D2, D3, G4, G6. Retried on the next refresh.",
+        "availablePass": {
+          "passed": 4,
+          "known": 4
         }
       },
       {
@@ -3786,7 +4274,16 @@
           "insiderBuys90d": 1,
           "insiderBuyValue90d": 150086.21,
           "insiderSellsS90d": 0
-        }
+        },
+        "dataGaps": [
+          "D1",
+          "D2",
+          "D3",
+          "G4",
+          "G6"
+        ],
+        "incompleteKind": "data",
+        "incompleteWhy": "market data unavailable (see CI log): D1, D2, D3, G4, G6. Retried on the next refresh."
       },
       {
         "ticker": "DDOG",
@@ -3878,6 +4375,19 @@
           "insiderBuys90d": 0,
           "insiderBuyValue90d": 0.0,
           "insiderSellsS90d": 78
+        },
+        "dataGaps": [
+          "D1",
+          "D2",
+          "D3",
+          "G4",
+          "G6"
+        ],
+        "incompleteKind": "data",
+        "incompleteWhy": "market data unavailable (see CI log): D1, D2, D3, G4, G6. Retried on the next refresh.",
+        "availablePass": {
+          "passed": 4,
+          "known": 4
         }
       },
       {
@@ -3969,7 +4479,16 @@
           "insiderBuys90d": 0,
           "insiderBuyValue90d": 0.0,
           "insiderSellsS90d": 0
-        }
+        },
+        "dataGaps": [
+          "D1",
+          "D2",
+          "D3",
+          "G4",
+          "G6"
+        ],
+        "incompleteKind": "data",
+        "incompleteWhy": "market data unavailable (see CI log): D1, D2, D3, G4, G6. Retried on the next refresh."
       },
       {
         "ticker": "NDAQ",
@@ -4060,6 +4579,19 @@
           "insiderBuys90d": 0,
           "insiderBuyValue90d": 0.0,
           "insiderSellsS90d": 12
+        },
+        "dataGaps": [
+          "D1",
+          "D2",
+          "D3",
+          "G4",
+          "G6"
+        ],
+        "incompleteKind": "data",
+        "incompleteWhy": "market data unavailable (see CI log): D1, D2, D3, G4, G6. Retried on the next refresh.",
+        "availablePass": {
+          "passed": 4,
+          "known": 4
         }
       },
       {
@@ -4151,6 +4683,19 @@
           "insiderBuys90d": 0,
           "insiderBuyValue90d": 0.0,
           "insiderSellsS90d": 0
+        },
+        "dataGaps": [
+          "D1",
+          "D2",
+          "D3",
+          "G4",
+          "G6"
+        ],
+        "incompleteKind": "data",
+        "incompleteWhy": "market data unavailable (see CI log): D1, D2, D3, G4, G6. Retried on the next refresh.",
+        "availablePass": {
+          "passed": 4,
+          "known": 4
         }
       },
       {
@@ -4242,7 +4787,16 @@
           "insiderBuys90d": 0,
           "insiderBuyValue90d": 0.0,
           "insiderSellsS90d": 0
-        }
+        },
+        "dataGaps": [
+          "D1",
+          "D2",
+          "D3",
+          "G4",
+          "G6"
+        ],
+        "incompleteKind": "data",
+        "incompleteWhy": "market data unavailable (see CI log): D1, D2, D3, G4, G6. Retried on the next refresh."
       },
       {
         "ticker": "MET",
@@ -4332,7 +4886,16 @@
           "insiderBuys90d": 0,
           "insiderBuyValue90d": 0.0,
           "insiderSellsS90d": 2
-        }
+        },
+        "dataGaps": [
+          "D1",
+          "D2",
+          "D3",
+          "G4",
+          "G6"
+        ],
+        "incompleteKind": "data",
+        "incompleteWhy": "market data unavailable (see CI log): D1, D2, D3, G4, G6. Retried on the next refresh."
       },
       {
         "ticker": "CVNA",
@@ -4423,6 +4986,19 @@
           "insiderBuys90d": 0,
           "insiderBuyValue90d": 0.0,
           "insiderSellsS90d": 43
+        },
+        "dataGaps": [
+          "D1",
+          "D2",
+          "D3",
+          "G4",
+          "G6"
+        ],
+        "incompleteKind": "data",
+        "incompleteWhy": "market data unavailable (see CI log): D1, D2, D3, G4, G6. Retried on the next refresh.",
+        "availablePass": {
+          "passed": 4,
+          "known": 4
         }
       },
       {
@@ -4516,6 +5092,19 @@
           "insiderBuys90d": 0,
           "insiderBuyValue90d": 0.0,
           "insiderSellsS90d": 1
+        },
+        "dataGaps": [
+          "D1",
+          "D2",
+          "D3",
+          "G4",
+          "G6"
+        ],
+        "incompleteKind": "data",
+        "incompleteWhy": "market data unavailable (see CI log): D1, D2, D3, G4, G6. Retried on the next refresh.",
+        "availablePass": {
+          "passed": 4,
+          "known": 4
         }
       },
       {
@@ -4607,7 +5196,16 @@
           "insiderBuys90d": 6,
           "insiderBuyValue90d": 308416553.3,
           "insiderSellsS90d": 5
-        }
+        },
+        "dataGaps": [
+          "D1",
+          "D2",
+          "D3",
+          "G4",
+          "G6"
+        ],
+        "incompleteKind": "data",
+        "incompleteWhy": "market data unavailable (see CI log): D1, D2, D3, G4, G6. Retried on the next refresh."
       },
       {
         "ticker": "HUM",
@@ -4698,6 +5296,19 @@
           "insiderBuys90d": 0,
           "insiderBuyValue90d": 0.0,
           "insiderSellsS90d": 2
+        },
+        "dataGaps": [
+          "D1",
+          "D2",
+          "D3",
+          "G4",
+          "G6"
+        ],
+        "incompleteKind": "data",
+        "incompleteWhy": "market data unavailable (see CI log): D1, D2, D3, G4, G6. Retried on the next refresh.",
+        "availablePass": {
+          "passed": 4,
+          "known": 4
         }
       },
       {
@@ -4788,7 +5399,16 @@
           "insiderBuys90d": 0,
           "insiderBuyValue90d": 0.0,
           "insiderSellsS90d": 5
-        }
+        },
+        "dataGaps": [
+          "D1",
+          "D2",
+          "D3",
+          "G4",
+          "G6"
+        ],
+        "incompleteKind": "data",
+        "incompleteWhy": "market data unavailable (see CI log): D1, D2, D3, G4, G6. Retried on the next refresh."
       },
       {
         "ticker": "DVN",
@@ -4880,6 +5500,19 @@
           "insiderBuys90d": 0,
           "insiderBuyValue90d": 0.0,
           "insiderSellsS90d": 0
+        },
+        "dataGaps": [
+          "D1",
+          "D2",
+          "D3",
+          "G4",
+          "G6"
+        ],
+        "incompleteKind": "data",
+        "incompleteWhy": "market data unavailable (see CI log): D1, D2, D3, G4, G6. Retried on the next refresh.",
+        "availablePass": {
+          "passed": 4,
+          "known": 4
         }
       },
       {
@@ -4972,7 +5605,16 @@
           "insiderBuys90d": 0,
           "insiderBuyValue90d": 0.0,
           "insiderSellsS90d": 0
-        }
+        },
+        "dataGaps": [
+          "D1",
+          "D2",
+          "D3",
+          "G4",
+          "G6"
+        ],
+        "incompleteKind": "data",
+        "incompleteWhy": "market data unavailable (see CI log): D1, D2, D3, G4, G6. Retried on the next refresh."
       },
       {
         "ticker": "WAT",
@@ -5063,7 +5705,16 @@
           "insiderBuys90d": 0,
           "insiderBuyValue90d": 0.0,
           "insiderSellsS90d": 0
-        }
+        },
+        "dataGaps": [
+          "D1",
+          "D2",
+          "D3",
+          "G4",
+          "G6"
+        ],
+        "incompleteKind": "data",
+        "incompleteWhy": "market data unavailable (see CI log): D1, D2, D3, G4, G6. Retried on the next refresh."
       },
       {
         "ticker": "KDP",
@@ -5154,7 +5805,16 @@
           "insiderBuys90d": 1,
           "insiderBuyValue90d": 323300.0,
           "insiderSellsS90d": 1
-        }
+        },
+        "dataGaps": [
+          "D1",
+          "D2",
+          "D3",
+          "G4",
+          "G6"
+        ],
+        "incompleteKind": "data",
+        "incompleteWhy": "market data unavailable (see CI log): D1, D2, D3, G4, G6. Retried on the next refresh."
       },
       {
         "ticker": "P",
@@ -5246,7 +5906,16 @@
           "insiderBuys90d": 0,
           "insiderBuyValue90d": 0.0,
           "insiderSellsS90d": 77
-        }
+        },
+        "dataGaps": [
+          "D1",
+          "D2",
+          "D3",
+          "G4",
+          "G6"
+        ],
+        "incompleteKind": "data",
+        "incompleteWhy": "market data unavailable (see CI log): D1, D2, D3, G4, G6. Retried on the next refresh."
       },
       {
         "ticker": "VEEV",
@@ -5338,7 +6007,16 @@
           "insiderBuys90d": 0,
           "insiderBuyValue90d": 0.0,
           "insiderSellsS90d": 5
-        }
+        },
+        "dataGaps": [
+          "D1",
+          "D2",
+          "D3",
+          "G4",
+          "G6"
+        ],
+        "incompleteKind": "data",
+        "incompleteWhy": "market data unavailable (see CI log): D1, D2, D3, G4, G6. Retried on the next refresh."
       },
       {
         "ticker": "ADSK",
@@ -5429,6 +6107,19 @@
           "insiderBuys90d": 0,
           "insiderBuyValue90d": 0.0,
           "insiderSellsS90d": 0
+        },
+        "dataGaps": [
+          "D1",
+          "D2",
+          "D3",
+          "G4",
+          "G6"
+        ],
+        "incompleteKind": "data",
+        "incompleteWhy": "market data unavailable (see CI log): D1, D2, D3, G4, G6. Retried on the next refresh.",
+        "availablePass": {
+          "passed": 4,
+          "known": 4
         }
       },
       {
@@ -5521,7 +6212,16 @@
           "insiderBuys90d": 12,
           "insiderBuyValue90d": 27847321.07,
           "insiderSellsS90d": 0
-        }
+        },
+        "dataGaps": [
+          "D1",
+          "D2",
+          "D3",
+          "G4",
+          "G6"
+        ],
+        "incompleteKind": "data",
+        "incompleteWhy": "market data unavailable (see CI log): D1, D2, D3, G4, G6. Retried on the next refresh."
       },
       {
         "ticker": "FOXA",
@@ -5613,6 +6313,19 @@
           "insiderBuys90d": 0,
           "insiderBuyValue90d": 0.0,
           "insiderSellsS90d": 1
+        },
+        "dataGaps": [
+          "D1",
+          "D2",
+          "D3",
+          "G4",
+          "G6"
+        ],
+        "incompleteKind": "data",
+        "incompleteWhy": "market data unavailable (see CI log): D1, D2, D3, G4, G6. Retried on the next refresh.",
+        "availablePass": {
+          "passed": 4,
+          "known": 4
         }
       },
       {
@@ -5704,6 +6417,19 @@
           "insiderBuys90d": 0,
           "insiderBuyValue90d": 0.0,
           "insiderSellsS90d": 4
+        },
+        "dataGaps": [
+          "D1",
+          "D2",
+          "D3",
+          "G4",
+          "G6"
+        ],
+        "incompleteKind": "data",
+        "incompleteWhy": "market data unavailable (see CI log): D1, D2, D3, G4, G6. Retried on the next refresh.",
+        "availablePass": {
+          "passed": 4,
+          "known": 4
         }
       },
       {
@@ -5797,7 +6523,16 @@
           "insiderBuys90d": 1,
           "insiderBuyValue90d": 9999.99,
           "insiderSellsS90d": 0
-        }
+        },
+        "dataGaps": [
+          "D1",
+          "D2",
+          "D3",
+          "G4",
+          "G6"
+        ],
+        "incompleteKind": "data",
+        "incompleteWhy": "market data unavailable (see CI log): D1, D2, D3, G4, G6. Retried on the next refresh."
       },
       {
         "ticker": "MLM",
@@ -5888,7 +6623,16 @@
           "insiderBuys90d": 0,
           "insiderBuyValue90d": 0.0,
           "insiderSellsS90d": 0
-        }
+        },
+        "dataGaps": [
+          "D1",
+          "D2",
+          "D3",
+          "G4",
+          "G6"
+        ],
+        "incompleteKind": "data",
+        "incompleteWhy": "market data unavailable (see CI log): D1, D2, D3, G4, G6. Retried on the next refresh."
       },
       {
         "ticker": "NTAP",
@@ -5979,6 +6723,19 @@
           "insiderBuys90d": 0,
           "insiderBuyValue90d": 0.0,
           "insiderSellsS90d": 13
+        },
+        "dataGaps": [
+          "D1",
+          "D2",
+          "D3",
+          "G4",
+          "G6"
+        ],
+        "incompleteKind": "data",
+        "incompleteWhy": "market data unavailable (see CI log): D1, D2, D3, G4, G6. Retried on the next refresh.",
+        "availablePass": {
+          "passed": 3,
+          "known": 3
         }
       },
       {
@@ -6070,6 +6827,19 @@
           "insiderBuys90d": 0,
           "insiderBuyValue90d": 0.0,
           "insiderSellsS90d": 1
+        },
+        "dataGaps": [
+          "D1",
+          "D2",
+          "D3",
+          "G4",
+          "G6"
+        ],
+        "incompleteKind": "data",
+        "incompleteWhy": "market data unavailable (see CI log): D1, D2, D3, G4, G6. Retried on the next refresh.",
+        "availablePass": {
+          "passed": 4,
+          "known": 4
         }
       },
       {
@@ -6162,6 +6932,19 @@
           "insiderBuys90d": 0,
           "insiderBuyValue90d": 0.0,
           "insiderSellsS90d": 76
+        },
+        "dataGaps": [
+          "D1",
+          "D2",
+          "D3",
+          "G4",
+          "G6"
+        ],
+        "incompleteKind": "data",
+        "incompleteWhy": "market data unavailable (see CI log): D1, D2, D3, G4, G6. Retried on the next refresh.",
+        "availablePass": {
+          "passed": 4,
+          "known": 4
         }
       },
       {
@@ -6254,6 +7037,19 @@
           "insiderBuys90d": 0,
           "insiderBuyValue90d": 0.0,
           "insiderSellsS90d": 10
+        },
+        "dataGaps": [
+          "D1",
+          "D2",
+          "D3",
+          "G4",
+          "G6"
+        ],
+        "incompleteKind": "data",
+        "incompleteWhy": "market data unavailable (see CI log): D1, D2, D3, G4, G6. Retried on the next refresh.",
+        "availablePass": {
+          "passed": 3,
+          "known": 3
         }
       },
       {
@@ -6345,6 +7141,19 @@
           "insiderBuys90d": 0,
           "insiderBuyValue90d": 0.0,
           "insiderSellsS90d": 5
+        },
+        "dataGaps": [
+          "D1",
+          "D2",
+          "D3",
+          "G4",
+          "G6"
+        ],
+        "incompleteKind": "data",
+        "incompleteWhy": "market data unavailable (see CI log): D1, D2, D3, G4, G6. Retried on the next refresh.",
+        "availablePass": {
+          "passed": 4,
+          "known": 4
         }
       },
       {
@@ -6436,6 +7245,19 @@
           "insiderBuys90d": 0,
           "insiderBuyValue90d": 0.0,
           "insiderSellsS90d": 0
+        },
+        "dataGaps": [
+          "D1",
+          "D2",
+          "D3",
+          "G4",
+          "G6"
+        ],
+        "incompleteKind": "data",
+        "incompleteWhy": "market data unavailable (see CI log): D1, D2, D3, G4, G6. Retried on the next refresh.",
+        "availablePass": {
+          "passed": 4,
+          "known": 4
         }
       },
       {
@@ -6528,7 +7350,16 @@
           "insiderBuys90d": 0,
           "insiderBuyValue90d": 0.0,
           "insiderSellsS90d": 12
-        }
+        },
+        "dataGaps": [
+          "D1",
+          "D2",
+          "D3",
+          "G4",
+          "G6"
+        ],
+        "incompleteKind": "data",
+        "incompleteWhy": "market data unavailable (see CI log): D1, D2, D3, G4, G6. Retried on the next refresh."
       },
       {
         "ticker": "FOX",
@@ -6620,6 +7451,19 @@
           "insiderBuys90d": 0,
           "insiderBuyValue90d": 0.0,
           "insiderSellsS90d": 1
+        },
+        "dataGaps": [
+          "D1",
+          "D2",
+          "D3",
+          "G4",
+          "G6"
+        ],
+        "incompleteKind": "data",
+        "incompleteWhy": "market data unavailable (see CI log): D1, D2, D3, G4, G6. Retried on the next refresh.",
+        "availablePass": {
+          "passed": 4,
+          "known": 4
         }
       },
       {
@@ -6711,7 +7555,16 @@
           "insiderBuys90d": 0,
           "insiderBuyValue90d": 0.0,
           "insiderSellsS90d": 30
-        }
+        },
+        "dataGaps": [
+          "D1",
+          "D2",
+          "D3",
+          "G4",
+          "G6"
+        ],
+        "incompleteKind": "data",
+        "incompleteWhy": "market data unavailable (see CI log): D1, D2, D3, G4, G6. Retried on the next refresh."
       },
       {
         "ticker": "OMC",
@@ -6802,6 +7655,19 @@
           "insiderBuys90d": 0,
           "insiderBuyValue90d": 0.0,
           "insiderSellsS90d": 1
+        },
+        "dataGaps": [
+          "D1",
+          "D2",
+          "D3",
+          "G4",
+          "G6"
+        ],
+        "incompleteKind": "data",
+        "incompleteWhy": "market data unavailable (see CI log): D1, D2, D3, G4, G6. Retried on the next refresh.",
+        "availablePass": {
+          "passed": 4,
+          "known": 4
         }
       },
       {
@@ -6893,7 +7759,16 @@
           "insiderBuys90d": 0,
           "insiderBuyValue90d": 0.0,
           "insiderSellsS90d": 0
-        }
+        },
+        "dataGaps": [
+          "D1",
+          "D2",
+          "D3",
+          "G4",
+          "G6"
+        ],
+        "incompleteKind": "data",
+        "incompleteWhy": "market data unavailable (see CI log): D1, D2, D3, G4, G6. Retried on the next refresh."
       },
       {
         "ticker": "ALNY",
@@ -6985,6 +7860,19 @@
           "insiderBuys90d": 2,
           "insiderBuyValue90d": 543126.2,
           "insiderSellsS90d": 1
+        },
+        "dataGaps": [
+          "D1",
+          "D2",
+          "D3",
+          "G4",
+          "G6"
+        ],
+        "incompleteKind": "data",
+        "incompleteWhy": "market data unavailable (see CI log): D1, D2, D3, G4, G6. Retried on the next refresh.",
+        "availablePass": {
+          "passed": 3,
+          "known": 3
         }
       },
       {
@@ -7076,7 +7964,16 @@
           "insiderBuys90d": 0,
           "insiderBuyValue90d": 0.0,
           "insiderSellsS90d": 0
-        }
+        },
+        "dataGaps": [
+          "D1",
+          "D2",
+          "D3",
+          "G4",
+          "G6"
+        ],
+        "incompleteKind": "data",
+        "incompleteWhy": "market data unavailable (see CI log): D1, D2, D3, G4, G6. Retried on the next refresh."
       },
       {
         "ticker": "RDDT",
@@ -7168,6 +8065,19 @@
           "insiderBuys90d": 0,
           "insiderBuyValue90d": 0.0,
           "insiderSellsS90d": 42
+        },
+        "dataGaps": [
+          "D1",
+          "D2",
+          "D3",
+          "G4",
+          "G6"
+        ],
+        "incompleteKind": "data",
+        "incompleteWhy": "market data unavailable (see CI log): D1, D2, D3, G4, G6. Retried on the next refresh.",
+        "availablePass": {
+          "passed": 4,
+          "known": 4
         }
       },
       {
@@ -7259,6 +8169,19 @@
           "insiderBuys90d": 0,
           "insiderBuyValue90d": 0.0,
           "insiderSellsS90d": 0
+        },
+        "dataGaps": [
+          "D1",
+          "D2",
+          "D3",
+          "G4",
+          "G6"
+        ],
+        "incompleteKind": "data",
+        "incompleteWhy": "market data unavailable (see CI log): D1, D2, D3, G4, G6. Retried on the next refresh.",
+        "availablePass": {
+          "passed": 4,
+          "known": 4
         }
       },
       {
@@ -7350,6 +8273,19 @@
           "insiderBuys90d": 0,
           "insiderBuyValue90d": 0.0,
           "insiderSellsS90d": 0
+        },
+        "dataGaps": [
+          "D1",
+          "D2",
+          "D3",
+          "G4",
+          "G6"
+        ],
+        "incompleteKind": "data",
+        "incompleteWhy": "market data unavailable (see CI log): D1, D2, D3, G4, G6. Retried on the next refresh.",
+        "availablePass": {
+          "passed": 4,
+          "known": 4
         }
       },
       {
@@ -7441,6 +8377,19 @@
           "insiderBuys90d": 0,
           "insiderBuyValue90d": 0.0,
           "insiderSellsS90d": 1
+        },
+        "dataGaps": [
+          "D1",
+          "D2",
+          "D3",
+          "G4",
+          "G6"
+        ],
+        "incompleteKind": "data",
+        "incompleteWhy": "market data unavailable (see CI log): D1, D2, D3, G4, G6. Retried on the next refresh.",
+        "availablePass": {
+          "passed": 4,
+          "known": 4
         }
       },
       {
@@ -7533,7 +8482,16 @@
           "insiderBuys90d": 0,
           "insiderBuyValue90d": 0.0,
           "insiderSellsS90d": 1
-        }
+        },
+        "dataGaps": [
+          "D1",
+          "D2",
+          "D3",
+          "G4",
+          "G6"
+        ],
+        "incompleteKind": "data",
+        "incompleteWhy": "market data unavailable (see CI log): D1, D2, D3, G4, G6. Retried on the next refresh."
       },
       {
         "ticker": "GNRC",
@@ -7624,6 +8582,19 @@
           "insiderBuys90d": 0,
           "insiderBuyValue90d": 0.0,
           "insiderSellsS90d": 21
+        },
+        "dataGaps": [
+          "D1",
+          "D2",
+          "D3",
+          "G4",
+          "G6"
+        ],
+        "incompleteKind": "data",
+        "incompleteWhy": "market data unavailable (see CI log): D1, D2, D3, G4, G6. Retried on the next refresh.",
+        "availablePass": {
+          "passed": 4,
+          "known": 4
         }
       },
       {
@@ -7715,7 +8686,16 @@
           "insiderBuys90d": 2,
           "insiderBuyValue90d": 109894.0,
           "insiderSellsS90d": 0
-        }
+        },
+        "dataGaps": [
+          "D1",
+          "D2",
+          "D3",
+          "G4",
+          "G6"
+        ],
+        "incompleteKind": "data",
+        "incompleteWhy": "market data unavailable (see CI log): D1, D2, D3, G4, G6. Retried on the next refresh."
       },
       {
         "ticker": "MKC",
@@ -7806,7 +8786,16 @@
           "insiderBuys90d": 1,
           "insiderBuyValue90d": 44610.0,
           "insiderSellsS90d": 0
-        }
+        },
+        "dataGaps": [
+          "D1",
+          "D2",
+          "D3",
+          "G4",
+          "G6"
+        ],
+        "incompleteKind": "data",
+        "incompleteWhy": "market data unavailable (see CI log): D1, D2, D3, G4, G6. Retried on the next refresh."
       },
       {
         "ticker": "CLX",
@@ -7898,7 +8887,16 @@
           "insiderBuys90d": 1,
           "insiderBuyValue90d": 400250.8,
           "insiderSellsS90d": 0
-        }
+        },
+        "dataGaps": [
+          "D1",
+          "D2",
+          "D3",
+          "G4",
+          "G6"
+        ],
+        "incompleteKind": "data",
+        "incompleteWhy": "market data unavailable (see CI log): D1, D2, D3, G4, G6. Retried on the next refresh."
       },
       {
         "ticker": "EQH",
@@ -7989,7 +8987,16 @@
           "insiderBuys90d": 0,
           "insiderBuyValue90d": 0.0,
           "insiderSellsS90d": 5
-        }
+        },
+        "dataGaps": [
+          "D1",
+          "D2",
+          "D3",
+          "G4",
+          "G6"
+        ],
+        "incompleteKind": "data",
+        "incompleteWhy": "market data unavailable (see CI log): D1, D2, D3, G4, G6. Retried on the next refresh."
       },
       {
         "ticker": "LITE",
@@ -8080,6 +9087,19 @@
           "insiderBuys90d": 0,
           "insiderBuyValue90d": 0.0,
           "insiderSellsS90d": 11
+        },
+        "dataGaps": [
+          "D1",
+          "D2",
+          "D3",
+          "G4",
+          "G6"
+        ],
+        "incompleteKind": "data",
+        "incompleteWhy": "market data unavailable (see CI log): D1, D2, D3, G4, G6. Retried on the next refresh.",
+        "availablePass": {
+          "passed": 4,
+          "known": 4
         }
       },
       {
@@ -8171,7 +9191,16 @@
           "insiderBuys90d": 0,
           "insiderBuyValue90d": 0.0,
           "insiderSellsS90d": 0
-        }
+        },
+        "dataGaps": [
+          "D1",
+          "D2",
+          "D3",
+          "G4",
+          "G6"
+        ],
+        "incompleteKind": "data",
+        "incompleteWhy": "market data unavailable (see CI log): D1, D2, D3, G4, G6. Retried on the next refresh."
       },
       {
         "ticker": "LSCC",
@@ -8262,7 +9291,16 @@
           "insiderBuys90d": 3,
           "insiderBuyValue90d": 1003689.33,
           "insiderSellsS90d": 20
-        }
+        },
+        "dataGaps": [
+          "D1",
+          "D2",
+          "D3",
+          "G4",
+          "G6"
+        ],
+        "incompleteKind": "data",
+        "incompleteWhy": "market data unavailable (see CI log): D1, D2, D3, G4, G6. Retried on the next refresh."
       },
       {
         "ticker": "CRDO",
@@ -8354,6 +9392,19 @@
           "insiderBuys90d": 0,
           "insiderBuyValue90d": 0.0,
           "insiderSellsS90d": 97
+        },
+        "dataGaps": [
+          "D1",
+          "D2",
+          "D3",
+          "G4",
+          "G6"
+        ],
+        "incompleteKind": "data",
+        "incompleteWhy": "market data unavailable (see CI log): D1, D2, D3, G4, G6. Retried on the next refresh.",
+        "availablePass": {
+          "passed": 4,
+          "known": 4
         }
       },
       {
@@ -8444,7 +9495,16 @@
           "insiderBuys90d": 0,
           "insiderBuyValue90d": 0.0,
           "insiderSellsS90d": 6
-        }
+        },
+        "dataGaps": [
+          "D1",
+          "D2",
+          "D3",
+          "G4",
+          "G6"
+        ],
+        "incompleteKind": "data",
+        "incompleteWhy": "market data unavailable (see CI log): D1, D2, D3, G4, G6. Retried on the next refresh."
       },
       {
         "ticker": "CLS",
@@ -8536,6 +9596,19 @@
           "insiderBuys90d": 0,
           "insiderBuyValue90d": 0.0,
           "insiderSellsS90d": 0
+        },
+        "dataGaps": [
+          "D1",
+          "D2",
+          "D3",
+          "G4",
+          "G6"
+        ],
+        "incompleteKind": "data",
+        "incompleteWhy": "market data unavailable (see CI log): D1, D2, D3, G4, G6. Retried on the next refresh.",
+        "availablePass": {
+          "passed": 4,
+          "known": 4
         }
       },
       {
@@ -8629,7 +9702,16 @@
           "insiderBuys90d": 4,
           "insiderBuyValue90d": 1645904.5,
           "insiderSellsS90d": 5
-        }
+        },
+        "dataGaps": [
+          "D1",
+          "D2",
+          "D3",
+          "G4",
+          "G6"
+        ],
+        "incompleteKind": "data",
+        "incompleteWhy": "market data unavailable (see CI log): D1, D2, D3, G4, G6. Retried on the next refresh."
       },
       {
         "ticker": "CDE",
@@ -8720,6 +9802,19 @@
           "insiderBuys90d": 0,
           "insiderBuyValue90d": 0.0,
           "insiderSellsS90d": 0
+        },
+        "dataGaps": [
+          "D1",
+          "D2",
+          "D3",
+          "G4",
+          "G6"
+        ],
+        "incompleteKind": "data",
+        "incompleteWhy": "market data unavailable (see CI log): D1, D2, D3, G4, G6. Retried on the next refresh.",
+        "availablePass": {
+          "passed": 4,
+          "known": 4
         }
       },
       {
@@ -8813,6 +9908,19 @@
           "insiderBuys90d": 0,
           "insiderBuyValue90d": 0.0,
           "insiderSellsS90d": 0
+        },
+        "dataGaps": [
+          "D1",
+          "D2",
+          "D3",
+          "G4",
+          "G6"
+        ],
+        "incompleteKind": "data",
+        "incompleteWhy": "market data unavailable (see CI log): D1, D2, D3, G4, G6. Retried on the next refresh.",
+        "availablePass": {
+          "passed": 3,
+          "known": 3
         }
       },
       {
@@ -8905,6 +10013,19 @@
           "insiderBuys90d": 0,
           "insiderBuyValue90d": 0.0,
           "insiderSellsS90d": 12
+        },
+        "dataGaps": [
+          "D1",
+          "D2",
+          "D3",
+          "G4",
+          "G6"
+        ],
+        "incompleteKind": "data",
+        "incompleteWhy": "market data unavailable (see CI log): D1, D2, D3, G4, G6. Retried on the next refresh.",
+        "availablePass": {
+          "passed": 4,
+          "known": 4
         }
       },
       {
@@ -8996,6 +10117,19 @@
           "insiderBuys90d": 0,
           "insiderBuyValue90d": 0.0,
           "insiderSellsS90d": 10
+        },
+        "dataGaps": [
+          "D1",
+          "D2",
+          "D3",
+          "G4",
+          "G6"
+        ],
+        "incompleteKind": "data",
+        "incompleteWhy": "market data unavailable (see CI log): D1, D2, D3, G4, G6. Retried on the next refresh.",
+        "availablePass": {
+          "passed": 4,
+          "known": 4
         }
       },
       {
@@ -9087,6 +10221,19 @@
           "insiderBuys90d": 0,
           "insiderBuyValue90d": 0.0,
           "insiderSellsS90d": 155
+        },
+        "dataGaps": [
+          "D1",
+          "D2",
+          "D3",
+          "G4",
+          "G6"
+        ],
+        "incompleteKind": "data",
+        "incompleteWhy": "market data unavailable (see CI log): D1, D2, D3, G4, G6. Retried on the next refresh.",
+        "availablePass": {
+          "passed": 4,
+          "known": 4
         }
       },
       {
@@ -9178,6 +10325,19 @@
           "insiderBuys90d": 0,
           "insiderBuyValue90d": 0.0,
           "insiderSellsS90d": 1
+        },
+        "dataGaps": [
+          "D1",
+          "D2",
+          "D3",
+          "G4",
+          "G6"
+        ],
+        "incompleteKind": "data",
+        "incompleteWhy": "market data unavailable (see CI log): D1, D2, D3, G4, G6. Retried on the next refresh.",
+        "availablePass": {
+          "passed": 3,
+          "known": 3
         }
       },
       {
@@ -9269,7 +10429,16 @@
           "insiderBuys90d": 0,
           "insiderBuyValue90d": 0.0,
           "insiderSellsS90d": 9
-        }
+        },
+        "dataGaps": [
+          "D1",
+          "D2",
+          "D3",
+          "G4",
+          "G6"
+        ],
+        "incompleteKind": "data",
+        "incompleteWhy": "market data unavailable (see CI log): D1, D2, D3, G4, G6. Retried on the next refresh."
       },
       {
         "ticker": "GKOS",
@@ -9361,7 +10530,16 @@
           "insiderBuys90d": 0,
           "insiderBuyValue90d": 0.0,
           "insiderSellsS90d": 64
-        }
+        },
+        "dataGaps": [
+          "D1",
+          "D2",
+          "D3",
+          "G4",
+          "G6"
+        ],
+        "incompleteKind": "data",
+        "incompleteWhy": "market data unavailable (see CI log): D1, D2, D3, G4, G6. Retried on the next refresh."
       },
       {
         "ticker": "INIO",
@@ -9452,7 +10630,16 @@
           "insiderBuys90d": 0,
           "insiderBuyValue90d": 0.0,
           "insiderSellsS90d": 0
-        }
+        },
+        "dataGaps": [
+          "D1",
+          "D2",
+          "D3",
+          "G4",
+          "G6"
+        ],
+        "incompleteKind": "data",
+        "incompleteWhy": "market data unavailable (see CI log): D1, D2, D3, G4, G6. Retried on the next refresh."
       },
       {
         "ticker": "APP",
@@ -9543,7 +10730,16 @@
           "insiderBuys90d": 0,
           "insiderBuyValue90d": 0.0,
           "insiderSellsS90d": 2
-        }
+        },
+        "dataGaps": [
+          "D1",
+          "D2",
+          "D3",
+          "G4",
+          "G6"
+        ],
+        "incompleteKind": "data",
+        "incompleteWhy": "market data unavailable (see CI log): D1, D2, D3, G4, G6. Retried on the next refresh."
       },
       {
         "ticker": "HNGE",
@@ -9635,6 +10831,19 @@
           "insiderBuys90d": 0,
           "insiderBuyValue90d": 0.0,
           "insiderSellsS90d": 72
+        },
+        "dataGaps": [
+          "D1",
+          "D2",
+          "D3",
+          "G4",
+          "G6"
+        ],
+        "incompleteKind": "data",
+        "incompleteWhy": "market data unavailable (see CI log): D1, D2, D3, G4, G6. Retried on the next refresh.",
+        "availablePass": {
+          "passed": 4,
+          "known": 4
         }
       },
       {
@@ -9726,6 +10935,19 @@
           "insiderBuys90d": 5,
           "insiderBuyValue90d": 35023032.1,
           "insiderSellsS90d": 3
+        },
+        "dataGaps": [
+          "D1",
+          "D2",
+          "D3",
+          "G4",
+          "G6"
+        ],
+        "incompleteKind": "data",
+        "incompleteWhy": "market data unavailable (see CI log): D1, D2, D3, G4, G6. Retried on the next refresh.",
+        "availablePass": {
+          "passed": 4,
+          "known": 4
         }
       },
       {
@@ -9817,6 +11039,19 @@
           "insiderBuys90d": 1,
           "insiderBuyValue90d": 1108000.0,
           "insiderSellsS90d": 4
+        },
+        "dataGaps": [
+          "D1",
+          "D2",
+          "D3",
+          "G4",
+          "G6"
+        ],
+        "incompleteKind": "data",
+        "incompleteWhy": "market data unavailable (see CI log): D1, D2, D3, G4, G6. Retried on the next refresh.",
+        "availablePass": {
+          "passed": 4,
+          "known": 4
         }
       },
       {
@@ -9908,7 +11143,16 @@
           "insiderBuys90d": 0,
           "insiderBuyValue90d": 0.0,
           "insiderSellsS90d": 0
-        }
+        },
+        "dataGaps": [
+          "D1",
+          "D2",
+          "D3",
+          "G4",
+          "G6"
+        ],
+        "incompleteKind": "data",
+        "incompleteWhy": "market data unavailable (see CI log): D1, D2, D3, G4, G6. Retried on the next refresh."
       },
       {
         "ticker": "PR",
@@ -9999,6 +11243,19 @@
           "insiderBuys90d": 0,
           "insiderBuyValue90d": 0.0,
           "insiderSellsS90d": 0
+        },
+        "dataGaps": [
+          "D1",
+          "D2",
+          "D3",
+          "G4",
+          "G6"
+        ],
+        "incompleteKind": "data",
+        "incompleteWhy": "market data unavailable (see CI log): D1, D2, D3, G4, G6. Retried on the next refresh.",
+        "availablePass": {
+          "passed": 4,
+          "known": 4
         }
       },
       {
@@ -10090,6 +11347,19 @@
           "insiderBuys90d": 0,
           "insiderBuyValue90d": 0.0,
           "insiderSellsS90d": 1
+        },
+        "dataGaps": [
+          "D1",
+          "D2",
+          "D3",
+          "G4",
+          "G6"
+        ],
+        "incompleteKind": "data",
+        "incompleteWhy": "market data unavailable (see CI log): D1, D2, D3, G4, G6. Retried on the next refresh.",
+        "availablePass": {
+          "passed": 4,
+          "known": 4
         }
       },
       {
@@ -10181,6 +11451,19 @@
           "insiderBuys90d": 2,
           "insiderBuyValue90d": 5027851.48,
           "insiderSellsS90d": 0
+        },
+        "dataGaps": [
+          "D1",
+          "D2",
+          "D3",
+          "G4",
+          "G6"
+        ],
+        "incompleteKind": "data",
+        "incompleteWhy": "market data unavailable (see CI log): D1, D2, D3, G4, G6. Retried on the next refresh.",
+        "availablePass": {
+          "passed": 3,
+          "known": 3
         }
       },
       {
@@ -10272,6 +11555,19 @@
           "insiderBuys90d": 0,
           "insiderBuyValue90d": 0.0,
           "insiderSellsS90d": 52
+        },
+        "dataGaps": [
+          "D1",
+          "D2",
+          "D3",
+          "G4",
+          "G6"
+        ],
+        "incompleteKind": "data",
+        "incompleteWhy": "market data unavailable (see CI log): D1, D2, D3, G4, G6. Retried on the next refresh.",
+        "availablePass": {
+          "passed": 4,
+          "known": 4
         }
       },
       {
@@ -10362,7 +11658,16 @@
           "insiderBuys90d": 1,
           "insiderBuyValue90d": 501560.62,
           "insiderSellsS90d": 2
-        }
+        },
+        "dataGaps": [
+          "D1",
+          "D2",
+          "D3",
+          "G4",
+          "G6"
+        ],
+        "incompleteKind": "data",
+        "incompleteWhy": "market data unavailable (see CI log): D1, D2, D3, G4, G6. Retried on the next refresh."
       },
       {
         "ticker": "NVT",
@@ -10453,6 +11758,19 @@
           "insiderBuys90d": 1,
           "insiderBuyValue90d": 339435.0,
           "insiderSellsS90d": 0
+        },
+        "dataGaps": [
+          "D1",
+          "D2",
+          "D3",
+          "G4",
+          "G6"
+        ],
+        "incompleteKind": "data",
+        "incompleteWhy": "market data unavailable (see CI log): D1, D2, D3, G4, G6. Retried on the next refresh.",
+        "availablePass": {
+          "passed": 4,
+          "known": 4
         }
       },
       {
@@ -10544,7 +11862,16 @@
           "insiderBuys90d": 0,
           "insiderBuyValue90d": 0.0,
           "insiderSellsS90d": 0
-        }
+        },
+        "dataGaps": [
+          "D1",
+          "D2",
+          "D3",
+          "G4",
+          "G6"
+        ],
+        "incompleteKind": "data",
+        "incompleteWhy": "market data unavailable (see CI log): D1, D2, D3, G4, G6. Retried on the next refresh."
       },
       {
         "ticker": "MKSI",
@@ -10635,7 +11962,16 @@
           "insiderBuys90d": 0,
           "insiderBuyValue90d": 0.0,
           "insiderSellsS90d": 3
-        }
+        },
+        "dataGaps": [
+          "D1",
+          "D2",
+          "D3",
+          "G4",
+          "G6"
+        ],
+        "incompleteKind": "data",
+        "incompleteWhy": "market data unavailable (see CI log): D1, D2, D3, G4, G6. Retried on the next refresh."
       },
       {
         "ticker": "RS",
@@ -10726,6 +12062,19 @@
           "insiderBuys90d": 0,
           "insiderBuyValue90d": 0.0,
           "insiderSellsS90d": 7
+        },
+        "dataGaps": [
+          "D1",
+          "D2",
+          "D3",
+          "G4",
+          "G6"
+        ],
+        "incompleteKind": "data",
+        "incompleteWhy": "market data unavailable (see CI log): D1, D2, D3, G4, G6. Retried on the next refresh.",
+        "availablePass": {
+          "passed": 4,
+          "known": 4
         }
       },
       {
@@ -10817,7 +12166,16 @@
           "insiderBuys90d": 2,
           "insiderBuyValue90d": 1977600.0,
           "insiderSellsS90d": 1
-        }
+        },
+        "dataGaps": [
+          "D1",
+          "D2",
+          "D3",
+          "G4",
+          "G6"
+        ],
+        "incompleteKind": "data",
+        "incompleteWhy": "market data unavailable (see CI log): D1, D2, D3, G4, G6. Retried on the next refresh."
       },
       {
         "ticker": "EXPD",
@@ -10909,6 +12267,19 @@
           "insiderBuys90d": 0,
           "insiderBuyValue90d": 0.0,
           "insiderSellsS90d": 1
+        },
+        "dataGaps": [
+          "D1",
+          "D2",
+          "D3",
+          "G4",
+          "G6"
+        ],
+        "incompleteKind": "data",
+        "incompleteWhy": "market data unavailable (see CI log): D1, D2, D3, G4, G6. Retried on the next refresh.",
+        "availablePass": {
+          "passed": 4,
+          "known": 4
         }
       },
       {
@@ -11001,6 +12372,19 @@
           "insiderBuys90d": 0,
           "insiderBuyValue90d": 0.0,
           "insiderSellsS90d": 26
+        },
+        "dataGaps": [
+          "D1",
+          "D2",
+          "D3",
+          "G4",
+          "G6"
+        ],
+        "incompleteKind": "data",
+        "incompleteWhy": "market data unavailable (see CI log): D1, D2, D3, G4, G6. Retried on the next refresh.",
+        "availablePass": {
+          "passed": 4,
+          "known": 4
         }
       },
       {
@@ -11093,6 +12477,19 @@
           "insiderBuys90d": 0,
           "insiderBuyValue90d": 0.0,
           "insiderSellsS90d": 0
+        },
+        "dataGaps": [
+          "D1",
+          "D2",
+          "D3",
+          "G4",
+          "G6"
+        ],
+        "incompleteKind": "data",
+        "incompleteWhy": "market data unavailable (see CI log): D1, D2, D3, G4, G6. Retried on the next refresh.",
+        "availablePass": {
+          "passed": 2,
+          "known": 2
         }
       },
       {
@@ -11184,7 +12581,16 @@
           "insiderBuys90d": 0,
           "insiderBuyValue90d": 0.0,
           "insiderSellsS90d": 42
-        }
+        },
+        "dataGaps": [
+          "D1",
+          "D2",
+          "D3",
+          "G4",
+          "G6"
+        ],
+        "incompleteKind": "data",
+        "incompleteWhy": "market data unavailable (see CI log): D1, D2, D3, G4, G6. Retried on the next refresh."
       },
       {
         "ticker": "SCCO",
@@ -11275,6 +12681,19 @@
           "insiderBuys90d": 0,
           "insiderBuyValue90d": 0.0,
           "insiderSellsS90d": 0
+        },
+        "dataGaps": [
+          "D1",
+          "D2",
+          "D3",
+          "G4",
+          "G6"
+        ],
+        "incompleteKind": "data",
+        "incompleteWhy": "market data unavailable (see CI log): D1, D2, D3, G4, G6. Retried on the next refresh.",
+        "availablePass": {
+          "passed": 3,
+          "known": 3
         }
       },
       {
@@ -11366,7 +12785,16 @@
           "insiderBuys90d": 0,
           "insiderBuyValue90d": 0.0,
           "insiderSellsS90d": 0
-        }
+        },
+        "dataGaps": [
+          "D1",
+          "D2",
+          "D3",
+          "G4",
+          "G6"
+        ],
+        "incompleteKind": "data",
+        "incompleteWhy": "market data unavailable (see CI log): D1, D2, D3, G4, G6. Retried on the next refresh."
       },
       {
         "ticker": "ARXS",
@@ -11457,6 +12885,19 @@
           "insiderBuys90d": 0,
           "insiderBuyValue90d": 0.0,
           "insiderSellsS90d": 15
+        },
+        "dataGaps": [
+          "D1",
+          "D2",
+          "D3",
+          "G4",
+          "G6"
+        ],
+        "incompleteKind": "data",
+        "incompleteWhy": "market data unavailable (see CI log): D1, D2, D3, G4, G6. Retried on the next refresh.",
+        "availablePass": {
+          "passed": 4,
+          "known": 4
         }
       },
       {
@@ -11548,7 +12989,16 @@
           "insiderBuys90d": 0,
           "insiderBuyValue90d": 0.0,
           "insiderSellsS90d": 5
-        }
+        },
+        "dataGaps": [
+          "D1",
+          "D2",
+          "D3",
+          "G4",
+          "G6"
+        ],
+        "incompleteKind": "data",
+        "incompleteWhy": "market data unavailable (see CI log): D1, D2, D3, G4, G6. Retried on the next refresh."
       },
       {
         "ticker": "TPL",
@@ -11640,7 +13090,16 @@
           "insiderBuys90d": 1,
           "insiderBuyValue90d": 1822.8,
           "insiderSellsS90d": 0
-        }
+        },
+        "dataGaps": [
+          "D1",
+          "D2",
+          "D3",
+          "G4",
+          "G6"
+        ],
+        "incompleteKind": "data",
+        "incompleteWhy": "market data unavailable (see CI log): D1, D2, D3, G4, G6. Retried on the next refresh."
       },
       {
         "ticker": "ONC",
@@ -11731,6 +13190,19 @@
           "insiderBuys90d": 0,
           "insiderBuyValue90d": 0.0,
           "insiderSellsS90d": 39
+        },
+        "dataGaps": [
+          "D1",
+          "D2",
+          "D3",
+          "G4",
+          "G6"
+        ],
+        "incompleteKind": "data",
+        "incompleteWhy": "market data unavailable (see CI log): D1, D2, D3, G4, G6. Retried on the next refresh.",
+        "availablePass": {
+          "passed": 4,
+          "known": 4
         }
       },
       {
@@ -11823,7 +13295,16 @@
           "insiderBuys90d": 0,
           "insiderBuyValue90d": 0.0,
           "insiderSellsS90d": 0
-        }
+        },
+        "dataGaps": [
+          "D1",
+          "D2",
+          "D3",
+          "G4",
+          "G6"
+        ],
+        "incompleteKind": "data",
+        "incompleteWhy": "market data unavailable (see CI log): D1, D2, D3, G4, G6. Retried on the next refresh."
       },
       {
         "ticker": "U",
@@ -11915,6 +13396,19 @@
           "insiderBuys90d": 0,
           "insiderBuyValue90d": 0.0,
           "insiderSellsS90d": 30
+        },
+        "dataGaps": [
+          "D1",
+          "D2",
+          "D3",
+          "G4",
+          "G6"
+        ],
+        "incompleteKind": "data",
+        "incompleteWhy": "market data unavailable (see CI log): D1, D2, D3, G4, G6. Retried on the next refresh.",
+        "availablePass": {
+          "passed": 4,
+          "known": 4
         }
       },
       {
@@ -12007,6 +13501,19 @@
           "insiderBuys90d": 0,
           "insiderBuyValue90d": 0.0,
           "insiderSellsS90d": 68
+        },
+        "dataGaps": [
+          "D1",
+          "D2",
+          "D3",
+          "G4",
+          "G6"
+        ],
+        "incompleteKind": "data",
+        "incompleteWhy": "market data unavailable (see CI log): D1, D2, D3, G4, G6. Retried on the next refresh.",
+        "availablePass": {
+          "passed": 4,
+          "known": 4
         }
       },
       {
@@ -12099,6 +13606,19 @@
           "insiderBuys90d": 0,
           "insiderBuyValue90d": 0.0,
           "insiderSellsS90d": 12
+        },
+        "dataGaps": [
+          "D1",
+          "D2",
+          "D3",
+          "G4",
+          "G6"
+        ],
+        "incompleteKind": "data",
+        "incompleteWhy": "market data unavailable (see CI log): D1, D2, D3, G4, G6. Retried on the next refresh.",
+        "availablePass": {
+          "passed": 4,
+          "known": 4
         }
       },
       {
@@ -12190,6 +13710,19 @@
           "insiderBuys90d": 0,
           "insiderBuyValue90d": 0.0,
           "insiderSellsS90d": 2
+        },
+        "dataGaps": [
+          "D1",
+          "D2",
+          "D3",
+          "G4",
+          "G6"
+        ],
+        "incompleteKind": "data",
+        "incompleteWhy": "market data unavailable (see CI log): D1, D2, D3, G4, G6. Retried on the next refresh.",
+        "availablePass": {
+          "passed": 4,
+          "known": 4
         }
       },
       {
@@ -12281,7 +13814,16 @@
           "insiderBuys90d": 0,
           "insiderBuyValue90d": 0.0,
           "insiderSellsS90d": 0
-        }
+        },
+        "dataGaps": [
+          "D1",
+          "D2",
+          "D3",
+          "G4",
+          "G6"
+        ],
+        "incompleteKind": "data",
+        "incompleteWhy": "market data unavailable (see CI log): D1, D2, D3, G4, G6. Retried on the next refresh."
       },
       {
         "ticker": "KRYS",
@@ -12373,6 +13915,19 @@
           "insiderBuys90d": 0,
           "insiderBuyValue90d": 0.0,
           "insiderSellsS90d": 0
+        },
+        "dataGaps": [
+          "D1",
+          "D2",
+          "D3",
+          "G4",
+          "G6"
+        ],
+        "incompleteKind": "data",
+        "incompleteWhy": "market data unavailable (see CI log): D1, D2, D3, G4, G6. Retried on the next refresh.",
+        "availablePass": {
+          "passed": 4,
+          "known": 4
         }
       },
       {
@@ -12465,7 +14020,16 @@
           "insiderBuys90d": 0,
           "insiderBuyValue90d": 0.0,
           "insiderSellsS90d": 167
-        }
+        },
+        "dataGaps": [
+          "D1",
+          "D2",
+          "D3",
+          "G4",
+          "G6"
+        ],
+        "incompleteKind": "data",
+        "incompleteWhy": "market data unavailable (see CI log): D1, D2, D3, G4, G6. Retried on the next refresh."
       },
       {
         "ticker": "MTZ",
@@ -12557,6 +14121,19 @@
           "insiderBuys90d": 0,
           "insiderBuyValue90d": 0.0,
           "insiderSellsS90d": 1
+        },
+        "dataGaps": [
+          "D1",
+          "D2",
+          "D3",
+          "G4",
+          "G6"
+        ],
+        "incompleteKind": "data",
+        "incompleteWhy": "market data unavailable (see CI log): D1, D2, D3, G4, G6. Retried on the next refresh.",
+        "availablePass": {
+          "passed": 4,
+          "known": 4
         }
       },
       {
@@ -12649,7 +14226,16 @@
           "insiderBuys90d": 0,
           "insiderBuyValue90d": 0.0,
           "insiderSellsS90d": 5
-        }
+        },
+        "dataGaps": [
+          "D1",
+          "D2",
+          "D3",
+          "G4",
+          "G6"
+        ],
+        "incompleteKind": "data",
+        "incompleteWhy": "market data unavailable (see CI log): D1, D2, D3, G4, G6. Retried on the next refresh."
       },
       {
         "ticker": "EME",
@@ -12741,6 +14327,19 @@
           "insiderBuys90d": 0,
           "insiderBuyValue90d": 0.0,
           "insiderSellsS90d": 0
+        },
+        "dataGaps": [
+          "D1",
+          "D2",
+          "D3",
+          "G4",
+          "G6"
+        ],
+        "incompleteKind": "data",
+        "incompleteWhy": "market data unavailable (see CI log): D1, D2, D3, G4, G6. Retried on the next refresh.",
+        "availablePass": {
+          "passed": 3,
+          "known": 3
         }
       },
       {
@@ -12832,6 +14431,19 @@
           "insiderBuys90d": 0,
           "insiderBuyValue90d": 0.0,
           "insiderSellsS90d": 1
+        },
+        "dataGaps": [
+          "D1",
+          "D2",
+          "D3",
+          "G4",
+          "G6"
+        ],
+        "incompleteKind": "data",
+        "incompleteWhy": "market data unavailable (see CI log): D1, D2, D3, G4, G6. Retried on the next refresh.",
+        "availablePass": {
+          "passed": 4,
+          "known": 4
         }
       },
       {
@@ -12922,7 +14534,16 @@
           "insiderBuys90d": 0,
           "insiderBuyValue90d": 0.0,
           "insiderSellsS90d": 1
-        }
+        },
+        "dataGaps": [
+          "D1",
+          "D2",
+          "D3",
+          "G4",
+          "G6"
+        ],
+        "incompleteKind": "data",
+        "incompleteWhy": "market data unavailable (see CI log): D1, D2, D3, G4, G6. Retried on the next refresh."
       },
       {
         "ticker": "VST",
@@ -13013,7 +14634,16 @@
           "insiderBuys90d": 0,
           "insiderBuyValue90d": 0.0,
           "insiderSellsS90d": 3
-        }
+        },
+        "dataGaps": [
+          "D1",
+          "D2",
+          "D3",
+          "G4",
+          "G6"
+        ],
+        "incompleteKind": "data",
+        "incompleteWhy": "market data unavailable (see CI log): D1, D2, D3, G4, G6. Retried on the next refresh."
       },
       {
         "ticker": "ARM",
@@ -13105,7 +14735,16 @@
           "insiderBuys90d": 0,
           "insiderBuyValue90d": 0.0,
           "insiderSellsS90d": 2
-        }
+        },
+        "dataGaps": [
+          "D1",
+          "D2",
+          "D3",
+          "G4",
+          "G6"
+        ],
+        "incompleteKind": "data",
+        "incompleteWhy": "market data unavailable (see CI log): D1, D2, D3, G4, G6. Retried on the next refresh."
       },
       {
         "ticker": "ATI",
@@ -13196,6 +14835,19 @@
           "insiderBuys90d": 0,
           "insiderBuyValue90d": 0.0,
           "insiderSellsS90d": 2
+        },
+        "dataGaps": [
+          "D1",
+          "D2",
+          "D3",
+          "G4",
+          "G6"
+        ],
+        "incompleteKind": "data",
+        "incompleteWhy": "market data unavailable (see CI log): D1, D2, D3, G4, G6. Retried on the next refresh.",
+        "availablePass": {
+          "passed": 4,
+          "known": 4
         }
       },
       {
@@ -13287,6 +14939,19 @@
           "insiderBuys90d": 0,
           "insiderBuyValue90d": 0.0,
           "insiderSellsS90d": 0
+        },
+        "dataGaps": [
+          "D1",
+          "D2",
+          "D3",
+          "G4",
+          "G6"
+        ],
+        "incompleteKind": "data",
+        "incompleteWhy": "market data unavailable (see CI log): D1, D2, D3, G4, G6. Retried on the next refresh.",
+        "availablePass": {
+          "passed": 4,
+          "known": 4
         }
       },
       {
@@ -13378,6 +15043,19 @@
           "insiderBuys90d": 0,
           "insiderBuyValue90d": 0.0,
           "insiderSellsS90d": 0
+        },
+        "dataGaps": [
+          "D1",
+          "D2",
+          "D3",
+          "G4",
+          "G6"
+        ],
+        "incompleteKind": "data",
+        "incompleteWhy": "market data unavailable (see CI log): D1, D2, D3, G4, G6. Retried on the next refresh.",
+        "availablePass": {
+          "passed": 4,
+          "known": 4
         }
       },
       {
@@ -13470,6 +15148,19 @@
           "insiderBuys90d": 0,
           "insiderBuyValue90d": 0.0,
           "insiderSellsS90d": 0
+        },
+        "dataGaps": [
+          "D1",
+          "D2",
+          "D3",
+          "G4",
+          "G6"
+        ],
+        "incompleteKind": "data",
+        "incompleteWhy": "market data unavailable (see CI log): D1, D2, D3, G4, G6. Retried on the next refresh.",
+        "availablePass": {
+          "passed": 3,
+          "known": 3
         }
       },
       {
@@ -13561,7 +15252,16 @@
           "insiderBuys90d": 0,
           "insiderBuyValue90d": 0.0,
           "insiderSellsS90d": 0
-        }
+        },
+        "dataGaps": [
+          "D1",
+          "D2",
+          "D3",
+          "G4",
+          "G6"
+        ],
+        "incompleteKind": "data",
+        "incompleteWhy": "market data unavailable (see CI log): D1, D2, D3, G4, G6. Retried on the next refresh."
       },
       {
         "ticker": "WES",
@@ -13652,7 +15352,16 @@
           "insiderBuys90d": 0,
           "insiderBuyValue90d": 0.0,
           "insiderSellsS90d": 0
-        }
+        },
+        "dataGaps": [
+          "D1",
+          "D2",
+          "D3",
+          "G4",
+          "G6"
+        ],
+        "incompleteKind": "data",
+        "incompleteWhy": "market data unavailable (see CI log): D1, D2, D3, G4, G6. Retried on the next refresh."
       },
       {
         "ticker": "HUBB",
@@ -13743,7 +15452,16 @@
           "insiderBuys90d": 0,
           "insiderBuyValue90d": 0.0,
           "insiderSellsS90d": 1
-        }
+        },
+        "dataGaps": [
+          "D1",
+          "D2",
+          "D3",
+          "G4",
+          "G6"
+        ],
+        "incompleteKind": "data",
+        "incompleteWhy": "market data unavailable (see CI log): D1, D2, D3, G4, G6. Retried on the next refresh."
       },
       {
         "ticker": "ENTG",
@@ -13834,7 +15552,16 @@
           "insiderBuys90d": 0,
           "insiderBuyValue90d": 0.0,
           "insiderSellsS90d": 0
-        }
+        },
+        "dataGaps": [
+          "D1",
+          "D2",
+          "D3",
+          "G4",
+          "G6"
+        ],
+        "incompleteKind": "data",
+        "incompleteWhy": "market data unavailable (see CI log): D1, D2, D3, G4, G6. Retried on the next refresh."
       },
       {
         "ticker": "MDB",
@@ -13926,6 +15653,19 @@
           "insiderBuys90d": 0,
           "insiderBuyValue90d": 0.0,
           "insiderSellsS90d": 42
+        },
+        "dataGaps": [
+          "D1",
+          "D2",
+          "D3",
+          "G4",
+          "G6"
+        ],
+        "incompleteKind": "data",
+        "incompleteWhy": "market data unavailable (see CI log): D1, D2, D3, G4, G6. Retried on the next refresh.",
+        "availablePass": {
+          "passed": 4,
+          "known": 4
         }
       },
       {
@@ -14018,7 +15758,16 @@
           "insiderBuys90d": 0,
           "insiderBuyValue90d": 0.0,
           "insiderSellsS90d": 1
-        }
+        },
+        "dataGaps": [
+          "D1",
+          "D2",
+          "D3",
+          "G4",
+          "G6"
+        ],
+        "incompleteKind": "data",
+        "incompleteWhy": "market data unavailable (see CI log): D1, D2, D3, G4, G6. Retried on the next refresh."
       },
       {
         "ticker": "TEAM",
@@ -14109,6 +15858,19 @@
           "insiderBuys90d": 173,
           "insiderBuyValue90d": 57097032.59,
           "insiderSellsS90d": 105
+        },
+        "dataGaps": [
+          "D1",
+          "D2",
+          "D3",
+          "G4",
+          "G6"
+        ],
+        "incompleteKind": "data",
+        "incompleteWhy": "market data unavailable (see CI log): D1, D2, D3, G4, G6. Retried on the next refresh.",
+        "availablePass": {
+          "passed": 4,
+          "known": 4
         }
       },
       {
@@ -14200,7 +15962,16 @@
           "insiderBuys90d": 0,
           "insiderBuyValue90d": 0.0,
           "insiderSellsS90d": 8
-        }
+        },
+        "dataGaps": [
+          "D1",
+          "D2",
+          "D3",
+          "G4",
+          "G6"
+        ],
+        "incompleteKind": "data",
+        "incompleteWhy": "market data unavailable (see CI log): D1, D2, D3, G4, G6. Retried on the next refresh."
       },
       {
         "ticker": "NXT",
@@ -14292,6 +16063,19 @@
           "insiderBuys90d": 0,
           "insiderBuyValue90d": 0.0,
           "insiderSellsS90d": 5
+        },
+        "dataGaps": [
+          "D1",
+          "D2",
+          "D3",
+          "G4",
+          "G6"
+        ],
+        "incompleteKind": "data",
+        "incompleteWhy": "market data unavailable (see CI log): D1, D2, D3, G4, G6. Retried on the next refresh.",
+        "availablePass": {
+          "passed": 4,
+          "known": 4
         }
       },
       {
@@ -14383,7 +16167,16 @@
           "insiderBuys90d": 0,
           "insiderBuyValue90d": 0.0,
           "insiderSellsS90d": 2
-        }
+        },
+        "dataGaps": [
+          "D1",
+          "D2",
+          "D3",
+          "G4",
+          "G6"
+        ],
+        "incompleteKind": "data",
+        "incompleteWhy": "market data unavailable (see CI log): D1, D2, D3, G4, G6. Retried on the next refresh."
       },
       {
         "ticker": "RMBS",
@@ -14475,6 +16268,19 @@
           "insiderBuys90d": 0,
           "insiderBuyValue90d": 0.0,
           "insiderSellsS90d": 1
+        },
+        "dataGaps": [
+          "D1",
+          "D2",
+          "D3",
+          "G4",
+          "G6"
+        ],
+        "incompleteKind": "data",
+        "incompleteWhy": "market data unavailable (see CI log): D1, D2, D3, G4, G6. Retried on the next refresh.",
+        "availablePass": {
+          "passed": 4,
+          "known": 4
         }
       },
       {
@@ -14567,6 +16373,19 @@
           "insiderBuys90d": 0,
           "insiderBuyValue90d": 0.0,
           "insiderSellsS90d": 3
+        },
+        "dataGaps": [
+          "D1",
+          "D2",
+          "D3",
+          "G4",
+          "G6"
+        ],
+        "incompleteKind": "data",
+        "incompleteWhy": "market data unavailable (see CI log): D1, D2, D3, G4, G6. Retried on the next refresh.",
+        "availablePass": {
+          "passed": 4,
+          "known": 4
         }
       },
       {
@@ -14658,7 +16477,16 @@
           "insiderBuys90d": 0,
           "insiderBuyValue90d": 0.0,
           "insiderSellsS90d": 7
-        }
+        },
+        "dataGaps": [
+          "D1",
+          "D2",
+          "D3",
+          "G4",
+          "G6"
+        ],
+        "incompleteKind": "data",
+        "incompleteWhy": "market data unavailable (see CI log): D1, D2, D3, G4, G6. Retried on the next refresh."
       },
       {
         "ticker": "TKO",
@@ -14748,7 +16576,16 @@
           "insiderBuys90d": 0,
           "insiderBuyValue90d": 0.0,
           "insiderSellsS90d": 11
-        }
+        },
+        "dataGaps": [
+          "D1",
+          "D2",
+          "D3",
+          "G4",
+          "G6"
+        ],
+        "incompleteKind": "data",
+        "incompleteWhy": "market data unavailable (see CI log): D1, D2, D3, G4, G6. Retried on the next refresh."
       },
       {
         "ticker": "TOST",
@@ -14840,6 +16677,19 @@
           "insiderBuys90d": 0,
           "insiderBuyValue90d": 0.0,
           "insiderSellsS90d": 19
+        },
+        "dataGaps": [
+          "D1",
+          "D2",
+          "D3",
+          "G4",
+          "G6"
+        ],
+        "incompleteKind": "data",
+        "incompleteWhy": "market data unavailable (see CI log): D1, D2, D3, G4, G6. Retried on the next refresh.",
+        "availablePass": {
+          "passed": 4,
+          "known": 4
         }
       },
       {
@@ -14931,6 +16781,19 @@
           "insiderBuys90d": 1,
           "insiderBuyValue90d": 39353.75,
           "insiderSellsS90d": 3
+        },
+        "dataGaps": [
+          "D1",
+          "D2",
+          "D3",
+          "G4",
+          "G6"
+        ],
+        "incompleteKind": "data",
+        "incompleteWhy": "market data unavailable (see CI log): D1, D2, D3, G4, G6. Retried on the next refresh.",
+        "availablePass": {
+          "passed": 4,
+          "known": 4
         }
       },
       {
@@ -15022,6 +16885,19 @@
           "insiderBuys90d": 0,
           "insiderBuyValue90d": 0.0,
           "insiderSellsS90d": 4
+        },
+        "dataGaps": [
+          "D1",
+          "D2",
+          "D3",
+          "G4",
+          "G6"
+        ],
+        "incompleteKind": "data",
+        "incompleteWhy": "market data unavailable (see CI log): D1, D2, D3, G4, G6. Retried on the next refresh.",
+        "availablePass": {
+          "passed": 4,
+          "known": 4
         }
       },
       {
@@ -15113,6 +16989,19 @@
           "insiderBuys90d": 0,
           "insiderBuyValue90d": 0.0,
           "insiderSellsS90d": 6
+        },
+        "dataGaps": [
+          "D1",
+          "D2",
+          "D3",
+          "G4",
+          "G6"
+        ],
+        "incompleteKind": "data",
+        "incompleteWhy": "market data unavailable (see CI log): D1, D2, D3, G4, G6. Retried on the next refresh.",
+        "availablePass": {
+          "passed": 4,
+          "known": 4
         }
       },
       {
@@ -15205,6 +17094,19 @@
           "insiderBuys90d": 0,
           "insiderBuyValue90d": 0.0,
           "insiderSellsS90d": 0
+        },
+        "dataGaps": [
+          "D1",
+          "D2",
+          "D3",
+          "G4",
+          "G6"
+        ],
+        "incompleteKind": "data",
+        "incompleteWhy": "market data unavailable (see CI log): D1, D2, D3, G4, G6. Retried on the next refresh.",
+        "availablePass": {
+          "passed": 3,
+          "known": 3
         }
       },
       {
@@ -15296,6 +17198,19 @@
           "insiderBuys90d": 0,
           "insiderBuyValue90d": 0.0,
           "insiderSellsS90d": 6
+        },
+        "dataGaps": [
+          "D1",
+          "D2",
+          "D3",
+          "G4",
+          "G6"
+        ],
+        "incompleteKind": "data",
+        "incompleteWhy": "market data unavailable (see CI log): D1, D2, D3, G4, G6. Retried on the next refresh.",
+        "availablePass": {
+          "passed": 4,
+          "known": 4
         }
       },
       {
@@ -15388,7 +17303,16 @@
           "insiderBuys90d": 0,
           "insiderBuyValue90d": 0.0,
           "insiderSellsS90d": 16
-        }
+        },
+        "dataGaps": [
+          "D1",
+          "D2",
+          "D3",
+          "G4",
+          "G6"
+        ],
+        "incompleteKind": "data",
+        "incompleteWhy": "market data unavailable (see CI log): D1, D2, D3, G4, G6. Retried on the next refresh."
       },
       {
         "ticker": "TT",
@@ -15479,6 +17403,19 @@
           "insiderBuys90d": 0,
           "insiderBuyValue90d": 0.0,
           "insiderSellsS90d": 1
+        },
+        "dataGaps": [
+          "D1",
+          "D2",
+          "D3",
+          "G4",
+          "G6"
+        ],
+        "incompleteKind": "data",
+        "incompleteWhy": "market data unavailable (see CI log): D1, D2, D3, G4, G6. Retried on the next refresh.",
+        "availablePass": {
+          "passed": 4,
+          "known": 4
         }
       },
       {
@@ -15570,6 +17507,19 @@
           "insiderBuys90d": 0,
           "insiderBuyValue90d": 0.0,
           "insiderSellsS90d": 17
+        },
+        "dataGaps": [
+          "D1",
+          "D2",
+          "D3",
+          "G4",
+          "G6"
+        ],
+        "incompleteKind": "data",
+        "incompleteWhy": "market data unavailable (see CI log): D1, D2, D3, G4, G6. Retried on the next refresh.",
+        "availablePass": {
+          "passed": 4,
+          "known": 4
         }
       },
       {
@@ -15662,6 +17612,19 @@
           "insiderBuys90d": 0,
           "insiderBuyValue90d": 0.0,
           "insiderSellsS90d": 4
+        },
+        "dataGaps": [
+          "D1",
+          "D2",
+          "D3",
+          "G4",
+          "G6"
+        ],
+        "incompleteKind": "data",
+        "incompleteWhy": "market data unavailable (see CI log): D1, D2, D3, G4, G6. Retried on the next refresh.",
+        "availablePass": {
+          "passed": 4,
+          "known": 4
         }
       },
       {
@@ -15754,7 +17717,16 @@
           "insiderBuys90d": 0,
           "insiderBuyValue90d": 0.0,
           "insiderSellsS90d": 0
-        }
+        },
+        "dataGaps": [
+          "D1",
+          "D2",
+          "D3",
+          "G4",
+          "G6"
+        ],
+        "incompleteKind": "data",
+        "incompleteWhy": "market data unavailable (see CI log): D1, D2, D3, G4, G6. Retried on the next refresh."
       },
       {
         "ticker": "MKC-V",
@@ -15845,7 +17817,16 @@
           "insiderBuys90d": 1,
           "insiderBuyValue90d": 44610.0,
           "insiderSellsS90d": 0
-        }
+        },
+        "dataGaps": [
+          "D1",
+          "D2",
+          "D3",
+          "G4",
+          "G6"
+        ],
+        "incompleteKind": "data",
+        "incompleteWhy": "market data unavailable (see CI log): D1, D2, D3, G4, G6. Retried on the next refresh."
       },
       {
         "ticker": "AME",
@@ -15936,6 +17917,19 @@
           "insiderBuys90d": 0,
           "insiderBuyValue90d": 0.0,
           "insiderSellsS90d": 13
+        },
+        "dataGaps": [
+          "D1",
+          "D2",
+          "D3",
+          "G4",
+          "G6"
+        ],
+        "incompleteKind": "data",
+        "incompleteWhy": "market data unavailable (see CI log): D1, D2, D3, G4, G6. Retried on the next refresh.",
+        "availablePass": {
+          "passed": 4,
+          "known": 4
         }
       },
       {
@@ -16027,6 +18021,19 @@
           "insiderBuys90d": 0,
           "insiderBuyValue90d": 0.0,
           "insiderSellsS90d": 5
+        },
+        "dataGaps": [
+          "D1",
+          "D2",
+          "D3",
+          "G4",
+          "G6"
+        ],
+        "incompleteKind": "data",
+        "incompleteWhy": "market data unavailable (see CI log): D1, D2, D3, G4, G6. Retried on the next refresh.",
+        "availablePass": {
+          "passed": 4,
+          "known": 4
         }
       },
       {
@@ -16119,6 +18126,19 @@
           "insiderBuys90d": 0,
           "insiderBuyValue90d": 0.0,
           "insiderSellsS90d": 12
+        },
+        "dataGaps": [
+          "D1",
+          "D2",
+          "D3",
+          "G4",
+          "G6"
+        ],
+        "incompleteKind": "data",
+        "incompleteWhy": "market data unavailable (see CI log): D1, D2, D3, G4, G6. Retried on the next refresh.",
+        "availablePass": {
+          "passed": 4,
+          "known": 4
         }
       },
       {
@@ -16210,7 +18230,16 @@
           "insiderBuys90d": 2,
           "insiderBuyValue90d": 603430.27,
           "insiderSellsS90d": 0
-        }
+        },
+        "dataGaps": [
+          "D1",
+          "D2",
+          "D3",
+          "G4",
+          "G6"
+        ],
+        "incompleteKind": "data",
+        "incompleteWhy": "market data unavailable (see CI log): D1, D2, D3, G4, G6. Retried on the next refresh."
       },
       {
         "ticker": "GE",
@@ -16302,6 +18331,19 @@
           "insiderBuys90d": 0,
           "insiderBuyValue90d": 0.0,
           "insiderSellsS90d": 6
+        },
+        "dataGaps": [
+          "D1",
+          "D2",
+          "D3",
+          "G4",
+          "G6"
+        ],
+        "incompleteKind": "data",
+        "incompleteWhy": "market data unavailable (see CI log): D1, D2, D3, G4, G6. Retried on the next refresh.",
+        "availablePass": {
+          "passed": 3,
+          "known": 3
         }
       },
       {
@@ -16393,7 +18435,16 @@
           "insiderBuys90d": 0,
           "insiderBuyValue90d": 0.0,
           "insiderSellsS90d": 0
-        }
+        },
+        "dataGaps": [
+          "D1",
+          "D2",
+          "D3",
+          "G4",
+          "G6"
+        ],
+        "incompleteKind": "data",
+        "incompleteWhy": "market data unavailable (see CI log): D1, D2, D3, G4, G6. Retried on the next refresh."
       },
       {
         "ticker": "PEN",
@@ -16485,6 +18536,19 @@
           "insiderBuys90d": 0,
           "insiderBuyValue90d": 0.0,
           "insiderSellsS90d": 0
+        },
+        "dataGaps": [
+          "D1",
+          "D2",
+          "D3",
+          "G4",
+          "G6"
+        ],
+        "incompleteKind": "data",
+        "incompleteWhy": "market data unavailable (see CI log): D1, D2, D3, G4, G6. Retried on the next refresh.",
+        "availablePass": {
+          "passed": 4,
+          "known": 4
         }
       },
       {
@@ -16576,7 +18640,16 @@
           "insiderBuys90d": 0,
           "insiderBuyValue90d": 0.0,
           "insiderSellsS90d": 3
-        }
+        },
+        "dataGaps": [
+          "D1",
+          "D2",
+          "D3",
+          "G4",
+          "G6"
+        ],
+        "incompleteKind": "data",
+        "incompleteWhy": "market data unavailable (see CI log): D1, D2, D3, G4, G6. Retried on the next refresh."
       },
       {
         "ticker": "NTNX",
@@ -16668,6 +18741,19 @@
           "insiderBuys90d": 0,
           "insiderBuyValue90d": 0.0,
           "insiderSellsS90d": 7
+        },
+        "dataGaps": [
+          "D1",
+          "D2",
+          "D3",
+          "G4",
+          "G6"
+        ],
+        "incompleteKind": "data",
+        "incompleteWhy": "market data unavailable (see CI log): D1, D2, D3, G4, G6. Retried on the next refresh.",
+        "availablePass": {
+          "passed": 4,
+          "known": 4
         }
       },
       {
@@ -16759,6 +18845,19 @@
           "insiderBuys90d": 0,
           "insiderBuyValue90d": 0.0,
           "insiderSellsS90d": 1
+        },
+        "dataGaps": [
+          "D1",
+          "D2",
+          "D3",
+          "G4",
+          "G6"
+        ],
+        "incompleteKind": "data",
+        "incompleteWhy": "market data unavailable (see CI log): D1, D2, D3, G4, G6. Retried on the next refresh.",
+        "availablePass": {
+          "passed": 4,
+          "known": 4
         }
       },
       {
@@ -16850,6 +18949,19 @@
           "insiderBuys90d": 0,
           "insiderBuyValue90d": 0.0,
           "insiderSellsS90d": 34
+        },
+        "dataGaps": [
+          "D1",
+          "D2",
+          "D3",
+          "G4",
+          "G6"
+        ],
+        "incompleteKind": "data",
+        "incompleteWhy": "market data unavailable (see CI log): D1, D2, D3, G4, G6. Retried on the next refresh.",
+        "availablePass": {
+          "passed": 4,
+          "known": 4
         }
       },
       {
@@ -16943,6 +19055,19 @@
           "insiderBuys90d": 0,
           "insiderBuyValue90d": 0.0,
           "insiderSellsS90d": 11
+        },
+        "dataGaps": [
+          "D1",
+          "D2",
+          "D3",
+          "G4",
+          "G6"
+        ],
+        "incompleteKind": "data",
+        "incompleteWhy": "market data unavailable (see CI log): D1, D2, D3, G4, G6. Retried on the next refresh.",
+        "availablePass": {
+          "passed": 3,
+          "known": 3
         }
       },
       {
@@ -17034,6 +19159,19 @@
           "insiderBuys90d": 0,
           "insiderBuyValue90d": 0.0,
           "insiderSellsS90d": 16
+        },
+        "dataGaps": [
+          "D1",
+          "D2",
+          "D3",
+          "G4",
+          "G6"
+        ],
+        "incompleteKind": "data",
+        "incompleteWhy": "market data unavailable (see CI log): D1, D2, D3, G4, G6. Retried on the next refresh.",
+        "availablePass": {
+          "passed": 4,
+          "known": 4
         }
       },
       {
@@ -17125,6 +19263,19 @@
           "insiderBuys90d": 1,
           "insiderBuyValue90d": 5773.11,
           "insiderSellsS90d": 89
+        },
+        "dataGaps": [
+          "D1",
+          "D2",
+          "D3",
+          "G4",
+          "G6"
+        ],
+        "incompleteKind": "data",
+        "incompleteWhy": "market data unavailable (see CI log): D1, D2, D3, G4, G6. Retried on the next refresh.",
+        "availablePass": {
+          "passed": 4,
+          "known": 4
         }
       },
       {
@@ -17218,7 +19369,16 @@
           "insiderBuys90d": 0,
           "insiderBuyValue90d": 0.0,
           "insiderSellsS90d": 6
-        }
+        },
+        "dataGaps": [
+          "D1",
+          "D2",
+          "D3",
+          "G4",
+          "G6"
+        ],
+        "incompleteKind": "data",
+        "incompleteWhy": "market data unavailable (see CI log): D1, D2, D3, G4, G6. Retried on the next refresh."
       },
       {
         "ticker": "SNPS",
@@ -17309,6 +19469,19 @@
           "insiderBuys90d": 0,
           "insiderBuyValue90d": 0.0,
           "insiderSellsS90d": 5
+        },
+        "dataGaps": [
+          "D1",
+          "D2",
+          "D3",
+          "G4",
+          "G6"
+        ],
+        "incompleteKind": "data",
+        "incompleteWhy": "market data unavailable (see CI log): D1, D2, D3, G4, G6. Retried on the next refresh.",
+        "availablePass": {
+          "passed": 4,
+          "known": 4
         }
       },
       {
@@ -17400,7 +19573,16 @@
           "insiderBuys90d": 0,
           "insiderBuyValue90d": 0.0,
           "insiderSellsS90d": 0
-        }
+        },
+        "dataGaps": [
+          "D1",
+          "D2",
+          "D3",
+          "G4",
+          "G6"
+        ],
+        "incompleteKind": "data",
+        "incompleteWhy": "market data unavailable (see CI log): D1, D2, D3, G4, G6. Retried on the next refresh."
       },
       {
         "ticker": "HPE",
@@ -17491,6 +19673,19 @@
           "insiderBuys90d": 0,
           "insiderBuyValue90d": 0.0,
           "insiderSellsS90d": 28
+        },
+        "dataGaps": [
+          "D1",
+          "D2",
+          "D3",
+          "G4",
+          "G6"
+        ],
+        "incompleteKind": "data",
+        "incompleteWhy": "market data unavailable (see CI log): D1, D2, D3, G4, G6. Retried on the next refresh.",
+        "availablePass": {
+          "passed": 4,
+          "known": 4
         }
       },
       {
@@ -17579,7 +19774,16 @@
           "insiderBuys90d": 1,
           "insiderBuyValue90d": 1209050.0,
           "insiderSellsS90d": 0
-        }
+        },
+        "dataGaps": [
+          "D1",
+          "D2",
+          "D3",
+          "G4",
+          "G6"
+        ],
+        "incompleteKind": "data",
+        "incompleteWhy": "market data unavailable (see CI log): D1, D2, D3, G4, G6. Retried on the next refresh."
       },
       {
         "ticker": "CCEP",
@@ -17667,7 +19871,16 @@
           "insiderBuys90d": 0,
           "insiderBuyValue90d": 0.0,
           "insiderSellsS90d": 0
-        }
+        },
+        "dataGaps": [
+          "D1",
+          "D2",
+          "D3",
+          "G4",
+          "G6"
+        ],
+        "incompleteKind": "data",
+        "incompleteWhy": "market data unavailable (see CI log): D1, D2, D3, G4, G6. Retried on the next refresh."
       },
       {
         "ticker": "TRI",
@@ -17755,7 +19968,16 @@
           "insiderBuys90d": 0,
           "insiderBuyValue90d": 0.0,
           "insiderSellsS90d": 0
-        }
+        },
+        "dataGaps": [
+          "D1",
+          "D2",
+          "D3",
+          "G4",
+          "G6"
+        ],
+        "incompleteKind": "data",
+        "incompleteWhy": "market data unavailable (see CI log): D1, D2, D3, G4, G6. Retried on the next refresh."
       },
       {
         "ticker": "JBL",
@@ -17846,6 +20068,19 @@
           "insiderBuys90d": 0,
           "insiderBuyValue90d": 0.0,
           "insiderSellsS90d": 14
+        },
+        "dataGaps": [
+          "D1",
+          "D2",
+          "D3",
+          "G4",
+          "G6"
+        ],
+        "incompleteKind": "data",
+        "incompleteWhy": "market data unavailable (see CI log): D1, D2, D3, G4, G6. Retried on the next refresh.",
+        "availablePass": {
+          "passed": 4,
+          "known": 4
         }
       },
       {
@@ -17936,7 +20171,16 @@
           "insiderBuys90d": 0,
           "insiderBuyValue90d": 0.0,
           "insiderSellsS90d": 4
-        }
+        },
+        "dataGaps": [
+          "D1",
+          "D2",
+          "D3",
+          "G4",
+          "G6"
+        ],
+        "incompleteKind": "data",
+        "incompleteWhy": "market data unavailable (see CI log): D1, D2, D3, G4, G6. Retried on the next refresh."
       },
       {
         "ticker": "NBIS",
@@ -18024,7 +20268,16 @@
           "insiderBuys90d": 11,
           "insiderBuyValue90d": 330439.85,
           "insiderSellsS90d": 47
-        }
+        },
+        "dataGaps": [
+          "D1",
+          "D2",
+          "D3",
+          "G4",
+          "G6"
+        ],
+        "incompleteKind": "data",
+        "incompleteWhy": "market data unavailable (see CI log): D1, D2, D3, G4, G6. Retried on the next refresh."
       },
       {
         "ticker": "RF",
@@ -18112,7 +20365,16 @@
           "insiderBuys90d": 0,
           "insiderBuyValue90d": 0.0,
           "insiderSellsS90d": 1
-        }
+        },
+        "dataGaps": [
+          "D1",
+          "D2",
+          "D3",
+          "G4",
+          "G6"
+        ],
+        "incompleteKind": "data",
+        "incompleteWhy": "market data unavailable (see CI log): D1, D2, D3, G4, G6. Retried on the next refresh."
       },
       {
         "ticker": "J",
@@ -18203,7 +20465,16 @@
           "insiderBuys90d": 0,
           "insiderBuyValue90d": 0.0,
           "insiderSellsS90d": 0
-        }
+        },
+        "dataGaps": [
+          "D1",
+          "D2",
+          "D3",
+          "G4",
+          "G6"
+        ],
+        "incompleteKind": "data",
+        "incompleteWhy": "market data unavailable (see CI log): D1, D2, D3, G4, G6. Retried on the next refresh."
       },
       {
         "ticker": "GOOGL",
@@ -26721,7 +28992,13 @@
         ],
         "errors": []
       }
-    ]
+    ],
+    "health": {
+      "yahooFailures": 199,
+      "total": 300,
+      "degraded": true,
+      "keptPrevious": 0
+    }
   },
   "macro": {
     "indicators": [

@@ -22,7 +22,7 @@ load_dotenv(project_root / ".env")
 
 from orchestration.macro_alarm import build_macro_alarm  # noqa: E402
 from orchestration.policy_screen import build_policy_screen  # noqa: E402
-from orchestration.public_report import public_macro_alarm, public_policy_screen  # noqa: E402
+from orchestration.public_report import guard_degraded, public_macro_alarm, public_policy_screen  # noqa: E402
 from orchestration.smart_money_v2 import build_smart_money_v2  # noqa: E402
 from orchestration.universe_builder import ensure_universe  # noqa: E402
 
@@ -125,6 +125,8 @@ def fetch_sp500_batch_prices() -> dict[str, dict]:
     fund_time = time.time() - fund_start
     fund_found = sum(1 for v in fundamentals.values() if v and v.get("pe_trailing") is not None)
     print(f"  Fetched fundamentals for {fund_found}/{len(tickers)} stocks in {fund_time:.1f}s")
+    if fund_found < len(tickers) * 0.5:
+        print(f"!!! WARNING: only {fund_found}/{len(tickers)} fundamentals: Yahoo is likely throttling this runner", flush=True)
 
     # Merge with sector info, index membership, price history, and fundamentals
     result = {}
@@ -166,13 +168,31 @@ def fetch_sp500_batch_prices() -> dict[str, dict]:
 
 
 
-def generate_report_json(macro_indicators, macro_risks, policy_screen: dict) -> dict:
+def load_previous_policy_screen(path: Path) -> dict | None:
+    """The last committed (already sanitized) policy screen, or None if unreadable."""
+    try:
+        return json.loads(path.read_text()).get("policyScreen")
+    except (OSError, ValueError):
+        return None
+
+
+def generate_report_json(
+    macro_indicators, macro_risks, policy_screen: dict, previous_screen: dict | None = None
+) -> dict:
     """Public report: FRED macro, the sanitized policy screen, and (set by main) smart money v2."""
     now = datetime.now(timezone.utc).isoformat()
+    public = guard_degraded(public_policy_screen(policy_screen), previous_screen)
+    health = public.get("health") or {}
+    if health.get("degraded"):
+        print(
+            f"!!! POLICY SCREEN DEGRADED: {health.get('yahooFailures')}/{health.get('total')} rows lack Yahoo inputs; "
+            f"kept {health.get('keptPrevious')} previous rows. Do not trust this run's verdicts.",
+            flush=True,
+        )
     return {
         "generatedAt": now,
         "version": "2.0.0",
-        "policyScreen": public_policy_screen(policy_screen),
+        "policyScreen": public,
         "macro": {
             "indicators": [indicator_to_frontend(i) for i in macro_indicators],
             "risks": [risk_to_frontend(r) for r in macro_risks],
@@ -212,13 +232,14 @@ def main():
     universe_tickers = [t["ticker"] for t in universe["tickers"]] if universe else None
     policy_screen = build_policy_screen(list(sp500_prices.values()), universe_tickers)
 
-    report = generate_report_json(macro_indicators, macro_risks, policy_screen)
+    output_path = project_root / "frontend" / "src" / "data" / "report.json"
+    previous_screen = load_previous_policy_screen(output_path)
+    report = generate_report_json(macro_indicators, macro_risks, policy_screen, previous_screen)
     print("\nBuilding Smart Money v2...")
     report["smartMoneyV2"] = build_smart_money_v2()
     sm_v2 = report["smartMoneyV2"]
     print(f"  {len(sm_v2['funds'])} funds, {len(sm_v2['byTicker'])} tickers, {len(sm_v2['errors'])} errors")
 
-    output_path = project_root / "frontend" / "src" / "data" / "report.json"
     output_path.parent.mkdir(parents=True, exist_ok=True)
     with open(output_path, "w") as f:
         json.dump(report, f, indent=2, default=str)
