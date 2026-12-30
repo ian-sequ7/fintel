@@ -1,7 +1,7 @@
 import { useEffect, useState } from "react";
 import { live, type LiveBar, type LiveQuote, type LiveStats } from "../../data/live";
 import { _liveAsOfLabel } from "../../data/liveMeta";
-import { _keyStatsOverlay } from "../../data/keyStatsView";
+import { _daysToEarnings, _keyStatsOverlay } from "../../data/keyStatsView";
 import { DASH } from "../../data/stockView";
 import PanelShell from "./PanelShell";
 
@@ -38,8 +38,14 @@ export default function KeyStatsLive({ ticker, cols, staticFoot }: Props) {
     ? `${meta.source} · ${_liveAsOfLabel(meta)} (live cells marked; returns from 1y daily closes). Revenue growth: SEC filings.`
     : staticFoot;
 
+  const days = _daysToEarnings(stats?.nextEarningsDate);
   return (
     <PanelShell title="Key stats" foot={foot}>
+      {days !== null && days <= 30 && (
+        <div className="mb-2 rounded border border-warning/40 px-2 py-1 text-xs text-warning" data-testid="earnings-soon">
+          Reports in {days} day{days === 1 ? "" : "s"} ({stats?.nextEarningsDate}). A buy now takes the earnings risk; check the thesis tests before acting.
+        </div>
+      )}
       <div className="grid grid-cols-2 lg:grid-cols-5 gap-x-6 text-[12px] tabular-nums" data-testid="key-stats">
         {cols.map((col, ci) => (
           <div key={ci}>

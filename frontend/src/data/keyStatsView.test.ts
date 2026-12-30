@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { _keyStatsOverlay, _returnFromBars, _secRevenueGrowth } from "./keyStatsView";
+import { _daysToEarnings, _keyStatsOverlay, _returnFromBars, _secRevenueGrowth } from "./keyStatsView";
 import type { LiveBar, LiveQuote, LiveStats } from "./live";
 
 function bars(days: number, start = 100, step = 1): LiveBar[] {
@@ -39,5 +39,15 @@ describe("key stats overlay (F2/U5)", () => {
     const q = { periods: ["2025-11-02", "2026-02-01", "2026-05-03", "2026-08-02", "2026-11-01"], lines: { revenue: [18015e6, 19311e6, 22187e6, 29591e6, 35442e6] }, tags: {} };
     expect(_secRevenueGrowth(q)).toMatchObject({ value: "+96.7%", tone: "up", period: "2026-11-01" });
     expect(_secRevenueGrowth(null).value).toBe("—");
+  });
+});
+
+describe("_daysToEarnings (U15)", () => {
+  it("counts days to the next report and ignores past dates", () => {
+    const now = new Date("2026-12-30T15:00:00Z");
+    expect(_daysToEarnings("2027-01-27", now)).toBe(28);
+    expect(_daysToEarnings("2026-12-30", now)).toBe(0);
+    expect(_daysToEarnings("2026-12-01", now)).toBeNull();
+    expect(_daysToEarnings(null, now)).toBeNull();
   });
 });

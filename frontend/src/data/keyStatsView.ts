@@ -89,3 +89,13 @@ export function _secRevenueGrowth(q: SecStatementBlock | null | undefined): { va
   const g = ((rev[i] as number) / prior - 1) * 100;
   return { value: fmtSigned(g, 1, "%"), tone: _tone(g), period: periods[i] };
 }
+
+/** Days until the next earnings report (date-only ISO), or null when unknown or in the past. */
+export function _daysToEarnings(next: string | null | undefined, now: Date = new Date()): number | null {
+  if (!next) return null;
+  const t = Date.parse(next.slice(0, 10));
+  if (Number.isNaN(t)) return null;
+  const today = Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), now.getUTCDate());
+  const d = Math.round((t - today) / 86_400_000);
+  return d >= 0 ? d : null;
+}
