@@ -1,6 +1,7 @@
 ---
 import type { SecShard, SecStatementBlock } from "../../data/sec-types";
 import { fmtMillions, fmtNumber } from "../../data/sec";
+import { _derivedRows } from "../../data/financialsView";
 
 interface Props {
   shard: SecShard | null;
@@ -149,6 +150,21 @@ const src = shard?.sourceFiling;
                     ))}
                 </tbody>
               ))}
+              <tbody>
+                <tr>
+                  <th colspan={block.periods.length + 1} class="pt-2 pb-0.5 text-left text-[11px] uppercase tracking-wide text-text-secondary" title="Derived here from the SEC lines above; not filed figures">
+                    Computed
+                  </th>
+                </tr>
+                {_derivedRows(block, id === "quarterly").map((r) => (
+                  <tr class="border-b border-border/50 text-right">
+                    <td class="py-0.5 pr-3 text-left text-text-primary">{r.label} <span class="text-[10px] text-text-secondary">COMPUTED</span></td>
+                    {colHeads(block).map((c) => (
+                      <td class="py-0.5 pl-3 text-text-primary">{r.values[c.idx] == null ? "-" : `${(r.values[c.idx] as number).toFixed(1)}`}</td>
+                    ))}
+                  </tr>
+                ))}
+              </tbody>
             </table>
           )}
           <details class="mt-1 text-[11px] text-text-secondary">
