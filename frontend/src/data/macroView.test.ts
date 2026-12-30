@@ -16,12 +16,25 @@ describe("macroView", () => {
   });
   it("shows a range display and flags short percentile history", () => {
     expect(formatValue({ ...base, display: "4.00–4.25" })).toBe("4.00–4.25%");
-    expect(formatPercentile(base)).toBe("81th");
-    expect(formatPercentile({ ...base, percentileYears: 3.1 })).toBe("81th (3.1y)");
+    expect(formatPercentile(base)).toBe("81st");
+    expect(formatPercentile({ ...base, percentileYears: 3.1 })).toBe("81st (3.1y)");
     expect(formatPercentile({ ...base, percentile10y: null })).toBe("–");
   });
   it("strip keeps configured order and skips absent series", () => {
     const out = stripIndicators([{ ...base, id: "DGS10" }, { ...base, id: "FEDTARGET" }]);
     expect(out.map((i) => i.id)).toEqual(["FEDTARGET", "DGS10"]);
+  });
+});
+
+describe("ordinals and units (F15)", () => {
+  it("uses real ordinal suffixes", async () => {
+    const { _ordinal } = await import("./macroView");
+    expect([1, 2, 3, 4, 11, 12, 13, 21, 22, 72, 91, 100, 111].map(_ordinal)).toEqual([
+      "1st", "2nd", "3rd", "4th", "11th", "12th", "13th", "21st", "22nd", "72nd", "91st", "100th", "111th",
+    ]);
+  });
+  it("absolute changes show the series unit", () => {
+    const tb = { ...base, unit: "Millions USD", change3m: -31440, change3mPct: null, direction: "down" as const };
+    expect(formatChange(tb)).toBe("3m ↓ -31,440 Millions USD");
   });
 });
