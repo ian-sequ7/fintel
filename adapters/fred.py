@@ -83,7 +83,9 @@ MACRO_SERIES = {
     "DCOILWTICO": ("WTI Crude Oil Price", "USD/Barrel"),
     "DCOILBRENTEU": ("Brent Crude Oil Price", "USD/Barrel"),
     # Debt & Credit (1)
-    "BOGZ1FL073164003Q": ("Household Debt", "Billions USD"),
+    # CMDEBT: Households and Nonprofit Organizations; Debt Securities and Loans; Liability, Level
+    # (millions USD, quarterly). Replaces BOGZ1FL073164003Q, which is the NYSE Composite index level.
+    "CMDEBT": ("Household Debt", "Millions USD"),
     # Global & Currency (2)
     "DTWEXBGS": ("Trade Weighted Dollar Index", "Index"),
     "BOPGSTB": ("Trade Balance", "Millions USD"),

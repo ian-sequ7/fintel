@@ -32,7 +32,7 @@ YOY_SERIES = {"CPIAUCSL", "CPILFESL", "PCEPI"}
 PCT_CHANGE_SERIES = {
     "PAYEMS", "GDP", "INDPRO", "RSXFS", "CSUSHPINSA",
     "DCOILWTICO", "DCOILBRENTEU", "DTWEXBGS", "WALCL",
-    "BOGZ1FL073164003Q", "HOUST", "ICSA",
+    "CMDEBT", "HOUST", "ICSA",
 }  # fmt: skip
 # Shown through the synthetic "Fed target range" row instead.
 _FED_TARGET = ("DFEDTARU", "DFEDTARL")
