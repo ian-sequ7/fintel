@@ -2,7 +2,7 @@
 /** "My rules": verdict, public checks D1-D3/G1-G6 with value/source/as-of, and the rank breakdown. */
 import Panel from "../primitives/Panel.astro";
 import { getPolicyScreen } from "../../data/report";
-import { PUBLIC_CHECK_CODES, RANK_LABELS } from "../../data/policyLabels";
+import { PUBLIC_CHECK_CODES, RANK_LABELS, RANK_TIPS } from "../../data/policyLabels";
 import { DASH } from "../../data/stockView";
 import type { PolicyRow } from "../../data/types";
 import { _finFlag, _notScreenedReason, _rowAsOf } from "../../data/policyView";
@@ -101,7 +101,7 @@ const sources = [...new Set(checks.map((c) => c.source.split(/[,;(]/)[0].trim())
           </div>
           <div class="grid grid-cols-2 md:grid-cols-3 gap-x-4 gap-y-0.5 text-[11px] tabular-nums">
             {metrics.map(([k, v]) => (
-              <div class="flex justify-between border-b border-border/40">
+              <div class="flex justify-between border-b border-border/40" title={RANK_TIPS[k]}>
                 <span class="text-text-secondary">{RANK_LABELS[k] ?? k}</span>
                 <span class="text-text-primary">{v ?? DASH}</span>
               </div>
