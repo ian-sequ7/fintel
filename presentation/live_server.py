@@ -188,11 +188,22 @@ def validate_ticker(raw: str) -> str:
 # ---------------------------------------------------------------------------
 
 
+def _fi_get(fi: Any, key: str) -> Any:
+    try:
+        return fi[key]
+    except (KeyError, TypeError):
+        return None
+
+
 def _fetch_quote(sym: str) -> dict:
     try:
         fi = yf.Ticker(sym).fast_info
         price = _f(fi["lastPrice"])
-        prev = _f(fi["previousClose"])
+        # regularMarketPreviousClose = prior regular-session daily close (same 1y daily request as
+        # lastPrice/yearHigh). fast_info "previousClose" is the prior day's last HOURLY close
+        # including after-hours trading (MSFT 2026-12-29: 464.78 vs the real close 463.73), which
+        # made the header's day change disagree with the chart.
+        prev = _f(_fi_get(fi, "regularMarketPreviousClose")) or _f(fi["previousClose"])
     except Exception as e:  # yfinance raises assorted types for unknown symbols
         raise LiveError(404, f"No quote data for {sym}: {e}") from e
     if price is None:

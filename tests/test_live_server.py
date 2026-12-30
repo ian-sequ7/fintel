@@ -291,3 +291,21 @@ def test_sidecar_purges_old_cache_rows_at_start(tmp_path):
     ls.LiveService(cache=c)
     assert c.get("live:news", allow_stale=True, ticker="OLD") is None
     assert c.get("live:news", allow_stale=True, ticker="RECENT") == {"x": 2}
+
+
+def test_quote_change_uses_regular_session_previous_close(svc, monkeypatch):
+    # F5: MSFT header showed -2.94 vs the chart's -1.89 because fast_info 'previousClose' is the
+    # prior day's last hourly close incl. after-hours (464.78) instead of the close (463.73).
+    from types import SimpleNamespace
+
+    from presentation import live_server as ls
+
+    fi = {
+        "lastPrice": 461.84, "previousClose": 464.7766, "regularMarketPreviousClose": 463.73,
+        "dayLow": 460.0, "dayHigh": 465.0, "yearLow": 349.2, "yearHigh": 559.15, "lastVolume": 1,
+        "threeMonthAverageVolume": 1, "marketCap": 3.4e12, "currency": "USD",
+    }
+    monkeypatch.setattr(ls, "yf", SimpleNamespace(Ticker=lambda s: SimpleNamespace(fast_info=fi)))
+    q = ls._fetch_quote("MSFT")
+    assert q["previousClose"] == 463.73
+    assert round(q["change"], 2) == -1.89 and round(q["changePct"], 2) == -0.41
