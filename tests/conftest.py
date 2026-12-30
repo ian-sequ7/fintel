@@ -24,7 +24,7 @@ def svc(tmp_path, monkeypatch):
     fake_yf = SimpleNamespace(
         Ticker=FakeTicker,
         Search=lambda sym, news_count=15: SimpleNamespace(
-            news=[{"title": "T", "publisher": "P", "link": "http://l", "providerPublishTime": 1798324502}]
+            news=[{"title": "T", "publisher": "P", "link": "http://l", "providerPublishTime": 1798324502, "relatedTickers": [sym]}]
         ),
     )
     monkeypatch.setattr(ls, "yf", fake_yf)

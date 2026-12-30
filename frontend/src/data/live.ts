@@ -104,6 +104,8 @@ export interface LiveAnalysis extends LiveMeta {
 
 export interface LiveNews extends LiveMeta {
   items: { title: string; publisher: string | null; link: string; publishedAt: string | null }[];
+  /** Search results about other companies, filtered out by the sidecar. */
+  droppedUnrelated?: number;
 }
 
 export interface LiveProfile extends LiveMeta {

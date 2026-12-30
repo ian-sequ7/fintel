@@ -309,3 +309,21 @@ def test_quote_change_uses_regular_session_previous_close(svc, monkeypatch):
     q = ls._fetch_quote("MSFT")
     assert q["previousClose"] == 463.73
     assert round(q["change"], 2) == -1.89 and round(q["changePct"], 2) == -0.41
+
+
+def test_news_keeps_only_items_about_the_ticker(monkeypatch):
+    # U17: 6 of 10 MSFT headlines were about other companies.
+    from types import SimpleNamespace
+
+    from presentation import live_server as ls
+
+    news = [
+        {"title": "Microsoft beats", "relatedTickers": ["MSFT", "NVDA"], "providerPublishTime": 1},
+        {"title": "After 167%, Palo Alto Networks' Upside Starts Small", "relatedTickers": ["PANW"], "providerPublishTime": 2},
+        {"title": "Why MSFT and AMZN lead cloud", "providerPublishTime": 3},
+        {"title": "Oracle Stock Halved", "providerPublishTime": 4},
+    ]
+    monkeypatch.setattr(ls, "yf", SimpleNamespace(Search=lambda s, news_count=15: SimpleNamespace(news=news)))
+    out = ls._fetch_news("MSFT")
+    assert [i["title"] for i in out["items"]] == ["Microsoft beats", "Why MSFT and AMZN lead cloud"]
+    assert out["droppedUnrelated"] == 2

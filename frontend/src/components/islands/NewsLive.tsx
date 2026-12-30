@@ -26,7 +26,9 @@ export default function NewsLive({ ticker, fallback, fallbackAsOf }: Props) {
     live.news(ticker, ctrl.signal).then(
       (n) => {
         setItems(n.items);
-        setMeta(`${n.source} · ${_liveAsOfLabel(n)}`);
+        setMeta(
+          `${n.source} · ${_liveAsOfLabel(n)}${n.droppedUnrelated ? ` · ${n.droppedUnrelated} headlines about other companies hidden` : ""}`,
+        );
       },
       () => {},
     );

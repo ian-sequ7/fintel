@@ -370,7 +370,19 @@ def _fetch_news(sym: str) -> dict:
     except Exception as e:
         raise LiveError(502, f"Yahoo news failed for {sym}: {e}") from e
     items = []
+    dropped = 0
+    base = sym.split(".")[0].split("-")[0].upper()
     for n in raw or []:
+        # yf.Search(sym) returns market-wide stories too (MSFT: Palo Alto, IonQ, Oracle...). Keep
+        # items tagged with this ticker; untagged items only if the title names the symbol.
+        related = [str(t).upper() for t in (n.get("relatedTickers") or [])]
+        if related:
+            if sym.upper() not in related and base not in related:
+                dropped += 1
+                continue
+        elif not re.search(rf"\b{re.escape(base)}\b", str(n.get("title") or "")):
+            dropped += 1
+            continue
         ts = n.get("providerPublishTime")
         items.append(
             {
@@ -382,7 +394,7 @@ def _fetch_news(sym: str) -> dict:
                 else None,
             }
         )
-    return {"items": items}
+    return {"items": items, "droppedUnrelated": dropped}
 
 
 def _fetch_profile(sym: str) -> dict:
