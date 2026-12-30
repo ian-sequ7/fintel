@@ -26,7 +26,11 @@ min_optional = 2
 # Stage 1 (cheap, data the pipeline already has): market cap and Yahoo revenue growth.
 # Same bar as G1, but a name survives if EITHER Yahoo or SEC frames shows it (lenient).
 prefilter_min_revenue_growth = 0.15
-max_stage2 = 300               # cap on names that get SEC + Yahoo detail per run (~1.8 s each, 300 = ~9 min of CI). 200 would starve universe-only names: they rank after allStocks names
+# CI runs 52606822472/52617068584/52656827443 (Dec 29-30 2026): 300 names in 442-530 s (1.5-1.8 s each),
+# 903 Yahoo calls, 0 retries, and 230 names dropped by the old cap of 300 (530 eligible).
+# 560 admits all of them: ~14-17 min, inside the 22-min Yahoo stage-2 budget (later names are
+# skipped, not hung). If stage2_dropped_by_cap is still > 0 or the run turns DEGRADED, revisit.
+max_stage2 = 560               # cap on names that get SEC + Yahoo detail per run
 max_tiingo_cross_checks = 25   # Tiingo free plan is small: only names that PASS get a second price source
 na_industry_prefixes = ["Banks", "Insurance"]  # FCF/SBC/debt gates not meaningful -> N/A (asset managers like BLK are scored normally)
 
