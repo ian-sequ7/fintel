@@ -60,7 +60,11 @@ const verdictVariant = { PASS: "bullish", FAIL: "bearish", INCOMPLETE: "caution"
       <span class="text-sm text-text-primary">{stock.companyName}</span>
       <Badge text={sector || "Unclassified"} variant="neutral" />
       {indices.map((i) => <Badge text={i} variant="neutral" />)}
-      {policyRow && <Badge text={`Policy ${policyRow.verdict}`} variant={verdictVariant[policyRow.verdict]} />}
+      {policyRow && (
+        <span title={policyRow.verdict === "PASS" ? "Public checks D1-D3 and G1-G6 pass. G7 (required) and D4/D5 are personal and run locally: see My fit." : undefined}>
+          <Badge text={policyRow.verdict === "PASS" ? "Policy PASS (D1-G6; G7 pending)" : `Policy ${policyRow.verdict}`} variant={verdictVariant[policyRow.verdict]} />
+        </span>
+      )}
       <div class="ml-auto"><WatchlistButton client:load ticker={stock.ticker} companyName={stock.companyName} size="md" variant="icon" /></div>
     </div>
     <div class="flex flex-wrap items-end gap-x-6 gap-y-2 mt-2">
@@ -77,7 +81,7 @@ const verdictVariant = { PASS: "bullish", FAIL: "bearish", INCOMPLETE: "caution"
   </div>
 
   <!-- SEC filings: all-filer 13F holders and Form 4 insiders, next to the tracked-fund panel -->
-  <div class="grid xl:grid-cols-2 gap-3 mb-3" data-testid="sec-ownership">
+  <div class="grid grid-cols-1 xl:grid-cols-2 gap-3 mb-3 [&>*]:min-w-0" data-testid="sec-ownership">
     <HoldersTable shard={secShard} />
     <InsiderTable shard={secShard} />
   </div>

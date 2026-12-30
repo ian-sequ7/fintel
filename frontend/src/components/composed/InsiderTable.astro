@@ -14,7 +14,7 @@ const foreign = /^(20-F|40-F)/.test(shard?.sourceFiling?.form ?? "");
 const codeClass: Record<string, string> = { P: "text-success font-semibold", S: "text-danger font-semibold" };
 ---
 
-<section class="rounded-md border border-border bg-bg-surface p-3" data-testid="insiders">
+<section class="min-w-0 rounded-md border border-border bg-bg-surface p-3" data-testid="insiders">
   <div class="mb-2 flex flex-wrap items-baseline justify-between gap-2">
     <div class="text-[11px] font-semibold uppercase tracking-wider text-text-primary">
       Insiders, last {ins?.windowDays ?? 90} days <span class="font-normal text-text-secondary">(context only)</span>
