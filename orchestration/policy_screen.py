@@ -338,7 +338,8 @@ def _yahoo(
     def surprises():
         ed = y.get_earnings_dates(limit=16)
         if ed is None or not len(ed):
-            return None
+            # An empty frame is a vendor failure, not "no record": raise so it is counted.
+            raise RuntimeError("empty earnings history")
         col = next(c for c in ed.columns if "Surprise" in c)
         rep = ed[ed["Reported EPS"].notna()].sort_index(ascending=False)
         return [float(v) / 100 for v in rep[col].dropna().tolist()][:8]
@@ -346,6 +347,11 @@ def _yahoo(
     eps = attempt("earnings", surprises)
     if eps is not None:
         out["eps_surprises"] = eps
+        # Fewer than 8 quarters for a name with 2+ years of trading is a partial response (MSFT's
+        # G6 was UNKNOWN with 8/8 beats available). A recent IPO's short record is not an error.
+        years = (prices[-1][0] - prices[0][0]).days / 365.25 if prices else 0.0
+        if len(eps) < 8 and years >= 2.2:
+            errors.append(f"Yahoo: earnings partial ({len(eps)})")
     return out
 
 
