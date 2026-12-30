@@ -10,8 +10,6 @@ from .models import (
     to_json_dict,
     from_json_dict,
 )
-from .analysis_types import Risk, RiskCategory, ScoringConfig
-from .analysis import identify_headwinds
 from .news import (
     NewsCategory,
     NewsPriority,
@@ -45,10 +43,6 @@ __all__ = [
     "Strength",
     "to_json_dict",
     "from_json_dict",
-    "Risk",
-    "RiskCategory",
-    "ScoringConfig",
-    "identify_headwinds",
     "NewsCategory",
     "NewsPriority",
     "RawNewsItem",

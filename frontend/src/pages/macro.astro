@@ -1,170 +1,42 @@
 ---
 import Layout from "../layouts/Layout.astro";
 import Card from "../components/primitives/Card.astro";
-import IndicatorCard from "../components/composed/IndicatorCard.astro";
-import RiskCard from "../components/composed/RiskCard.astro";
 import MacroAlarmPanel from "../components/composed/MacroAlarmPanel.astro";
+import MacroTable from "../components/composed/MacroTable.astro";
 import { getMacroData } from "../data/report";
 
 const macro = getMacroData();
-
-// Sort risks by severity (highest first)
-const severityOrder = { high: 0, medium: 1, low: 2 };
-const sortedRisks = [...macro.risks].sort(
-  (a, b) => severityOrder[a.severity] - severityOrder[b.severity]
-);
-
-// Calculate overall risk score (1-10) based on absolute risk levels
-function _calculateRiskScore(): number {
-  if (macro.risks.length === 0) return 1;
-
-  const highCount = macro.risks.filter((r) => r.severity === "high").length;
-  const mediumCount = macro.risks.filter((r) => r.severity === "medium").length;
-
-  // Base score starts at 1 (minimal risk)
-  // High risks add 2 points each (capped), medium risks add 0.5 each
-  // This creates a more intuitive mapping:
-  // 0 high, 0 medium = 1 (minimal)
-  // 0 high, 1-2 medium = 2-3 (low)
-  // 1 high = 4 (moderate)
-  // 1 high + 1-2 medium = 5 (moderate)
-  // 2 high = 6 (moderate-high)
-  // 3+ high = 8+ (elevated)
-  const highImpact = Math.min(highCount * 2.5, 8);
-  const mediumImpact = Math.min(mediumCount * 0.5, 2);
-
-  const score = 1 + highImpact + mediumImpact;
-  return Math.max(1, Math.min(10, Math.round(score)));
-}
-
-const overallRiskScore = _calculateRiskScore();
-
-// Risk score color and label
-function _getRiskColor(score: number): string {
-  if (score >= 7) return "text-danger";
-  if (score >= 4) return "text-warning";
-  return "text-success";
-}
-
-function _getRiskBgColor(score: number): string {
-  if (score >= 7) return "bg-danger/15 border-danger/30";
-  if (score >= 4) return "bg-warning/15 border-warning/30";
-  return "bg-success/15 border-success/30";
-}
-
-function _getRiskLabel(score: number): string {
-  if (score >= 8) return "Elevated Risk";
-  if (score >= 6) return "Moderate-High Risk";
-  if (score >= 4) return "Moderate Risk";
-  if (score >= 2) return "Low Risk";
-  return "Minimal Risk";
-}
-
-function _getRiskSummary(score: number): string {
-  if (score >= 7) {
-    return "Multiple high-severity headwinds require attention. Consider defensive positioning and monitoring key indicators closely.";
-  }
-  if (score >= 4) {
-    return "Some macro headwinds present but manageable. Stay informed on developing situations that could escalate.";
-  }
-  return "Macro environment is relatively benign. Focus on individual stock fundamentals rather than macro concerns.";
-}
-
-const riskColor = _getRiskColor(overallRiskScore);
-const riskBgColor = _getRiskBgColor(overallRiskScore);
-const riskLabel = _getRiskLabel(overallRiskScore);
-const riskSummary = _getRiskSummary(overallRiskScore);
-
-// Count risks by severity
-const highRiskCount = macro.risks.filter((r) => r.severity === "high").length;
-const mediumRiskCount = macro.risks.filter((r) => r.severity === "medium").length;
-const lowRiskCount = macro.risks.filter((r) => r.severity === "low").length;
 ---
 
-<Layout title="Macro Analysis" description="Macroeconomic analysis with risk scores, economic indicators, and market headwinds assessment.">
-  <!-- Page header -->
+<Layout title="Macro Analysis" description="Rule C macro alarm and FRED indicators with 3-month change and 10-year percentile.">
   <div class="mb-6">
     <h1 class="text-2xl font-bold text-text-primary">Macro Analysis</h1>
-    <p class="text-text-secondary">
-      Key economic indicators and market headwinds
-    </p>
+    <p class="text-text-secondary">Rule C status and the data behind it. Facts from FRED, no scores.</p>
   </div>
 
-  <!-- 0. Macro alarm (rule C) -->
   <MacroAlarmPanel alarm={macro.ruleC} />
 
-  <!-- 1. Risk overview header -->
   <section class="mb-8">
-    <div class:list={["rounded-lg border p-6", riskBgColor]}>
-      <div class="flex flex-col md:flex-row md:items-center gap-6">
-        <!-- Large risk score -->
-        <div class="flex-shrink-0 text-center">
-          <div class:list={["text-6xl font-bold", riskColor]}>
-            {overallRiskScore}
-          </div>
-          <div class="text-sm text-text-secondary mt-1">out of 10</div>
-        </div>
-
-        <!-- Risk details -->
-        <div class="flex-1">
-          <h2 class:list={["text-xl font-semibold mb-2", riskColor]}>
-            {riskLabel}
-          </h2>
-          <p class="text-text-secondary mb-4">
-            {riskSummary}
-          </p>
-
-          <!-- Risk breakdown -->
-          <div class="flex flex-wrap gap-4 text-sm">
-            {highRiskCount > 0 && (
-              <div class="flex items-center gap-1.5">
-                <span class="w-2.5 h-2.5 rounded-full bg-danger"></span>
-                <span class="text-text-secondary">{highRiskCount} high</span>
-              </div>
-            )}
-            {mediumRiskCount > 0 && (
-              <div class="flex items-center gap-1.5">
-                <span class="w-2.5 h-2.5 rounded-full bg-warning"></span>
-                <span class="text-text-secondary">{mediumRiskCount} medium</span>
-              </div>
-            )}
-            {lowRiskCount > 0 && (
-              <div class="flex items-center gap-1.5">
-                <span class="w-2.5 h-2.5 rounded-full bg-success"></span>
-                <span class="text-text-secondary">{lowRiskCount} low</span>
-              </div>
-            )}
-          </div>
-        </div>
-      </div>
-    </div>
-  </section>
-
-  <!-- 2. Indicators grid -->
-  <section class="mb-8">
-    <h2 class="text-xl font-semibold text-text-primary mb-4">Economic Indicators</h2>
-    <div class="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-4">
-      {macro.indicators.map((indicator) => (
-        <IndicatorCard indicator={indicator} />
-      ))}
-    </div>
-  </section>
-
-  <!-- 3. Risks list -->
-  <section>
-    <h2 class="text-xl font-semibold text-text-primary mb-4">Headwinds & Risks</h2>
-    {sortedRisks.length === 0 ? (
-      <Card>
-        <p class="text-text-secondary text-center py-8">
-          No significant macro risks identified at this time.
-        </p>
-      </Card>
+    <h2 class="text-xl font-semibold text-text-primary mb-4">All indicators</h2>
+    {macro.indicators.length === 0 ? (
+      <Card><p class="text-text-secondary text-center py-6">No macro data in this report.</p></Card>
     ) : (
-      <div class="space-y-4">
-        {sortedRisks.map((risk) => (
-          <RiskCard risk={risk} />
-        ))}
-      </div>
+      <Card><MacroTable indicators={macro.indicators} /></Card>
     )}
+  </section>
+
+  <section class="mb-8">
+    <h2 class="text-xl font-semibold text-text-primary mb-3">How to read this</h2>
+    <Card>
+      <ul class="list-disc pl-5 space-y-2 text-sm text-text-secondary">
+        <li><span class="text-text-primary">3-month change</span>: latest value minus the value three calendar months earlier (a % change for level series such as oil or the dollar). The arrow is that direction; flat means under 2% of the series' 10-year range.</li>
+        <li><span class="text-text-primary">10y percentile</span>: share of the last ten years of observations at or below today's value. A "(3.1y)" tag means FRED holds less history (ICE BofA spreads are limited to about three years).</li>
+        <li><span class="text-text-primary">Status</span>: <em>alarm</em> or <em>watch</em> appears only when a rule C threshold is on. Everything else is <em>context</em>, with no claim about good or bad.</li>
+        <li><span class="text-text-primary">Sahm rule</span>: a rise of the 3-month average unemployment rate of 0.5pt or more above its prior-year low has signaled in every US recession since 1970 (Sahm, 2019, Brookings Hamilton Project).</li>
+        <li><span class="text-text-primary">Yield curve</span>: an inverted 10y minus 3m spread has preceded US recessions (Estrella and Mishkin, 1996, Federal Reserve Bank of New York; NY Fed recession probability model). Rule C looks at the re-steepening after a sustained inversion.</li>
+        <li><span class="text-text-primary">High-yield spread</span>: ICE BofA US High Yield OAS widening is a standard credit-stress gauge; the 5 and 6 point levels are judgment.</li>
+        <li><span class="text-text-primary">Honesty note</span>: only the Sahm and yield-curve signals have published research behind them. The credit levels, the 20% market drawdown, the 5.5% ten-year warning, and the curve rule's inversion length and 24-month window are my judgment, not backtested. A fired rule means "write a review", never a trade.</li>
+      </ul>
+    </Card>
   </section>
 </Layout>

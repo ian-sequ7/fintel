@@ -35,7 +35,8 @@ class MacroIndicator:
     unit: str
 
 
-# Key FRED series for macro analysis (35 total)
+# Key FRED series for macro analysis. WILL5000PR (Wilshire) and GOLDAMGBD228NLBM (LBMA gold)
+# were dropped: FRED's CSV endpoint returns 404 for both (no longer published).
 MACRO_SERIES = {
     # Labor market (4)
     "UNRATE": ("Unemployment Rate", "%"),
@@ -44,6 +45,7 @@ MACRO_SERIES = {
     "JTSJOR": ("Job Openings Rate", "%"),
     # Inflation (3) - Note: Index values have YoY change calculated separately
     "CPIAUCSL": ("CPI (Inflation)", "Index"),
+    "CPILFESL": ("Core CPI (ex food & energy)", "Index"),
     "PCEPI": ("PCE Price Index", "Index"),
     "T5YIE": ("5-Year Inflation Expectations", "%"),
     # GDP & Production (2)
@@ -51,6 +53,8 @@ MACRO_SERIES = {
     "INDPRO": ("Industrial Production", "Index"),
     # Interest Rates & Yield Curve (5)
     "FEDFUNDS": ("Federal Funds Rate", "%"),
+    "DFEDTARU": ("Fed Target Range, Upper", "%"),
+    "DFEDTARL": ("Fed Target Range, Lower", "%"),
     "DGS10": ("10-Year Treasury Yield", "%"),
     "DGS2": ("2-Year Treasury Yield", "%"),
     "T10Y2Y": ("10Y-2Y Treasury Spread", "%"),
@@ -75,11 +79,9 @@ MACRO_SERIES = {
     "MORTGAGE30US": ("30-Year Mortgage Rate", "%"),
     "CSUSHPINSA": ("Case-Shiller Home Price Index", "Index"),
     "DRSFRMACBS": ("Mortgage Delinquency Rate", "%"),
-    # Market Valuation (1)
-    "WILL5000PR": ("Wilshire 5000 Price Index", "Index"),
     # Commodities (2)
     "DCOILWTICO": ("WTI Crude Oil Price", "USD/Barrel"),
-    "GOLDAMGBD228NLBM": ("Gold Price", "USD/Oz"),
+    "DCOILBRENTEU": ("Brent Crude Oil Price", "USD/Barrel"),
     # Debt & Credit (1)
     "BOGZ1FL073164003Q": ("Household Debt", "Billions USD"),
     # Global & Currency (2)
@@ -90,7 +92,7 @@ MACRO_SERIES = {
 }
 
 # Series that need YoY change calculation (index-based inflation measures)
-INFLATION_INDEX_SERIES = {"CPIAUCSL", "PCEPI"}
+INFLATION_INDEX_SERIES = {"CPIAUCSL", "CPILFESL", "PCEPI"}
 
 
 def _calculate_yoy_change(data: list[tuple[str, str]]) -> float | None:

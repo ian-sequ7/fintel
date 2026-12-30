@@ -9,7 +9,6 @@ import type { PolicyScreen,
   StockDetail,
   LiteStock,
   MacroIndicator,
-  MacroRisk,
   MacroContext,
   NewsItem,
   Timeframe,
@@ -150,17 +149,6 @@ export function getMacroData(): MacroContext {
  */
 export function getMacroIndicators(): MacroIndicator[] {
   return getMacroData().indicators;
-}
-
-/**
- * Get macro risks, optionally filtered by severity.
- */
-export function getMacroRisks(severity?: "low" | "medium" | "high"): MacroRisk[] {
-  const risks = getMacroData().risks;
-  if (!severity) {
-    return risks;
-  }
-  return risks.filter((risk) => risk.severity === severity);
 }
 
 // =============================================================================
@@ -404,7 +392,7 @@ function _generateMockReport(): FinancialReport {
   return {
     generatedAt: new Date().toISOString(),
     version: "mock",
-    macro: { indicators: [], risks: [], lastUpdated: new Date().toISOString() },
+    macro: { indicators: [], lastUpdated: new Date().toISOString() },
   };
 }
 

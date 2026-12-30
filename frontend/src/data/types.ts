@@ -126,26 +126,28 @@ export interface LiteStock {
 // Macro Types
 // =============================================================================
 
-export interface MacroIndicator {
-  id: string;
-  name: string;
-  value: number;
-  previousValue?: number | null;
-  unit: string;
-  trend: Trend;
-  source: string;
-  updatedAt: string; // ISO date string
-  description?: string;
-}
+/** Direction of the 3-month change ("none" = no reference observation). */
+export type Direction3m = "up" | "down" | "flat" | "none";
 
-export interface MacroRisk {
-  id: string;
+/** One FRED series with facts computed from its own history. No scores, no sector tags. */
+export interface MacroIndicator {
+  id: string; // FRED series id (FEDTARGET = synthetic Fed target range row)
   name: string;
-  severity: Severity;
-  description: string;
-  affectedSectors: Sector[];
-  likelihood?: number; // 0-1
-  potentialImpact?: string;
+  unit: string;
+  value: number;
+  display?: string; // e.g. "4.00–4.25" when a single number is not enough
+  date: string; // observation date, YYYY-MM-DD
+  change3m: number | null; // in the unit shown (pp for rates/YoY)
+  change3mPct?: number | null; // % change, for level series
+  direction: Direction3m;
+  percentile10y: number | null; // 0-100 within up to 10y of its own history
+  percentileYears?: number; // years of history actually used
+  /** alarm/watch only when a rule C threshold (config/macro_rules.toml) is on; else context */
+  status: "alarm" | "watch" | "context";
+  note: string;
+  lastMove?: { date: string; from: number; to: number } | null;
+  source: string;
+  sourceUrl: string;
 }
 
 export interface MacroAlarmSignal {
@@ -167,14 +169,14 @@ export interface MacroAlarm {
   signals: MacroAlarmSignal[];
   warnings: MacroAlarmSignal[];
   missing: string[];
+  stale?: string[];
+  reason?: string;
   errors?: string[];
   generatedAt: string;
 }
 
 export interface MacroContext {
   indicators: MacroIndicator[];
-  risks: MacroRisk[];
-  marketSentiment?: Trend;
   lastUpdated: string;
   ruleC?: MacroAlarm;
 }
@@ -567,7 +569,6 @@ export interface ReportData {
   generated_at: string;
   watchlist: string[];
   macro_indicators: MacroIndicator[];
-  macro_risks: MacroRisk[];
   short_term_picks: StockPick[];
   medium_term_picks: StockPick[];
   long_term_picks: StockPick[];

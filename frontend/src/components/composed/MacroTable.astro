@@ -1,0 +1,46 @@
+---
+import { formatChange, formatPercentile, formatValue } from "../../data/macroView";
+import type { MacroIndicator } from "../../data/types";
+
+interface Props {
+  indicators: MacroIndicator[];
+}
+const { indicators } = Astro.props;
+const STATUS_STYLE: Record<string, string> = {
+  alarm: "text-danger font-semibold",
+  watch: "text-warning font-semibold",
+  context: "text-text-secondary",
+};
+---
+
+<div class="overflow-x-auto">
+  <table class="w-full text-sm" data-testid="macro-table">
+    <thead>
+      <tr class="text-left text-text-secondary border-b border-border">
+        <th class="py-2 pr-3 font-medium">Indicator</th>
+        <th class="py-2 pr-3 font-medium">Value</th>
+        <th class="py-2 pr-3 font-medium">As of</th>
+        <th class="py-2 pr-3 font-medium">3-month change</th>
+        <th class="py-2 pr-3 font-medium">10y percentile</th>
+        <th class="py-2 pr-3 font-medium">Status</th>
+        <th class="py-2 font-medium">Source</th>
+      </tr>
+    </thead>
+    <tbody>
+      {indicators.map((i) => (
+        <tr class="border-b border-border/50 align-top">
+          <td class="py-2 pr-3 text-text-primary">
+            {i.name}
+            {i.note && <div class="text-xs text-text-secondary">{i.note}</div>}
+          </td>
+          <td class="py-2 pr-3 font-mono">{formatValue(i)}<span class="text-text-secondary"> {i.unit.startsWith("%") ? "" : i.unit}</span></td>
+          <td class="py-2 pr-3 text-text-secondary">{i.date}</td>
+          <td class="py-2 pr-3 font-mono">{formatChange(i).replace(/^3m /, "")}</td>
+          <td class="py-2 pr-3 font-mono">{formatPercentile(i)}</td>
+          <td class={`py-2 pr-3 ${STATUS_STYLE[i.status]}`}>{i.status}</td>
+          <td class="py-2"><a href={i.sourceUrl} class="text-accent hover:underline" rel="noopener">FRED {i.id === "FEDTARGET" ? "DFEDTARU" : i.id}</a></td>
+        </tr>
+      ))}
+    </tbody>
+  </table>
+</div>

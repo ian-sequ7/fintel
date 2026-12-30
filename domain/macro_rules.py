@@ -12,8 +12,12 @@ is more than `market_drawdown` below its 52-week high.
 Early warnings (info only, never trades): credit OAS above warn level,
 10-year yield above warn level.
 
-Status: REVIEW if rule C fires; WATCH if any core signal or warning fires; else OK.
-No network access here; callers pass in history.
+Status: REVIEW if rule C fires; else INCOMPLETE if any input is missing or stale
+(a clean OK can never be claimed on partial or old data); else WATCH if any core
+signal or warning fires; else OK. A signal is stale when its latest observation is
+older than its cadence limit (config [staleness]); stale inputs still count toward
+REVIEW (conservative) but block OK/WATCH.
+No network access here; callers pass in history and, for the staleness check, `today`.
 """
 
 from __future__ import annotations
@@ -41,13 +45,15 @@ class Signal:
 
 @dataclass
 class MacroRulesResult:
-    status: str  # OK | WATCH | REVIEW
+    status: str  # OK | WATCH | REVIEW | INCOMPLETE
     rule_c_fired: bool
     core_fired: int
     core_needed: int
     signals: list[Signal] = field(default_factory=list)
     warnings: list[Signal] = field(default_factory=list)
     missing: list[str] = field(default_factory=list)
+    reason: str = ""
+    stale: list[str] = field(default_factory=list)  # "SERIES as of YYYY-MM-DD"
 
     def to_dict(self) -> dict:
         return asdict(self)
@@ -176,10 +182,32 @@ def drawdown_signal(prices: Series, limit: float, ticker: str) -> Signal:
     )
 
 
+def stale_inputs(
+    inputs: list[tuple[str, Series, str]], today: datetime, limits: dict
+) -> list[str]:
+    """'ID as of DATE' for each input whose latest observation is older than its cadence limit.
+
+    inputs: (id, series, cadence) with cadence in daily|weekly|monthly; limits come from
+    the [staleness] table (`<cadence>_max_days`). Empty series are 'missing', not stale.
+    """
+    out = []
+    for sid, s, cadence in inputs:
+        if s and (today.date() - s[-1][0].date()).days > limits[f"{cadence}_max_days"]:
+            out.append(f"{sid} as of {s[-1][0].date().isoformat()}")
+    return out
+
+
 def evaluate(
-    series: dict[str, Series], market_prices: Series, cfg: dict | None = None
+    series: dict[str, Series],
+    market_prices: Series,
+    cfg: dict | None = None,
+    today: datetime | None = None,
 ) -> MacroRulesResult:
-    """Evaluate rule C and early warnings. `series` keys are FRED series ids."""
+    """Evaluate rule C and early warnings. `series` keys are FRED series ids.
+
+    `today` enables the staleness check; None skips it (pure/offline callers).
+    Production callers must pass it (orchestration/macro_alarm.py does).
+    """
     cfg = cfg or load_config()
     rc, cu, cr, la, ra = (
         cfg["rule_c"],
@@ -234,10 +262,30 @@ def evaluate(
             ">",
         ),
     ]
+    stale = (
+        stale_inputs(
+            [
+                (c["series"], series.get(c["series"], []), c["cadence"])
+                for c in (cu, cr, la, ra)
+            ]
+            + [(rc["market_ticker"], market_prices, rc["market_cadence"])],
+            today,
+            cfg["staleness"],
+        )
+        if today is not None
+        else []
+    )
     core_fired = sum(s.fired for s in core)
     rule_c = core_fired >= rc["core_signals_needed"] or market.fired
+    reason = ""
     if rule_c:
         status = "REVIEW"
+    elif missing or stale:
+        status = "INCOMPLETE"
+        reason = "; ".join(
+            ([f"Missing input(s): {', '.join(missing)}"] if missing else [])
+            + [f"stale: {x}" for x in stale]
+        )
     elif core_fired or any(w.fired for w in warnings):
         status = "WATCH"
     else:
@@ -250,4 +298,6 @@ def evaluate(
         core + [market],
         warnings,
         missing,
+        reason,
+        stale,
     )

@@ -38,22 +38,27 @@ def _fetch_prices(ticker: str) -> list[tuple[datetime, float]]:
     ]
 
 
-def build_macro_alarm() -> dict:
-    """Return the frontend-ready macro alarm dict."""
+def build_macro_alarm(
+    series: dict | None = None, errors: list[str] | None = None
+) -> dict:
+    """Return the frontend-ready macro alarm dict.
+
+    Pass `series`/`errors` to reuse already-fetched FRED history; otherwise
+    the rule C series are fetched here.
+    """
     try:
         cfg = load_config()
-        ids = sorted({cfg[k]["series"] for k in ("curve", "credit", "labor", "rates")})
-        series, errors = _fetch_fred(ids)
+        if series is None:
+            ids = sorted({cfg[k]["series"] for k in ("curve", "credit", "labor", "rates")})
+            series, errors = _fetch_fred(ids)
+        errors = list(errors or [])
         try:
             prices = _fetch_prices(cfg["rule_c"]["market_ticker"])
         except Exception as e:
             prices, errors = [], errors + [f"{cfg['rule_c']['market_ticker']}: {e}"]
-        result = evaluate(series, prices, cfg).to_dict()
+        result = evaluate(series, prices, cfg, today=datetime.now()).to_dict()
         result["errors"] = errors
         result["generatedAt"] = datetime.now(timezone.utc).isoformat(timespec="seconds")
-        if result["missing"] and result["status"] == "OK":
-            # Don't show a clean OK when inputs are missing.
-            result["status"] = "INCOMPLETE"
         return result
     except Exception as e:
         log.warning("macro alarm failed: %s", e)
