@@ -117,3 +117,20 @@ def test_curve_min_depth_ignores_shallow_inversion():
     assert not curve_signal(s, 3, 24, 0.25).fired
     deep = monthly([0.5] * 6 + [-0.03, -0.6, -0.1] + [0.3] * 5)
     assert curve_signal(deep, 3, 24, 0.25).fired
+
+
+def test_curve_shows_the_no_depth_reading_when_it_differs():
+    # truth-6: a shallow 3-month inversion (Jun-Aug 2025, -0.02..-0.04) fires under the rule as
+    # written (no depth) but not with the pending 0.25 filter; both readings must be visible.
+    from datetime import datetime
+
+    from domain.macro_rules import curve_signal
+
+    series = []
+    for y, m, v in [(2025, 4, 0.3), (2025, 5, 0.2), (2025, 6, -0.04), (2025, 7, -0.02), (2025, 8, -0.04),
+                    (2025, 9, 0.1), (2026, 6, 0.3), (2026, 12, 0.54)]:
+        series.append((datetime(y, m, 15), v))
+    sig = curve_signal(series, 3, 24, 0.25)
+    assert sig.fired is False
+    assert "pending owner decision" in sig.note and "would be ON" in sig.note and "2025-08" in sig.note
+    assert curve_signal(series, 3, 24, 0.0).fired is True

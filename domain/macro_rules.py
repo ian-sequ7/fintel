@@ -138,6 +138,15 @@ def curve_signal(
         if episode_end
         else f"no inversion of >= {min_inversion_months} months in history"
     )
+    if min_depth > 0:
+        note += f" (depth filter {min_depth:.2f} pending owner decision)"
+        # Rule C as written has no depth filter: show that reading too when it differs.
+        alt = curve_signal(series, min_inversion_months, window_months, 0.0)
+        if alt.fired != fired:
+            note += (
+                f"; with no depth filter (rule as written) this signal would be "
+                f"{'ON' if alt.fired else 'off'}: {alt.note}"
+            )
     return Signal(
         "curve",
         "10y-3m curve re-steepening after inversion",
