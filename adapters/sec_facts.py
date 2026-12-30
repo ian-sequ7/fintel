@@ -335,7 +335,28 @@ class Fundamentals:
     notes: list[str] = field(default_factory=list)
 
 
-def extract(ticker: str, cik: int | None, facts: dict) -> Fundamentals:
+# Tags nearly every 10-Q/10-K carries: their newest period is the newest period the company filed.
+FRESHNESS_TAGS = ["Assets", "NetIncomeLoss", "ProfitLoss", "StockholdersEquity", "NetCashProvidedByUsedInOperatingActivities"]
+PERIODIC_FORMS = ("10-Q", "10-K", "10-Q/A", "10-K/A", "10-KT")
+STALE_QUARTER_GAP_DAYS = 45  # revenue quarter this far behind the newest filed period = tag changed
+STALE_QUARTER_MAX_AGE_DAYS = 200  # fallback: a non-accelerated filer's latest quarter can be ~180 days old
+
+
+def _newest_filed_period(gaap: dict) -> str | None:
+    ends = [r["end"] for _, r in _rows(gaap, FRESHNESS_TAGS) if r.get("form") in PERIODIC_FORMS and "end" in r]
+    return max(ends, default=None)
+
+
+def _stale_quarter_reason(gaap: dict, end: str, today: dt.date) -> str | None:
+    newest = _newest_filed_period(gaap)
+    if newest and (dt.date.fromisoformat(newest) - dt.date.fromisoformat(end)).days > STALE_QUARTER_GAP_DAYS:
+        return f"latest SEC revenue quarter {end} is older than the newest filed period {newest} (revenue tag changed?)"
+    if (today - dt.date.fromisoformat(end)).days > STALE_QUARTER_MAX_AGE_DAYS:
+        return f"latest SEC quarter {end} is more than {STALE_QUARTER_MAX_AGE_DAYS} days old"
+    return None
+
+
+def extract(ticker: str, cik: int | None, facts: dict, today: dt.date | None = None) -> Fundamentals:
     gaap = facts.get("facts", {}).get("us-gaap")
     if not gaap:
         return Fundamentals(
@@ -359,6 +380,12 @@ def extract(ticker: str, cik: int | None, facts: dict) -> Fundamentals:
     else:
         f.notes.append("revenue: latest and year-ago quarters come from different tags (check)")
     f.quarter_end = end
+    stale = _stale_quarter_reason(gaap, end, today or dt.date.today())
+    if stale:
+        # G1/G2/G3/G5 must not be scored on an old quarter (APA 2021, BNY 2018, DUK Q1 vs a Q3 10-Q).
+        f.source = f"UNVERIFIED: {stale}"
+        f.notes.append(stale)
+        return f
     f.revenue_q = rev[end]
     e = dt.date.fromisoformat(end)
     prior = [k for k in rev if abs((e - dt.date.fromisoformat(k)).days - 364) <= 10]

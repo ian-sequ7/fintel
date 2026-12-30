@@ -1,6 +1,6 @@
 """Tests for domain.policy_screen and adapters.sec_facts extraction. Synthetic fixtures only."""
 
-from datetime import datetime, timedelta
+from datetime import date, datetime, timedelta
 
 from adapters.sec_facts import _debt_at, extract, first_quarterly, quarterly, ttm
 from domain.policy_screen import (
@@ -280,7 +280,7 @@ def test_revenue_growth_uses_one_tag_when_possible():
             _fact("2026-07-01", "2026-09-30", 40, "2026-12-01"),
         ]}},
     }
-    f = extract("X", 1, {"facts": {"us-gaap": g}})
+    f = extract("X", 1, {"facts": {"us-gaap": g}}, today=date(2026, 12, 30))
     assert (f.revenue_q, f.revenue_q_prior_year) == (55, 50)
 
 

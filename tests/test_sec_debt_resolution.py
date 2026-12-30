@@ -7,6 +7,7 @@ from adapters.sec_facts import _cash_at, _resolve_debt, extract
 from domain.policy_screen import PASS, FAIL, ScreenInputs, gates, load_config
 
 B = 1e9
+TODAY = __import__("datetime").date(2026, 12, 30)
 
 
 def _g(end, **tags):
@@ -164,7 +165,7 @@ def test_pretax_fallback_flags_and_interest_ttm():
     gaap.update(_flow("Revenues", [(s, e, 7.0) for s, e in QUARTERS] + [("2025-07-01", "2025-09-30", 6.0)]))
     gaap.update(_flow("IncomeLossFromContinuingOperationsBeforeIncomeTaxesExtraordinaryItemsNoncontrollingInterest", [(s, e, 1.2) for s, e in QUARTERS]))
     gaap.update(_flow("InterestExpenseNonoperating", [(s, e, 0.15) for s, e in QUARTERS]))
-    f = extract("ETN", 1, {"facts": {"us-gaap": gaap}})
+    f = extract("ETN", 1, {"facts": {"us-gaap": gaap}}, today=TODAY)
     assert f.operating_income_is_pretax
     assert round(f.interest_ttm / B, 2) == 0.6
 
@@ -174,7 +175,7 @@ def test_ocf_continuing_operations_tag_used_when_plain_tag_missing():
     gaap.update(_flow("Revenues", [(s, e, 1.0) for s, e in QUARTERS] + [("2025-07-01", "2025-09-30", 0.9)]))
     gaap.update(_flow("NetCashProvidedByUsedInOperatingActivitiesContinuingOperations", [(s, e, 0.2) for s, e in QUARTERS]))
     gaap.update(_flow("PaymentsToAcquirePropertyPlantAndEquipment", [(s, e, 0.05) for s, e in QUARTERS]))
-    f = extract("ITT", 216228, {"facts": {"us-gaap": gaap}})
+    f = extract("ITT", 216228, {"facts": {"us-gaap": gaap}}, today=TODAY)
     assert f.fcf_q is not None and round(f.fcf_q / B, 2) == 0.15
 
 
@@ -211,3 +212,38 @@ def test_g2_labels_pretax_income():
     )
     c = next(c for c in gates(x, CFG) if c.code == "G2")
     assert c.value.startswith("pre-tax income (no operating-income line)")
+
+
+# --- CR-2: no gates on a stale SEC quarter -----------------------------------------------------
+
+from datetime import date  # noqa: E402
+
+
+def _inst_form(tag, end, val, form="10-Q"):
+    return {tag: {"units": {"USD": [{"end": end, "val": val * B, "filed": "2026-11-05", "form": form}]}}}
+
+
+def test_revenue_tag_stopping_after_q1_marks_sec_gates_unverified():
+    # DUK-like: revenue tag last reported for Q1, but the newest 10-Q covers Q3.
+    gaap = {}
+    gaap.update(_flow("Revenues", [("2025-01-01", "2025-03-31", 7.0), ("2026-01-01", "2026-03-31", 8.0)]))
+    gaap.update(_inst_form("Assets", "2026-09-30", 190.0))
+    f = extract("DUK", 1326160, {"facts": {"us-gaap": gaap}}, today=date(2026, 12, 30))
+    assert f.source.startswith("UNVERIFIED") and "2026-03-31" in f.source and "2026-09-30" in f.source
+    assert f.revenue_q is None
+    x = ScreenInputs(ticker="DUK", fundamentals_source=f.source, quarter_end=f.quarter_end)
+    by = {c.code: c.result for c in gates(x, CFG)}
+    assert by["G1"] == by["G2"] == "UNKNOWN"
+
+
+def test_quarter_older_than_200_days_is_unverified_even_without_newer_filing():
+    gaap = _flow("Revenues", [("2025-01-01", "2025-03-31", 7.0), ("2026-01-01", "2026-03-31", 8.0)])
+    f = extract("OLD", 1, {"facts": {"us-gaap": gaap}}, today=date(2026, 12, 30))
+    assert "more than 200 days old" in f.source
+
+
+def test_current_quarter_is_not_flagged():
+    gaap = _flow("Revenues", [(s, e, 7.0) for s, e in QUARTERS] + [("2025-07-01", "2025-09-30", 6.0)])
+    gaap.update(_inst_form("Assets", "2026-09-30", 10.0))
+    f = extract("NEW", 1, {"facts": {"us-gaap": gaap}}, today=date(2026, 12, 30))
+    assert f.source == "SEC XBRL" and f.revenue_q == 7.0 * B
