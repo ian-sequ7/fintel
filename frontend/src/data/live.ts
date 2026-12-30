@@ -187,6 +187,10 @@ async function _get<T>(path: string, signal?: AbortSignal): Promise<T> {
 
 const _t = (ticker: string) => encodeURIComponent(ticker.toUpperCase());
 
+import type { LiveMarketDrawdown } from './macroAlarmView';
+
+export type LiveMarketDrawdownPayload = LiveMeta & LiveMarketDrawdown;
+
 export const live = {
   quote: (t: string, s?: AbortSignal) => _get<LiveQuote>(`/api/live/${_t(t)}/quote`, s),
   chart: (t: string, range: ChartRange = '1y', s?: AbortSignal) =>
@@ -199,4 +203,5 @@ export const live = {
   gates: (t: string, s?: AbortSignal) => _get<LiveGates>(`/api/live/${_t(t)}/gates`, s),
   marketNews: (s?: AbortSignal) => _get<LiveMarketNews>(`/api/live/marketnews`, s),
   heatmap: (s?: AbortSignal) => _get<LiveHeatmap>(`/api/live/heatmap`, s),
+  marketDrawdown: (s?: AbortSignal) => _get<LiveMarketDrawdownPayload>(`/api/live/marketdrawdown`, s),
 };

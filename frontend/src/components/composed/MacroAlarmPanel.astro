@@ -4,9 +4,11 @@
  * "write a review", never an automatic trade.
  */
 import type { MacroAlarm, MacroAlarmSignal } from "../../data/types";
+import MarketDrawdownLive from "../islands/MarketDrawdownLive";
+import { _fmtComputed, _signalState } from "../../data/macroAlarmView";
 
 interface Props {
-  alarm?: MacroAlarm;
+  alarm?: MacroAlarm & { stale?: boolean; staleSince?: string };
 }
 
 const { alarm } = Astro.props;
@@ -84,13 +86,33 @@ function _fmt(sig: MacroAlarmSignal): string {
                   {sig.name}
                   {sig.note && <div class="text-xs text-text-secondary">{sig.note}</div>}
                 </td>
-                <td class="py-2 pr-3 font-mono">{_fmt(sig)}</td>
+                <td class="py-2 pr-3 font-mono">
+                  {sig.key === "market" ? (
+                    <MarketDrawdownLive
+                      client:idle
+                      committedStatus={alarm.status}
+                      committedFired={sig.fired}
+                      committedAsOf={sig.as_of}
+                    />
+                  ) : (
+                    _fmt(sig)
+                  )}
+                </td>
                 <td class="py-2 pr-3 text-text-secondary">{sig.threshold}</td>
                 <td class="py-2 pr-3 text-text-secondary">{sig.as_of ?? "—"}</td>
                 <td class="py-2">
-                  <span class:list={[sig.fired ? "text-warning font-semibold" : "text-text-secondary"]}>
-                    {sig.fired ? "ON" : "off"}
-                  </span>
+                  {(() => {
+                    const st = _signalState(sig);
+                    return (
+                      <span
+                        class:list={[
+                          st === "ON" ? "text-warning font-semibold" : st === "missing" ? "text-warning" : "text-text-secondary",
+                        ]}
+                      >
+                        {st}
+                      </span>
+                    );
+                  })()}
                 </td>
               </tr>
             ))}
@@ -105,6 +127,11 @@ function _fmt(sig: MacroAlarmSignal): string {
         {(alarm.errors ?? []).length > 0 && ` Errors: ${(alarm.errors ?? []).join("; ")}`}
       </p>
     )}
-    {alarm && <p class="text-xs text-text-secondary mt-2">Computed {alarm.generatedAt}. Thresholds: config/macro_rules.toml.</p>}
+    {alarm?.stale && (
+      <p class="text-xs text-warning mt-2">
+        This refresh could not compute rule C; showing the result from {_fmtComputed(alarm.staleSince)}.
+      </p>
+    )}
+    {alarm && <p class="text-xs text-text-secondary mt-2">Computed {_fmtComputed(alarm.generatedAt)}. Thresholds: config/macro_rules.toml.</p>}
   </div>
 </section>

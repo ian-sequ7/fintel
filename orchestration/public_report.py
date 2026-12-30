@@ -194,12 +194,19 @@ def keep_previous_sections(report: dict, previous: dict | None) -> dict:
     return report
 
 
+MARKET_NOTE_EVALUATED = "evaluated in the refresh; the % is shown live on the local site only"
+MARKET_NOTE_MISSING = "not evaluated this refresh (price fetch failed); the local site shows it live"
+
+
 def public_macro_alarm(alarm: dict) -> dict:
-    """Keep rule-C state; the VTI drawdown number is shown live, not committed."""
+    """Keep rule-C state; the VTI drawdown number is shown live, not committed.
+
+    For the market signal only `fired`, `as_of`, `threshold` and the status it feeds are public;
+    `value` (a Yahoo-derived drawdown) is always null."""
     out = copy.deepcopy(alarm)
     for sig in out.get("signals", []):
         if sig.get("key") == "market":
             sig["value"] = None
-            sig["note"] = "drawdown shown live (local sidecar)"
+            sig["note"] = MARKET_NOTE_EVALUATED if sig.get("as_of") else MARKET_NOTE_MISSING
     out["errors"] = _clean_strings(out.get("errors", []))
     return out

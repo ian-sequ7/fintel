@@ -14,6 +14,7 @@ Routes (GET, JSON):
     /news/{T}   /profile/{T}          /heatmap
     /fit/{T}    private D4/D5/G7 checks; 404 unless FINTEL_PRIVATE_PORTFOLIO is set
     /gates/{T}  live D1/D2/D3/G4/G6 values   /marketnews  RSS market headlines
+    /marketdrawdown  rule C market input: VTI % below its 52-week high (live, never committed)
 """
 
 from __future__ import annotations
@@ -86,6 +87,7 @@ TTL_SECONDS = {
     "heatmap": 300,
     "gates": 6 * 3600,
     "marketnews": 15 * 60,
+    "marketdrawdown": 15 * 60,
 }
 QUOTE_TTL_OPEN = 15
 QUOTE_TTL_CLOSED = 300
@@ -567,6 +569,37 @@ def _live_caps(tickers: list[str], now: float | None = None) -> dict[str, float]
     return {t: cache[t][1] for t in tickers if t in cache}
 
 
+def _fetch_market_drawdown() -> dict:
+    """Rule C market input (config/macro_rules.toml [rule_c]): latest close vs the 52-week high,
+    evaluated with the same domain function CI uses."""
+    from domain.macro_rules import drawdown_signal, load_config as load_macro_config
+
+    rc = load_macro_config()["rule_c"]
+    sym = rc["market_ticker"]
+    try:
+        hist = yf.Ticker(sym).history(period="1y", auto_adjust=True)["Close"].dropna()
+    except Exception as e:
+        raise LiveError(502, f"Upstream fetch failed: {type(e).__name__}") from e
+    if hist.empty:
+        raise LiveError(502, f"No price history for {sym}")
+    prices = [(ts.to_pydatetime().replace(tzinfo=None), float(v)) for ts, v in hist.items()]
+    sig = drawdown_signal(prices, rc["market_drawdown"], sym)
+    last = prices[-1][1]
+    cutoff = prices[-1][0].timestamp() - 365 * 86400
+    high = max(v for d, v in prices if d.timestamp() >= cutoff)
+    return {
+        "ticker": sym,
+        "drawdownPct": sig.value,
+        "fired": sig.fired,
+        "thresholdPct": -round(rc["market_drawdown"] * 100, 1),
+        "last": round(last, 2),
+        "high52w": round(high, 2),
+        "closeDate": sig.as_of,
+        "source": SOURCE,
+        "asOf": datetime.now(timezone.utc).isoformat(timespec="seconds"),
+    }
+
+
 def _fetch_heatmap(universe: dict[str, dict], caps: dict[str, float] | None = None) -> dict:
     """Batch quotes for the universe. `caps=None` fetches missing caps inline (slow, cold)."""
     syms = {_yahoo_symbol(t): t for t in universe}
@@ -805,6 +838,13 @@ class LiveService:
             return self._run(lambda: self._fit(ticker or ""), FIT_TIMEOUT)
         if section == "heatmap":
             return self._heatmap()
+        if section == "marketdrawdown":
+            return self._run(
+                lambda: self._cached_or_fetch(
+                    "marketdrawdown", "__marketdrawdown__", TTL_SECONDS["marketdrawdown"], _fetch_market_drawdown
+                ),
+                REQUEST_TIMEOUT,
+            )
         if section == "marketnews":
             return self._run(
                 lambda: self._cached_or_fetch(
@@ -884,6 +924,8 @@ def _make_handler(service: LiveService) -> type[BaseHTTPRequestHandler]:
                     self._send(200, {"status": "ok", "marketState": market_state()})
                 elif parts == ["marketnews"]:
                     self._send(200, service.get("marketnews", None, query))
+                elif parts == ["marketdrawdown"]:
+                    self._send(200, service.get("marketdrawdown", None, query))
                 elif parts == ["heatmap"]:
                     self._send(200, service.get("heatmap", None, query))
                 elif len(parts) == 2:
