@@ -848,6 +848,9 @@ STATEMENT_FLOW_LINES: dict[str, tuple[list[str], str]] = {
     "revenue": (STATEMENT_REVENUE_TAGS, "USD"),
     "grossProfit": (["GrossProfit"], "USD"),
     "operatingIncome": (OPERATING_INCOME_TAGS, "USD"),
+    # Shown in place of operating income when a filer has no OperatingIncomeLoss line (LLY, KLAC,
+    # ETN): G2/G5 already use this fallback, the table labels it as pre-tax income.
+    "preTaxIncome": (PRETAX_TAGS, "USD"),
     "netIncome": (NET_INCOME_TAGS, "USD"),
     "epsDiluted": (["EarningsPerShareDiluted"], "USD/shares"),
     "ocf": (OCF_TAGS, "USD"),

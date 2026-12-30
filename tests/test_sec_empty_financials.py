@@ -129,5 +129,19 @@ def test_regression_plain_10k_filer_output_unchanged():
     assert "currency" not in a
 
 
-def test_statements_version_is_4():
-    assert sec_shards.STATEMENTS_VERSION == 4
+def test_statements_version_is_5():
+    assert sec_shards.STATEMENTS_VERSION == 5
+
+
+def test_statements_carry_pretax_income_when_no_operating_income_line():
+    # F10: LLY/KLAC have no OperatingIncomeLoss facts; G2 uses pre-tax income, so the table does too.
+    def fy(y, v):
+        return {"start": f"{y}-01-01", "end": f"{y}-12-31", "val": v, "filed": f"{y + 1}-02-01", "form": "10-K"}
+
+    facts = {"facts": {"us-gaap": {
+        "Revenues": {"units": {"USD": [fy(2024, 1000), fy(2025, 1200)]}},
+        "IncomeLossFromContinuingOperationsBeforeIncomeTaxesExtraordinaryItemsNoncontrollingInterest": {
+            "units": {"USD": [fy(2024, 200), fy(2025, 260)]}},
+    }}}
+    a = sec_facts.statements(facts)["annual"]
+    assert a["lines"]["preTaxIncome"] == [200, 260] and a["lines"]["operatingIncome"] == [None, None]

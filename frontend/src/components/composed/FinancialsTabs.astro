@@ -18,8 +18,9 @@ const SECTIONS: Section[] = [
       ["revenue", "Revenue"],
       ["grossProfit", "Gross profit"],
       ["operatingIncome", "Operating income"],
+      ["preTaxIncome", "Pre-tax income"],
       ["netIncome", "Net income"],
-      ["epsDiluted", "Diluted EPS ($)", "eps"],
+      ["epsDiluted", "Diluted EPS", "eps"],
     ],
   },
   {
@@ -54,6 +55,21 @@ function cell(kind: string | undefined, v: number | null | undefined): string {
 function colHeads(block: SecStatementBlock): { period: string; idx: number }[] {
   // newest period first, as terminals show it
   return block.periods.map((period, idx) => ({ period, idx })).reverse();
+}
+const _empty = (block: SecStatementBlock, key: string) => (block.lines[key] ?? []).every((v) => v == null);
+/** Row label, saying when a line is blank because the filer uses another tag (F10) and the
+ * EPS currency for foreign filers (F9: TSM's EPS is TWD, not $). */
+function rowLabel(block: SecStatementBlock, key: string, label: string): string {
+  if (key === "epsDiluted") return `${label} (${block.currency ?? "USD"})`;
+  if (key === "preTaxIncome") return _empty(block, "operatingIncome") ? "Pre-tax income (no operating-income line; G2/G5 use this)" : label;
+  if (_empty(block, key)) return `${label} (not filed under this tag)`;
+  return label;
+}
+/** Pre-tax income is shown only where the operating-income line is missing. */
+function showLine(block: SecStatementBlock, key: string): boolean {
+  if (!block.lines[key]) return false;
+  if (key === "preTaxIncome") return _empty(block, "operatingIncome") && !_empty(block, key);
+  return true;
 }
 function tagsUsed(block: SecStatementBlock): string {
   return Object.entries(block.tags).map(([k, v]) => `${k}: ${v}`).join("; ");
@@ -122,10 +138,10 @@ const src = shard?.sourceFiling;
                     </th>
                   </tr>
                   {sec.lines
-                    .filter(([key]) => block.lines[key])
+                    .filter(([key]) => showLine(block, key))
                     .map(([key, label, kind]) => (
                       <tr class="border-b border-border/50 text-right">
-                        <td class="py-0.5 pr-3 text-left text-text-primary" title={block.tags[key] ?? ""}>{label}</td>
+                        <td class:list={["py-0.5 pr-3 text-left", _empty(block, key) ? "text-text-secondary" : "text-text-primary"]} title={block.tags[key] ?? ""}>{rowLabel(block, key, label)}</td>
                         {colHeads(block).map((c) => (
                           <td class="py-0.5 pl-3 text-text-primary">{cell(kind, block.lines[key][c.idx])}</td>
                         ))}

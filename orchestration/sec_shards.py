@@ -43,8 +43,8 @@ TIME_BUDGET_S = 2400  # whole run; the next run resumes (shards are the cache)
 
 # Bump when sec_facts.statements() output changes so committed shards re-extract
 # financials on the next run (v2: per-share lines on one split basis; v3: ifrs-full + currency;
-# v4: all annual forms, predecessor CIKs, revenue fallbacks).
-STATEMENTS_VERSION = 4
+# v4: all annual forms, predecessor CIKs, revenue fallbacks; v5: preTaxIncome line).
+STATEMENTS_VERSION = 5
 
 
 def universe_from_report(path: Path = UNIVERSE_PATH) -> list[str]:
