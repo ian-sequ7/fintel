@@ -94,6 +94,9 @@ QUOTE_TTL_CLOSED = 300
 SECTIONS = ("quote", "chart", "stats", "analysis", "news", "profile", "gates")
 
 REQUEST_TIMEOUT = 25.0
+# Rate-limit retries for /gates: 4 sections x (1 + 3)s stays under REQUEST_TIMEOUT
+# (the pipeline's 4/12/30s backoffs would outlive the request and cache a late result).
+GATES_BACKOFF_S = (1.0, 3.0)
 HEATMAP_WAIT = 8.0  # a cold heatmap request answers "warming" after this, never hangs
 HEATMAP_RETRY_AFTER = 15.0  # after a failed refresh, serve the error instead of re-hammering Yahoo
 FIT_TIMEOUT = 90.0  # weekly history for the candidate plus every compared holding
@@ -405,15 +408,22 @@ def _fetch_gates(ticker: str) -> dict:
     from datetime import date
 
     from domain.policy_screen import ScreenInputs, data_checks, gates, load_config
-    from orchestration.policy_screen import _yahoo
+    from orchestration.policy_screen import _yahoo, _YahooStats
 
     cfg = load_config()
     x = ScreenInputs(ticker=ticker, as_of=date.today().isoformat())
+    errors: list[str] = []
     try:
-        for k, v in _yahoo(ticker).items():
-            setattr(x, k, v)
+        # Own stats per request: the pipeline's module-wide breaker is never tripped (or read) here.
+        got = _yahoo(ticker, errors, stats=_YahooStats(), backoff=GATES_BACKOFF_S)
     except Exception as e:
         raise LiveError(502, f"Yahoo gate inputs failed for {ticker}: {e}") from e
+    if errors:
+        # A partial answer would be all-UNKNOWN gates cached for hours as if fresh. Fail instead,
+        # so the last good cached copy is served (marked stale) or the page shows the error.
+        raise LiveError(502, f"Yahoo gate inputs failed for {ticker}: {', '.join(errors)}")
+    for k, v in got.items():
+        setattr(x, k, v)
     checks = list(data_checks(x, cfg)[0]) + list(gates(x, cfg))
     return {
         "checks": [

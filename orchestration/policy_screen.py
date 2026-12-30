@@ -138,14 +138,19 @@ def _is_rate_limit(e: Exception) -> bool:
     return type(e).__name__ == "YFRateLimitError" or "Too Many Requests" in text or "429" in text
 
 
-def _yahoo_call(label: str, fn):
-    """One paced Yahoo call with bounded retry/backoff on rate limits. Counts every outcome."""
-    st = YSTATS
+def _yahoo_call(label: str, fn, stats: "_YahooStats | None" = None, backoff: tuple[float, ...] | None = None):
+    """One paced Yahoo call with bounded retry/backoff on rate limits. Counts every outcome.
+
+    `stats`/`backoff` default to the pipeline's module-wide YSTATS and BACKOFF_S. The local
+    sidecar passes its own per-request stats and short backoffs, so a breaker tripped by one
+    request never disables later ones and retries fit its request timeout."""
+    st = stats if stats is not None else YSTATS
+    waits = BACKOFF_S if backoff is None else backoff
     if st.tripped:
         raise YahooSkipped("Yahoo skipped: rate-limit circuit breaker open")
     if st.deadline is not None and time.monotonic() > st.deadline:
         raise YahooSkipped("Yahoo skipped: stage-2 time budget spent")
-    for attempt in range(len(BACKOFF_S) + 1):
+    for attempt in range(len(waits) + 1):
         wait = PACE_S - (time.monotonic() - st._last_call)
         if wait > 0:
             _sleep(wait)
@@ -155,9 +160,9 @@ def _yahoo_call(label: str, fn):
             result = fn()
         except Exception as e:
             st.record_failure(label, e)
-            if _is_rate_limit(e) and attempt < len(BACKOFF_S):
+            if _is_rate_limit(e) and attempt < len(waits):
                 st.retries += 1
-                _sleep(BACKOFF_S[attempt])
+                _sleep(waits[attempt])
                 continue
             st.consecutive_failures += 1
             if _is_rate_limit(e) and st.consecutive_failures >= BREAKER_AFTER:
@@ -204,7 +209,13 @@ def prefetch_histories(tickers: list[str]) -> int:
     return len(_HISTORY)
 
 
-def _yahoo(ticker: str, errors: list[str] | None = None, known: dict | None = None) -> dict:
+def _yahoo(
+    ticker: str,
+    errors: list[str] | None = None,
+    known: dict | None = None,
+    stats: "_YahooStats | None" = None,
+    backoff: tuple[float, ...] | None = None,
+) -> dict:
     """Each Yahoo section fails independently: a dead info() no longer costs the history,
     estimates or EPS record. Failures are appended to `errors` as "Yahoo: <section> <Type>"."""
     import yfinance as yf
@@ -216,7 +227,7 @@ def _yahoo(ticker: str, errors: list[str] | None = None, known: dict | None = No
 
     def attempt(section: str, fn):
         try:
-            return _yahoo_call(section, fn)
+            return _yahoo_call(section, fn, stats, backoff)
         except Exception as e:
             errors.append(f"Yahoo: {section} {type(e).__name__}")
             return None

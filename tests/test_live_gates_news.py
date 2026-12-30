@@ -60,7 +60,7 @@ def test_marketnews_route_served(base_url, monkeypatch):
 
 def test_gates_returns_only_live_codes(base_url, monkeypatch):
     monkeypatch.setattr(
-        "orchestration.policy_screen._yahoo", lambda t: {"market_cap": 5e9, "price": 10.0}
+        "orchestration.policy_screen._yahoo", lambda t, *a, **k: {"market_cap": 5e9, "price": 10.0}
     )
     status, body = _get(f"{base_url}/gates/AAPL")
     assert status == 200
@@ -71,12 +71,76 @@ def test_gates_returns_only_live_codes(base_url, monkeypatch):
 
 
 def test_gates_upstream_failure_is_502(base_url, monkeypatch):
-    def boom(t):
+    def boom(t, *a, **k):
         raise RuntimeError("nope")
 
     monkeypatch.setattr("orchestration.policy_screen._yahoo", boom)
     status, body = _get(f"{base_url}/gates/AAPL")
     assert status == 502 and "gate inputs failed" in body["error"]
+
+
+def test_gates_section_failure_is_502_not_cached_unknown(svc, monkeypatch):
+    """CR-4: a Yahoo hiccup used to return 200 with all-UNKNOWN gates, cached 6h as fresh."""
+    def partial(t, errors, *a, **k):
+        errors.append("Yahoo: info YFRateLimitError")
+        return {"price": 10.0}
+
+    monkeypatch.setattr("orchestration.policy_screen._yahoo", partial)
+    with pytest.raises(ls.LiveError) as ei:
+        svc.get("gates", "AAPL", {})
+    assert ei.value.status == 502 and "info" in ei.value.message
+    assert svc.cache.get("live:gates", allow_stale=True, ticker="AAPL") is None
+
+
+def test_gates_serves_last_good_copy_when_yahoo_fails(svc, monkeypatch):
+    monkeypatch.setattr(svc, "_ttl", lambda section, rng: 0)  # stored entries expire at once
+    monkeypatch.setattr("orchestration.policy_screen._yahoo", lambda t, *a, **k: {"market_cap": 50e9, "price": 10.0})
+    assert svc.get("gates", "AAPL", {})["cache"] == "miss"
+
+    def failing(t, errors, *a, **k):
+        errors.append("Yahoo: earnings YFRateLimitError")
+        return {}
+
+    monkeypatch.setattr("orchestration.policy_screen._yahoo", failing)
+    out = svc.get("gates", "AAPL", {})
+    assert out["cache"] == "stale" and "earnings" in out["upstreamError"]
+    d1 = next(c for c in out["checks"] if c["code"] == "D1")
+    assert d1["result"] != "UNKNOWN"
+
+
+def test_gates_do_not_use_or_trip_the_pipeline_breaker(svc, monkeypatch):
+    from orchestration import policy_screen as ps
+
+    monkeypatch.setattr(ps.YSTATS, "tripped", True)  # pipeline breaker open
+    seen = {}
+
+    def fake_yahoo(t, errors, *a, stats=None, backoff=None, **k):
+        seen["stats"], seen["backoff"] = stats, backoff
+        return {"market_cap": 50e9, "price": 10.0}
+
+    monkeypatch.setattr(ps, "_yahoo", fake_yahoo)
+    svc.get("gates", "MSFT", {})
+    assert seen["stats"] is not ps.YSTATS and not seen["stats"].tripped
+    assert sum(seen["backoff"]) * 4 < ls.REQUEST_TIMEOUT
+
+
+def test_yahoo_call_uses_given_stats_and_backoff(monkeypatch):
+    from orchestration import policy_screen as ps
+
+    st, sleeps = ps._YahooStats(), []
+    monkeypatch.setattr(ps, "_sleep", sleeps.append)
+    calls = iter([RuntimeError("Too Many Requests"), "ok"])
+
+    def fn():
+        v = next(calls)
+        if isinstance(v, Exception):
+            raise v
+        return v
+
+    before = ps.YSTATS.calls
+    assert ps._yahoo_call("x", fn, st, (1.0, 3.0)) == "ok"
+    assert 1.0 in sleeps and st.retries == 1 and st.calls == 2
+    assert ps.YSTATS.calls == before  # the pipeline's counters are untouched
 
 
 def test_remember_sector_writes_local_cache(tmp_path, monkeypatch):
