@@ -21,7 +21,13 @@ from dotenv import load_dotenv
 load_dotenv(project_root / ".env")
 
 from orchestration.policy_screen import build_policy_screen  # noqa: E402
-from orchestration.public_report import guard_degraded, public_macro_alarm, public_policy_screen  # noqa: E402
+from orchestration.public_report import (  # noqa: E402
+    guard_degraded,
+    guard_failed_screen,
+    keep_previous_sections,
+    public_macro_alarm,
+    public_policy_screen,
+)
 from orchestration.smart_money_v2 import build_smart_money_v2  # noqa: E402
 from orchestration.universe_builder import ensure_universe  # noqa: E402
 
@@ -51,12 +57,17 @@ def fetch_universe_stocks() -> dict[str, dict]:
 
 
 
-def load_previous_policy_screen(path: Path) -> dict | None:
-    """The last committed (already sanitized) policy screen, or None if unreadable."""
+def load_previous_report(path: Path) -> dict | None:
+    """The last committed (already sanitized) report, or None if unreadable."""
     try:
-        return json.loads(path.read_text()).get("policyScreen")
+        return json.loads(path.read_text())
     except (OSError, ValueError):
         return None
+
+
+def load_previous_policy_screen(path: Path) -> dict | None:
+    """The last committed (already sanitized) policy screen, or None if unreadable."""
+    return (load_previous_report(path) or {}).get("policyScreen")
 
 
 def generate_report_json(
@@ -64,7 +75,9 @@ def generate_report_json(
 ) -> dict:
     """Public report: FRED macro, the sanitized policy screen, and (set by main) smart money v2."""
     now = datetime.now(timezone.utc).isoformat()
-    public = guard_degraded(public_policy_screen(policy_screen), previous_screen)
+    public = guard_failed_screen(
+        guard_degraded(public_policy_screen(policy_screen), previous_screen), previous_screen
+    )
     health = public.get("health") or {}
     if health.get("degraded"):
         print(
@@ -115,10 +128,13 @@ def main():
     policy_screen = build_policy_screen(list(sp500_prices.values()), universe_tickers)
 
     output_path = project_root / "frontend" / "src" / "data" / "report.json"
-    previous_screen = load_previous_policy_screen(output_path)
+    previous_report = load_previous_report(output_path)
+    previous_screen = (previous_report or {}).get("policyScreen")
     report = generate_report_json(macro_indicators, macro_alarm, policy_screen, previous_screen)
     print("\nBuilding Smart Money v2...")
     report["smartMoneyV2"] = build_smart_money_v2()
+    # A FRED or 13F failure keeps the last good section (marked stale) instead of publishing [].
+    report = keep_previous_sections(report, previous_report)
     sm_v2 = report["smartMoneyV2"]
     print(f"  {len(sm_v2['funds'])} funds, {len(sm_v2['byTicker'])} tickers, {len(sm_v2['errors'])} errors")
 
