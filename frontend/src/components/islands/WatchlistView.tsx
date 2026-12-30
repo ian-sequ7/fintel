@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import {
   _getWatchlist,
   removeFromWatchlist,
@@ -6,6 +6,7 @@ import {
   type WatchlistStock,
 } from "./WatchlistManager";
 import { live, type LiveQuote } from "../../data/live";
+import { _watchlistSummary } from "../../data/watchlistSummary";
 
 interface QuoteRow {
   currentPrice: number;
@@ -122,21 +123,12 @@ export default function WatchlistView() {
     );
   }
 
-  // Calculate portfolio summary
-  const { totalValue, totalChange } = useMemo(() => {
-    const totalValue = watchlist.reduce((sum, item) => {
-      const detail = stockDetails[item.ticker];
-      return sum + (detail?.currentPrice || 0);
-    }, 0);
-
-    const totalChange = watchlist.reduce((sum, item) => {
-      const detail = stockDetails[item.ticker];
-      return sum + (detail?.priceChange || 0);
-    }, 0);
-
-
-    return { totalValue, totalChange };
-  }, [watchlist, stockDetails]);
+  // Plain computation (no hook): hooks after the early returns above broke
+  // the hook order and crashed the page as soon as the list had an item.
+  const summary = _watchlistSummary(
+    watchlist.map((w) => w.ticker),
+    stockDetails,
+  );
 
   return (
     <div>
@@ -157,31 +149,22 @@ export default function WatchlistView() {
         </div>
         <div className="bg-bg-surface border border-border rounded-lg p-4">
           <p className="text-xs text-text-secondary uppercase tracking-wide mb-1">
-            Combined Price
+            Up today
           </p>
-          <p className="text-2xl font-bold text-text-primary">
-            {_formatPrice(totalValue)}
-          </p>
+          <p className="text-2xl font-bold text-success">{summary.up}</p>
         </div>
         <div className="bg-bg-surface border border-border rounded-lg p-4">
           <p className="text-xs text-text-secondary uppercase tracking-wide mb-1">
-            Today's Change
+            Down today
           </p>
-          <p
-            className={`text-2xl font-bold ${
-              totalChange >= 0 ? "text-success" : "text-danger"
-            }`}
-          >
-            {totalChange >= 0 ? "+" : ""}
-            {totalChange.toFixed(2)}
-          </p>
+          <p className="text-2xl font-bold text-danger">{summary.down}</p>
         </div>
         <div className="bg-bg-surface border border-border rounded-lg p-4">
           <p className="text-xs text-text-secondary uppercase tracking-wide mb-1">
             Prices
           </p>
           <p className="text-2xl font-bold text-text-primary">
-            {Object.keys(stockDetails).length}/{watchlist.length} live
+            {summary.live}/{summary.total} live
           </p>
         </div>
       </div>
