@@ -37,11 +37,12 @@ export default function LiveStatus() {
     document.documentElement.dataset.sidecar = up ? "live" : "down";
   }, [up]);
 
-  const label = up ? "Live" : "Snapshot";
+  // "Live quotes": the sidecar answers. The committed screen's age is shown next to this dot.
+  const label = up ? "Live quotes" : "Snapshot";
   return (
     <span
       data-testid="live-status"
-      title={up ? "Local live sidecar connected" : "Sidecar not running: showing committed snapshot data"}
+      title={up ? "Local live sidecar connected: quotes and market values are live. The policy screen and filings are the committed snapshot (age shown alongside)." : "Sidecar not running: showing committed snapshot data"}
       className="inline-flex items-center gap-1.5 text-[11px] font-medium text-text-secondary"
     >
       <span className={`inline-block h-2 w-2 rounded-full ${up ? "bg-success" : "bg-text-secondary/50"}`} />
