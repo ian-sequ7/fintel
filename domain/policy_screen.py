@@ -66,6 +66,9 @@ class ScreenInputs:
     da_ttm: float | None = None
     cash_and_st_investments: float | None = None
     debt: float | None = None
+    debt_includes_finance_leases: bool = False
+    operating_income_is_pretax: bool = False  # no operating-income line: pre-tax income used
+    interest_ttm: float | None = None  # TTM interest expense (added back when pre-tax is used)
     fundamentals_notes: list[str] = field(default_factory=list)
     # Estimates (Yahoo, REPORTED)
     eps_current_fy: float | None = None
@@ -275,14 +278,15 @@ def gates(x: ScreenInputs, cfg: dict) -> list[Check]:
     basis = "quarter" if use_q else "TTM"
     ctx = "" if x.fcf_ttm is None or not use_q else f"; TTM FCF {_b(x.fcf_ttm)}"
     name = "Positive operating income and FCF"
+    oi_label = "pre-tax income (no operating-income line)" if x.operating_income_is_pretax else "operating income"
     if not sec_ok or oi is None:
         out.append(Check("G2", name, UNKNOWN, "operating income unavailable", src, x.quarter_end))
     elif fin:
         out.append(Check("G2", name, PASS if oi > 0 else FAIL, f"pre-tax/operating income {_b(oi)}; FCF not meaningful for a bank/insurer", src, x.quarter_end))
     elif fcf is None:
-        out.append(Check("G2", name, FAIL if oi <= 0 else UNKNOWN, f"operating income {_b(oi)}; {basis} FCF unavailable{ctx}", src, x.quarter_end))
+        out.append(Check("G2", name, FAIL if oi <= 0 else UNKNOWN, f"{oi_label} {_b(oi)}; {basis} FCF unavailable{ctx}", src, x.quarter_end))
     else:
-        out.append(Check("G2", name, PASS if oi > 0 and fcf > 0 else FAIL, f"operating income {_b(oi)} (quarter); FCF {_b(fcf)} ({basis}){ctx}", src, x.quarter_end))
+        out.append(Check("G2", name, PASS if oi > 0 and fcf > 0 else FAIL, f"{oi_label} {_b(oi)} (quarter); FCF {_b(fcf)} ({basis}){ctx}", src, x.quarter_end))
 
     # G3 SBC < 10% of revenue, or FCF - SBC >= 0
     if fin:
@@ -373,29 +377,37 @@ def gates(x: ScreenInputs, cfg: dict) -> list[Check]:
         )
     else:
         net_debt = x.debt - x.cash_and_st_investments
+        leases = "incl. finance leases" if x.debt_includes_finance_leases else "excl. leases"
         if net_debt <= 0:
             out.append(
                 Check(
                     "G5",
                     "Net cash or modest debt",
                     PASS,
-                    f"net cash {_b(-net_debt)} (excl. leases)",
+                    f"net cash {_b(-net_debt)} ({leases})",
                     src,
                     x.quarter_end,
                 )
             )
         elif x.operating_income_ttm and x.operating_income_ttm > 0:
             ebitda = x.operating_income_ttm + (x.da_ttm or 0)
-            lev = net_debt / ebitda
             basis = (
                 "EBITDA" if x.da_ttm else "operating income (D&A unavailable, stricter)"
             )
+            if x.operating_income_is_pretax:
+                # Pre-tax income is after interest: add it back so the ratio is EBITDA-based.
+                if x.interest_ttm:
+                    ebitda += x.interest_ttm
+                    basis += " from pre-tax income + interest"
+                else:
+                    basis += " from pre-tax income, interest not added back (approx, stricter)"
+            lev = net_debt / ebitda
             out.append(
                 Check(
                     "G5",
                     "Net cash or modest debt",
                     PASS if lev <= g["max_net_debt_to_ebitda"] else FAIL,
-                    f"net debt {_b(net_debt)} = {lev:.2f}x TTM {basis}",
+                    f"net debt {_b(net_debt)} = {lev:.2f}x TTM {basis} ({leases})",
                     src,
                     x.quarter_end,
                 )

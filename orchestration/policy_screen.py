@@ -295,6 +295,9 @@ def _gather_inputs(ticker: str, known: dict | None = None) -> tuple[ScreenInputs
         "da_ttm",
         "cash_and_st_investments",
         "debt",
+        "debt_includes_finance_leases",
+        "operating_income_is_pretax",
+        "interest_ttm",
     ):
         setattr(x, k, getattr(f, k))
     x.fundamentals_notes = list(f.notes)
