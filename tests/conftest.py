@@ -53,3 +53,12 @@ def _real_local_cache_untouched():
     before = snap()
     yield
     assert snap() == before, "a test modified data/local (real caps/sectors cache)"
+
+
+@pytest.fixture(autouse=True)
+def _reset_sec_stage2_breaker():
+    from orchestration import policy_screen
+
+    policy_screen.SECSTATS.reset()
+    yield
+    policy_screen.SECSTATS.reset()

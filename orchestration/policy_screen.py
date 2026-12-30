@@ -349,6 +349,46 @@ def _yahoo(
     return out
 
 
+# --- SEC access in stage 2: a hung or failing SEC must not run the job into its 60-min timeout
+# (report.json is written only after stage 2). Each URL can take ~170 s worst case.
+SEC_BREAKER_AFTER = 8  # consecutive SEC request failures -> skip SEC for the rest of the run
+SEC_STAGE2_BUDGET_S = 30 * 60
+
+
+class _SecStats:
+    def __init__(self) -> None:
+        self.reset()
+
+    def reset(self) -> None:
+        self.consecutive_failures = 0
+        self.failures = 0
+        self.tripped = False
+        self.deadline: float | None = None
+
+
+SECSTATS = _SecStats()
+
+
+def _sec_fundamentals(ticker: str):
+    from adapters.sec_facts import Fundamentals
+
+    st = SECSTATS
+    if st.tripped:
+        return Fundamentals(ticker, None, f"UNVERIFIED: SEC skipped (circuit breaker open after {SEC_BREAKER_AFTER} failed requests)")
+    if st.deadline is not None and time.monotonic() > st.deadline:
+        return Fundamentals(ticker, None, "UNVERIFIED: SEC skipped (stage-2 SEC time budget spent)")
+    f = get_fundamentals(ticker)
+    if f.source.startswith("UNVERIFIED: SEC request failed") or f.source.startswith("UNVERIFIED: SEC returned invalid JSON"):
+        st.failures += 1
+        st.consecutive_failures += 1
+        if st.consecutive_failures >= SEC_BREAKER_AFTER:
+            st.tripped = True
+            _say(f"WARNING SEC circuit breaker open after {st.consecutive_failures} failed requests; skipping SEC for the rest of the run")
+    else:
+        st.consecutive_failures = 0
+    return f
+
+
 def _gather_inputs(ticker: str, known: dict | None = None) -> tuple[ScreenInputs, list[str]]:
     x = ScreenInputs(ticker=ticker, as_of=datetime.now().date().isoformat())
     errors: list[str] = []
@@ -357,7 +397,7 @@ def _gather_inputs(ticker: str, known: dict | None = None) -> tuple[ScreenInputs
             setattr(x, k, v)
     except Exception as e:  # defensive: _yahoo isolates its own sections
         errors.append(f"Yahoo: {type(e).__name__}")
-    f = get_fundamentals(ticker)
+    f = _sec_fundamentals(ticker)
     x.fundamentals_source = f.source
     for k in (
         "quarter_end",
@@ -436,6 +476,8 @@ def run_screen(
     started = time.monotonic()
     if YSTATS.deadline is None:
         YSTATS.deadline = started + STAGE2_BUDGET_S
+    if SECSTATS.deadline is None:
+        SECSTATS.deadline = started + SEC_STAGE2_BUDGET_S
     _say(f"stage 2: {len(tickers)} tickers; stage1={stage1 or {}}")
     for t in tickers:
         try:
@@ -524,6 +566,7 @@ def build_policy_screen(
             if s.get("ticker") and (s.get("marketCap") or s.get("currentPrice"))
         }
         YSTATS.reset()
+        SECSTATS.reset()
         t0 = time.monotonic()
         YSTATS.deadline = t0 + STAGE2_BUDGET_S
         n_hist = prefetch_histories(tickers)  # network lives here, not in run_screen (pure + testable)

@@ -18,6 +18,7 @@ Extraction lessons encoded here (from the Dec 2026 verification work):
 from __future__ import annotations
 
 import datetime as dt
+import http.client
 import json
 import os
 import time
@@ -169,7 +170,9 @@ def _get_bytes(url: str, retries: int = 4, max_bytes: int | None = None) -> byte
             if e.code == 404:
                 raise SecError(f"SEC 404 for {url.rsplit('/', 1)[-1]}") from None
             err = e
-        except (urllib.error.URLError, TimeoutError) as e:
+        except (urllib.error.URLError, TimeoutError, OSError, http.client.HTTPException) as e:
+            # OSError/HTTPException: ConnectionResetError or IncompleteRead raised during r.read()
+            # used to escape SecError and kill the ticker's whole screen row.
             err = e
     raise SecError(f"SEC request failed after {retries} tries: {type(err).__name__}")
 

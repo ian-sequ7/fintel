@@ -24,7 +24,7 @@ def _clean_strings(items: list) -> list:
 MARKET_DATA_UNAVAILABLE = "market data unavailable (see CI log)"
 SEC_ONLY_CODES = ("G1", "G2", "G3", "G5")
 # An SEC outage (not a foreign filer or missing tag): fundamentals source text from adapters/sec_facts.
-SEC_OUTAGE_RE = re.compile(r"SEC request failed|SEC returned invalid JSON|FINTEL_SEC_CONTACT not set", re.I)
+SEC_OUTAGE_RE = re.compile(r"SEC request failed|SEC returned invalid JSON|SEC skipped|FINTEL_SEC_CONTACT not set", re.I)
 DEGRADED_FRACTION = 0.20
 
 
