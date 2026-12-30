@@ -312,3 +312,28 @@ def test_rank_and_context_never_change_verdicts(monkeypatch):
     out = ops.run_screen(["A", "B", "C"])  # must not raise
     got = {r["ticker"]: (r["verdict"], r["reason"]) for r in out["rows"]}
     assert got == {"A": ("PASS", "r1"), "B": ("INCOMPLETE", "r2"), "C": ("FAIL", "r3")}
+
+
+def test_history_start_override_drops_stitched_history():
+    """DELL-style case: vendor history stitches an older security; config cuts it off."""
+    cfg = {**CFG, "history_start": {"GOOD": "2018-12-28"}}
+    r = screen(good(prices=prices(n_years=10.4)), cfg)
+    d2 = next(c for c in r.checks if c.code == "D2")
+    assert d2.result == FAIL and d2.value.startswith("8.0")
+    assert r.verdict == FAIL
+    assert any("[history_start]" in n for n in r.notes)
+
+
+def test_history_start_override_handles_tz_aware_and_other_tickers():
+    from datetime import timezone
+
+    tz = [(d.replace(tzinfo=timezone.utc), v) for d, v in prices(n_years=10.4)]
+    cfg = {**CFG, "history_start": {"GOOD": "2018-12-28"}}
+    d2 = next(c for c in screen(good(prices=tz), cfg).checks if c.code == "D2")
+    assert d2.result == FAIL
+    other = screen(good(ticker="OTHER", prices=prices(n_years=10.4)), cfg)
+    assert next(c for c in other.checks if c.code == "D2").result == PASS
+
+
+def test_dell_history_start_configured():
+    assert CFG["history_start"]["DELL"] == "2018-12-28"

@@ -29,3 +29,11 @@ prefilter_min_revenue_growth = 0.15
 max_stage2 = 300               # cap on names that get SEC + Yahoo detail per run (~1.8 s each, 300 = ~9 min of CI). 200 would starve universe-only names: they rank after allStocks names
 max_tiingo_cross_checks = 25   # Tiingo free plan is small: only names that PASS get a second price source
 na_industry_prefixes = ["Banks", "Insurance"]  # FCF/SBC/debt gates not meaningful -> N/A (asset managers like BLK are scored normally)
+
+[history_start]
+# First regular-way trading day of the CURRENT common stock, for tickers where Yahoo/Tiingo
+# stitch an older, different security into the history (overstating D2, distorting D3).
+# Prices before this date are dropped for D2/D3. Add an entry only with a primary source.
+# DELL: Yahoo history from 2016-08-17 is the DVMT Class V tracking stock (tracked VMware, not Dell).
+# Class C began regular-way NYSE trading 2018-12-28 (SEC 8-K, accession 0001193125-18-360943).
+DELL = "2018-12-28"

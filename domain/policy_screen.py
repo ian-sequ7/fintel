@@ -12,7 +12,7 @@ portfolio and are not computed here.
 from __future__ import annotations
 
 import tomllib
-from dataclasses import asdict, dataclass, field
+from dataclasses import asdict, dataclass, field, replace
 from datetime import datetime, timedelta
 from pathlib import Path
 
@@ -105,6 +105,14 @@ def history_years(prices: list[tuple[datetime, float]]) -> float:
     return (prices[-1][0] - prices[0][0]).days / 365.25
 
 
+def _since(
+    prices: list[tuple[datetime, float]], start: str
+) -> list[tuple[datetime, float]]:
+    """Drop prices before `start` (ISO date); tz-aware and naive datetimes both work."""
+    cut = datetime.fromisoformat(start)
+    return [(d, v) for d, v in prices if d.replace(tzinfo=None) >= cut]
+
+
 def max_drawdown(
     prices: list[tuple[datetime, float]], years: float = 10
 ) -> float | None:
@@ -145,6 +153,16 @@ def data_checks(x: ScreenInputs, cfg: dict) -> tuple[list[Check], list[str]]:
                 "Yahoo (REPORTED)",
                 x.as_of,
             )
+        )
+    start = cfg.get("history_start", {}).get(x.ticker.upper())
+    if start:
+        x = replace(
+            x,
+            prices=_since(x.prices, start),
+            prices_check=_since(x.prices_check, start),
+        )
+        notes.append(
+            f"Price history starts {start}: earlier vendor data is a different security (config/policy.toml [history_start])"
         )
     yrs = history_yrs = history_years(x.prices)
     if x.prices_check:
