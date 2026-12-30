@@ -1,17 +1,14 @@
 ---
 /**
- * Staleness warning banner.
- * Shows prominent warning when data is very old (>4 hours).
- * Hidden when data is reasonably fresh.
+ * Staleness warning banner: shown when the committed snapshot has missed two or more scheduled
+ * CI refreshes (see data/freshness.ts). Prices are not committed, so this is about the SEC,
+ * policy-screen, rule C and smart-money data.
  */
 import { getPricesUpdatedAt, formatRelativeTime } from "../../data/report";
+import { _snapshotFreshness } from "../../data/freshness";
 
 const updatedAt = getPricesUpdatedAt();
-const now = new Date();
-const diffHours = (now.getTime() - updatedAt.getTime()) / (1000 * 60 * 60);
-
-// Only show banner if data is >36 hours old
-const showBanner = diffHours > 36;
+const showBanner = _snapshotFreshness(updatedAt) === "old";
 const relativeTime = formatRelativeTime(updatedAt.toISOString());
 ---
 
@@ -21,14 +18,14 @@ const relativeTime = formatRelativeTime(updatedAt.toISOString());
       <span class="text-warning text-lg">⚠</span>
       <div class="flex-1">
         <p class="text-sm font-medium text-warning">
-          Data may be outdated
+          Snapshot is behind schedule
         </p>
         <p class="text-xs text-text-secondary">
-          Last updated {relativeTime}. Run the refresh script to update prices.
+          The committed snapshot (SEC filings, policy screen, rule C, smart money) is from {relativeTime}; the CI refresh may have failed.
         </p>
       </div>
       <a
-        href="https://github.com/ian-sequ7/fintel#refreshing-data"
+        href="https://github.com/ian-sequ7/fintel#data-refresh"
         target="_blank"
         rel="noopener"
         class="text-xs text-accent hover:underline whitespace-nowrap"
