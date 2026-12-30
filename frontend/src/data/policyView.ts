@@ -29,3 +29,37 @@ export function _rowAsOf(row: { stale?: boolean; staleSince?: string } | null | 
   const at = row?.stale && row.staleSince ? row.staleSince : generatedAt;
   return at?.slice(0, 10);
 }
+
+/** Row flag set by domain/policy_screen.py FIN_FLAG_NOTE (bank-like cash flows). */
+export function _finFlag(row: { notes?: string[] } | null | undefined): string | undefined {
+  return row?.notes?.find((n) => n.startsWith("financial company"));
+}
+
+export interface NearMiss {
+  ticker: string;
+  failing: string[];
+  rank?: number;
+}
+
+/**
+ * FAIL rows that miss by exactly one required gate (no data-check failure, enough optional
+ * gates). Built from committed results only; the live value and the distance to the bar are on
+ * the stock page (vendor values are never committed).
+ */
+export function _nearMisses(
+  rows: { ticker: string; verdict: string; checks: { code: string; result: string }[] }[],
+  required: string[] = ["G1", "G2", "G4"],
+  optional: string[] = ["G3", "G5", "G6"],
+  minOptional = 2,
+): NearMiss[] {
+  const out: NearMiss[] = [];
+  for (const r of rows) {
+    if (r.verdict !== "FAIL") continue;
+    const by = Object.fromEntries(r.checks.map((c) => [c.code, c.result]));
+    if (["D1", "D2", "D3"].some((k) => by[k] === "FAIL")) continue;
+    const failing = required.filter((k) => by[k] === "FAIL");
+    const optOk = optional.filter((k) => by[k] === "PASS" || by[k] === "UNKNOWN").length;
+    if (failing.length === 1 && optOk >= minOptional) out.push({ ticker: r.ticker, failing });
+  }
+  return out.sort((a, b) => a.failing[0].localeCompare(b.failing[0]) || a.ticker.localeCompare(b.ticker));
+}

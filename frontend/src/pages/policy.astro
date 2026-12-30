@@ -8,6 +8,7 @@ import Layout from "../layouts/Layout.astro";
 import { getPolicyScreen } from "../data/report";
 import { RANK_LABELS } from "../data/policyLabels";
 import type { PolicyRow, PolicyCheck, PolicyContext } from "../data/types";
+import { _finFlag, _nearMisses } from "../data/policyView";
 
 const screen = getPolicyScreen();
 const rows: PolicyRow[] = screen?.rows ?? [];
@@ -54,6 +55,9 @@ function _ctxTip(c?: PolicyContext): string {
 }
 const CODES = ["D1", "D2", "D3", "G1", "G2", "G3", "G4", "G5", "G6"];
 const st = screen?.stage1 ?? {};
+const th = (screen?.thresholds ?? {}) as Record<string, unknown>;
+const nearMisses = _nearMisses(rows, (th.required as string[] | undefined) ?? ["G1", "G2", "G4"]);
+const GATE_NAME: Record<string, string> = { G1: "revenue growth", G2: "operating income / FCF", G4: "PEG" };
 ---
 
 <Layout title="Policy Screen" description="US large caps screened with my investment policy rules: size, history, drawdown, growth, profitability, quality, valuation, balance sheet and earnings record.">
@@ -100,6 +104,25 @@ const st = screen?.stage1 ?? {};
         </ul>
       </details>
 
+      {nearMisses.length > 0 && (
+        <details class="mb-8 rounded-lg border border-border p-4 text-sm" data-testid="near-misses">
+          <summary class="cursor-pointer font-medium text-text-primary">
+            Near misses ({nearMisses.length}): fail exactly one required gate
+          </summary>
+          <p class="mt-2 text-text-secondary">
+            Every data check passes and at least 2 of G3/G5/G6 pass or are open, so one gate stands between these names and a pass.
+            Open a name to see the live value and how far it is from the bar (market values are never committed).
+          </p>
+          <div class="mt-3 flex flex-wrap gap-2">
+            {nearMisses.map((n) => (
+              <a href={`/stock/${n.ticker}`} class="rounded border border-border px-2 py-1 font-mono hover:border-accent" title={`Fails ${n.failing.join(", ")} (${n.failing.map((k) => GATE_NAME[k] ?? k).join(", ")})`}>
+                {n.ticker} <span class="text-danger text-xs">✗{n.failing.join(",")}</span>
+              </a>
+            ))}
+          </div>
+        </details>
+      )}
+
       {sections.map((g) => {
         const list = g.list;
         return list.length === 0 ? null : (
@@ -143,7 +166,7 @@ const st = screen?.stage1 ?? {};
                         {g.id === "pass" && <td class="py-2 px-2 whitespace-nowrap" title={r.rank ? _rankTip(r) : ""}>{r.rank ? <>#{r.rank}</> : "—"}</td>}
                         {g.verdict !== "FAIL" && <td class="py-2 px-2 text-center text-text-secondary whitespace-nowrap" title={_ctxTip(r.context)}>{_buys(r.context)}</td>}
                         {g.verdict !== "FAIL" && <td class="py-2 px-2 text-center text-text-secondary" title={_ctxTip(r.context)}>{r.context?.insiderSellsS90d ?? "—"}</td>}
-                        <td class="py-2 pl-2 text-text-secondary">{r.stale && <span class="text-warning" title={`Kept from the refresh of ${r.staleSince ?? "earlier"}`}>stale · </span>}{r.verdict === "INCOMPLETE" ? (r.incompleteWhy ?? r.reason) : r.reason}</td>
+                        <td class="py-2 pl-2 text-text-secondary">{r.stale && <span class="text-warning" title={`Kept from the refresh of ${r.staleSince ?? "earlier"}`}>stale · </span>}{_finFlag(r) && <span class="text-warning" title={_finFlag(r)}>financial · </span>}{r.verdict === "INCOMPLETE" ? (r.incompleteWhy ?? r.reason) : r.reason}</td>
                       </tr>
                     );
                   })}

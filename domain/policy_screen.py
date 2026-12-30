@@ -93,6 +93,16 @@ class ScreenResult:
         return asdict(self)
 
 
+# Industries whose cash flows include customer deposits / sweep balances (brokers with bank
+# subsidiaries, card lenders): FCF-based G2/G3/G5 and the FCF rank metrics may not mean what they
+# mean for an industrial. Flag only: whether to treat them as N/A is the owner's rule decision
+# (config/policy.toml na_industry_prefixes covers only Banks/Insurance today).
+FIN_FLAG_PREFIXES = ("Capital Markets", "Credit Services")
+FIN_FLAG_NOTE = (
+    "financial company (bank-like cash flows): FCF-based G2/G3/G5 and FCF rank metrics may not be "
+    "meaningful; judge them by hand"
+)
+
 # IPS G4 is "PEG <= 1.5 AND not far above its own 5-yr average"; only the PEG half is automated.
 G4_CAVEAT = "G4 checked on PEG only (vs its own 5-yr average not checked)"
 
@@ -493,4 +503,5 @@ def screen(x: ScreenInputs, cfg: dict | None = None) -> ScreenResult:
     d, notes = data_checks(x, cfg)
     checks = d + gates(x, cfg)
     v, why = verdict(checks, cfg)
-    return ScreenResult(x.ticker, v, why, checks, notes + list(x.fundamentals_notes))
+    fin_flag = [FIN_FLAG_NOTE] if (x.industry or "").startswith(FIN_FLAG_PREFIXES) else []
+    return ScreenResult(x.ticker, v, why, checks, fin_flag + notes + list(x.fundamentals_notes))
