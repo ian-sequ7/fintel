@@ -25,11 +25,19 @@ ALLOW_VENDOR_STRINGS: set[str] = set()
 ALLOW_KEYS_IN: dict[str, set[str]] = {}
 
 
+# Untracked, non-ignored JSON is scanned too: in refresh-data.yml this guard runs before
+# `git add`, so a brand-new shard (a ticker that just entered the universe) is not tracked yet.
+_UNTRACKED_SKIP = ("frontend/node_modules/", ".venv/", "node_modules/")
+
+
 def _tracked_json() -> list[str]:
-    out = subprocess.run(
-        ["git", "ls-files", "*.json"], cwd=ROOT, capture_output=True, text=True, check=True
-    ).stdout
-    return [p for p in out.splitlines() if p and not p.startswith("frontend/node_modules")]
+    def _ls(*args: str) -> list[str]:
+        out = subprocess.run(
+            ["git", "ls-files", *args, "--", "*.json"], cwd=ROOT, capture_output=True, text=True, check=True
+        ).stdout
+        return [p for p in out.splitlines() if p and not p.startswith(_UNTRACKED_SKIP)]
+
+    return sorted(set(_ls()) | set(_ls("--others", "--exclude-standard")))
 
 
 def _walk(node, path=""):
@@ -72,6 +80,17 @@ def test_no_vendor_data_in_committed_json():
     assert files, "git ls-files returned nothing"
     problems = [h for rel in files for h in _hits(rel)]
     assert not problems, "\n".join(problems[:30])
+
+
+def test_untracked_json_is_scanned():
+    # A generated file not yet `git add`-ed must still be checked (refresh-data.yml guard order).
+    probe = ROOT / "frontend" / "public" / "data" / "sec" / "_guard_probe_untracked.json"
+    probe.parent.mkdir(parents=True, exist_ok=True)
+    probe.write_text("{}")
+    try:
+        assert "frontend/public/data/sec/_guard_probe_untracked.json" in _tracked_json()
+    finally:
+        probe.unlink()
 
 
 @pytest.mark.parametrize(
