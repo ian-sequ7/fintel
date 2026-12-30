@@ -14,12 +14,19 @@ interface Props {
 /** Rule C market row, "Now" cell: the live VTI drawdown from the local sidecar, with a fallback. */
 export default function MarketDrawdownLive({ committedStatus, committedFired, committedAsOf }: Props) {
   const [d, setD] = useState<LiveMarketDrawdownPayload | null>(null);
-  const [down, setDown] = useState(false);
+  const [down, setDown] = useState<string | null>(null);
 
   useEffect(() => {
     const ctrl = new AbortController();
-    live.marketDrawdown(ctrl.signal).then(setD, () => {
-      if (!ctrl.signal.aborted) setDown(true);
+    live.marketDrawdown(ctrl.signal).then(setD, (e) => {
+      if (ctrl.signal.aborted) return;
+      setDown(
+        e?.sidecarDown
+          ? "% not shown: start the sidecar with npm run terminal"
+          : e?.status === 404
+            ? "% not shown: this sidecar predates the drawdown endpoint; restart it (npm run terminal)"
+            : `% not shown: ${e?.message ?? "sidecar error"}`,
+      );
     });
     return () => ctrl.abort();
   }, []);
@@ -45,7 +52,7 @@ export default function MarketDrawdownLive({ committedStatus, committedFired, co
     <span className="text-text-secondary" data-testid="vti-fallback">
       {snapshot}
       <span className="block text-xs">
-        {down ? "% not shown: start the sidecar with npm run terminal" : "loading live %…"}
+        {down ?? "loading live %…"}
       </span>
     </span>
   );

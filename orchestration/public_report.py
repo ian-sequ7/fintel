@@ -181,9 +181,10 @@ def keep_previous_sections(report: dict, previous: dict | None) -> dict:
         macro["staleSince"] = pmacro.get("staleSince") or pmacro.get("lastUpdated")
     rc, prc = macro.get("ruleC") or {}, pmacro.get("ruleC") or {}
     if not rc.get("signals") and prc.get("signals"):
+        # Not "stale": rule C already has a `stale` list (stale input series).
         macro["ruleC"] = {
             **prc,
-            "stale": True,
+            "carriedForward": True,
             "staleSince": prc.get("staleSince") or prc.get("generatedAt"),
             "errors": rc.get("errors") or prc.get("errors") or [],
         }

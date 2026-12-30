@@ -8,7 +8,7 @@ import MarketDrawdownLive from "../islands/MarketDrawdownLive";
 import { _fmtComputed, _signalState } from "../../data/macroAlarmView";
 
 interface Props {
-  alarm?: MacroAlarm & { stale?: boolean; staleSince?: string };
+  alarm?: MacroAlarm & { carriedForward?: boolean; staleSince?: string };
 }
 
 const { alarm } = Astro.props;
@@ -127,7 +127,7 @@ function _fmt(sig: MacroAlarmSignal): string {
         {(alarm.errors ?? []).length > 0 && ` Errors: ${(alarm.errors ?? []).join("; ")}`}
       </p>
     )}
-    {alarm?.stale && (
+    {alarm?.carriedForward === true && (
       <p class="text-xs text-warning mt-2">
         This refresh could not compute rule C; showing the result from {_fmtComputed(alarm.staleSince)}.
       </p>

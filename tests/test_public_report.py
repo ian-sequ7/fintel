@@ -130,7 +130,9 @@ def test_failed_macro_and_smart_money_carry_previous_forward():
     out = keep_previous_sections(now, prev)
     assert out["macro"]["indicators"] == [{"id": "T10Y3M"}] and out["macro"]["stale"] is True
     assert out["macro"]["lastUpdated"] == "2026-12-29T21:00:00+00:00"
-    assert out["macro"]["ruleC"]["stale"] and out["macro"]["ruleC"]["errors"] == ["FRED down"]
+    rc = out["macro"]["ruleC"]
+    assert rc["carriedForward"] is True and rc["staleSince"] == "2026-12-29T21:00:01+00:00"
+    assert rc["errors"] == ["FRED down"]
     assert out["smartMoneyV2"]["funds"] == [{"name": "F"}] and out["smartMoneyV2"]["errors"] == ["13F failed"]
     assert out["smartMoneyV2"]["staleSince"] == "2026-12-29T21:05:00+00:00"
 
