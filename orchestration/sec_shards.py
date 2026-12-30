@@ -314,7 +314,12 @@ def build_shard(
         "gates": gates if gates is not None else (prev or {}).get("gates", []),
     }
     if prev and _comparable(prev) == _comparable(shard):
-        shard["generatedAt"] = prev["generatedAt"]  # unchanged content keeps its stamp
+        # Unchanged content keeps its stamps, so write_shard leaves the file alone. insiders.asOf
+        # moves every day; without this every refresh rewrote all ~924 shards.
+        shard["generatedAt"] = prev["generatedAt"]
+        prev_asof = (prev.get("insiders") or {}).get("asOf")
+        if shard.get("insiders") is not None and prev_asof is not None:
+            shard["insiders"] = {**shard["insiders"], "asOf": prev_asof}
     return shard
 
 
@@ -408,6 +413,9 @@ def build_shards(
         "holdersPeriod"
     )
     rows_by_ticker = {r["ticker"]: r for r in policy_rows or []}
+    # A screen that ran: unscreened tickers get no gates (stale years-old gates were kept forever).
+    # No screen this run (policy_rows None/empty): keep each shard's previous gates.
+    screened = bool(policy_rows)
 
     start = time.monotonic()
     consecutive = 0
@@ -433,7 +441,7 @@ def build_shards(
                 as_of,
                 holders,
                 per_cik.get(cik, 1) > 1,
-                sec_gates(rows_by_ticker[t]) if t in rows_by_ticker else None,
+                sec_gates(rows_by_ticker[t]) if t in rows_by_ticker else ([] if screened else None),
             )
             result["written" if write_shard(shard, shard_dir) else "unchanged"] += 1
             consecutive = 0

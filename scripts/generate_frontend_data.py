@@ -152,7 +152,8 @@ def main():
         # Last step, after report.json is written: a timeout here must not cost the refreshed data.
         res = build_shards(
             shard_universe,
-            policy_rows=policy_screen.get("rows"),
+            # A failed screen passes None so shards keep their previous gates.
+            policy_rows=None if policy_screen.get("error") else policy_screen.get("rows"),
             deadline=run_start + SHARDS_DEADLINE_S,
         )
         print(f"  {res['written']} written, {res['unchanged']} unchanged, {len(res['errors'])} errors")
