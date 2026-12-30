@@ -12,19 +12,37 @@ const RESULT_CLASS: Record<string, string> = {
 /**
  * Personal IPS checks (D4, D5, G7) for this ticker. Local only: rendered with `client:only`, so
  * nothing about it exists in the built HTML, and the data comes from the local sidecar at runtime.
- * Renders nothing at all (no header) unless the fetch succeeds, i.e. sidecar down or no portfolio
- * configured both leave the page unchanged.
+ * When the checks cannot run (sidecar down, or no private portfolio configured) it shows a one-line
+ * placeholder, because G7 is a required gate and silently missing checks read as "passed".
  */
 export default function MyFitPanel({ ticker }: { ticker: string }) {
   const [fit, setFit] = useState<LiveFit | null>(null);
+  const [why, setWhy] = useState<string | null>(null);
   useEffect(() => {
     const ctrl = new AbortController();
     setFit(null);
-    live.fit(ticker, ctrl.signal).then(setFit, () => {});
+    setWhy(null);
+    live.fit(ticker, ctrl.signal).then(setFit, (e) => {
+      if (ctrl.signal.aborted) return;
+      setWhy(
+        e?.sidecarDown
+          ? "start the local sidecar (npm run terminal)"
+          : e?.status === 404
+            ? "no private portfolio is configured for the sidecar"
+            : `sidecar error${e?.message ? `: ${e.message}` : ""}`,
+      );
+    });
     return () => ctrl.abort();
   }, [ticker]);
 
-  if (!fit) return null;
+  if (!fit) {
+    if (!why) return null;
+    return (
+      <div className="rounded-md border border-warning/40 p-2 text-xs text-warning" data-testid="my-fit-missing">
+        Personal checks D4, D5 and G7 (required) not run: {why}. A policy PASS is not complete without them.
+      </div>
+    );
+  }
   return (
     <PanelShell
       title="My fit (private, local only)"

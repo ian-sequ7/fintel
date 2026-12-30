@@ -36,21 +36,40 @@ CIKS = {"GOOGL": 1652044, "GOOG": 1652044, "TSM": 1046179}
 
 
 def test_build_universe_filters_unions_groups_and_has_no_caps():
-    u = ub.build_universe(ROWS, INDEX, CIKS, now=dt.datetime(2026, 12, 26, tzinfo=dt.timezone.utc))
+    sec_ex = {"GOOGL": {"name": "Alphabet Inc.", "exchange": "Nasdaq"}, "TSM": {"name": "TAIWAN SEMICONDUCTOR MANUFACTURING CO LTD", "exchange": "NYSE"}}
+    u = ub.build_universe(
+        ROWS, INDEX, CIKS, now=dt.datetime(2026, 12, 26, tzinfo=dt.timezone.utc),
+        sec_exchange=sec_ex, foreign={"TSM": True, "PLD": False},
+    )
     by = {t["ticker"]: t for t in u["tickers"]}
     assert set(by) == {"GOOGL", "GOOG", "TSM", "PLD", "SMALL"}  # ETF/trust/pref/warrant/SPAC out, TSM once
     assert u["count"] == 5 and u["rule"] == ub.RULE
     assert by["SMALL"]["indices"] == ["S&P 500"] and by["SMALL"]["name"] == "Small Cap Co"
     assert by["PLD"]["indices"] == ["S&P 500"]  # REIT kept, index merged
-    assert by["TSM"]["foreign"] is True and by["PLD"]["foreign"] is False
+    assert by["TSM"]["foreign"] is True and by["PLD"]["foreign"] is False and by["GOOG"]["foreign"] is None
+    # SEC-4: name/exchange from SEC company_tickers_exchange, never Yahoo codes like NMS/NYQ
+    assert by["TSM"]["exchange"] == "NYSE" and by["GOOGL"]["exchange"] == "Nasdaq"
+    assert by["TSM"]["name"].startswith("TAIWAN") and by["PLD"]["name"] == "Prologis"
+    assert not any(t["exchange"] in ub.EXCHANGES for t in u["tickers"])
     assert by["GOOGL"]["primary"] and not by["GOOG"]["primary"]  # most liquid class
     assert by["GOOGL"]["cik"] == by["GOOG"]["cik"] == 1652044 and by["SMALL"]["cik"] is None
     blob = json.dumps(u).lower()
     assert "marketcap" not in blob and "price" not in blob and "volume" not in blob
 
 
+def test_foreign_flag_from_sec_shard_form(tmp_path):
+    (tmp_path / "TSM.json").write_text(json.dumps({"sourceFiling": {"form": "20-F"}}))
+    (tmp_path / "PLD.json").write_text(json.dumps({"sourceFiling": {"form": "10-Q"}}))
+    assert ub.foreign_from_shards(["TSM", "PLD", "NONE"], tmp_path) == {"TSM": True, "PLD": False}
+
+
+def test_sec_exchange_rows_parses_fields_data():
+    raw = {"fields": ["cik", "name", "ticker", "exchange"], "data": [[1, "Agilent", "A", "NYSE"], [2, "Brk", "BRK.B", "NYSE"]]}
+    assert ub.sec_exchange_rows(raw) == {"A": {"name": "Agilent", "exchange": "NYSE"}, "BRK-B": {"name": "Brk", "exchange": "NYSE"}}
+
+
 def test_share_classes_group_by_name_when_cik_unknown():
-    u = ub.build_universe(ROWS[:2], [], {})
+    u = ub.build_universe(ROWS[:2], [], {}, sec_exchange={"GOOGL": {"name": "Alphabet Inc."}, "GOOG": {"name": "Alphabet Inc."}})
     assert sorted(t["primary"] for t in u["tickers"]) == [False, True]
 
 
@@ -95,21 +114,21 @@ def test_freshness_and_ensure_reuses_recent_file(tmp_path, monkeypatch):
 # --------------------------------------------------------------------------- stage 1
 
 
-def test_stage1_includes_universe_names_and_ranks_them_after(monkeypatch):
+def test_stage1_includes_universe_names_and_ranks_them_after(monkeypatch, tmp_path):
     monkeypatch.setattr(sec_facts, "frames_revenue_growth", lambda: ({77: 0.30}, "CY2026Q3"))
     monkeypatch.setattr(sec_facts, "ticker_cik_map", lambda: {"NEW": 77, "SLOW": 78})
     cfg = {"data": {"min_market_cap": 1e10}, "universe": {"prefilter_min_revenue_growth": 0.15, "max_stage2": 10}}
     all_stocks = [{"ticker": "OLD", "marketCap": 5e10, "fundamentals": {"revenueGrowth": 0.2}}]
-    keep, stats = policy_screen.stage1_from_all_stocks(all_stocks, cfg, ["OLD", "NEW", "SLOW", "NOCIK"])
-    assert keep == ["OLD", "NEW", "SLOW", "NOCIK"]  # unknown-growth names kept, ranked last
+    keep, stats = policy_screen.stage1_from_all_stocks(all_stocks, cfg, ["OLD", "NEW", "SLOW", "NOCIK"], shard_dir=tmp_path)
+    assert keep == ["OLD", "NEW", "NOCIK", "SLOW"]  # unknown-growth names kept, ranked last (ties by ticker)
     assert stats["universe_extra"] == 3 and stats["universe"] == 4
 
 
-def test_stage1_without_universe_unchanged(monkeypatch):
+def test_stage1_without_universe_unchanged(monkeypatch, tmp_path):
     monkeypatch.setattr(sec_facts, "frames_revenue_growth", lambda: ({}, "p"))
     monkeypatch.setattr(sec_facts, "ticker_cik_map", lambda: {})
     cfg = {"data": {"min_market_cap": 1e10}, "universe": {"prefilter_min_revenue_growth": 0.15, "max_stage2": 10}}
-    keep, stats = policy_screen.stage1_from_all_stocks([{"ticker": "A", "marketCap": 2e10}], cfg)
+    keep, stats = policy_screen.stage1_from_all_stocks([{"ticker": "A", "marketCap": 2e10}], cfg, shard_dir=tmp_path)
     assert keep == ["A"] and stats["universe_extra"] == 0
 
 

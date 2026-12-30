@@ -258,3 +258,72 @@ def test_error_body_has_no_traceback(svc, base_url, monkeypatch):
     status, body = _get(f"{base_url}/profile/AAPL")
     assert status == 502
     assert "Traceback" not in json.dumps(body) and "File \"" not in json.dumps(body)
+
+
+# --- CR-7 / CR-15: bounded stale fallbacks, UTC TTLs -----------------------------------------
+
+def test_cache_ttl_uses_utc_and_bounds_stale_reads(tmp_path, monkeypatch):
+    from datetime import datetime, timedelta
+
+    from adapters.cache import PersistentCache
+
+    c = PersistentCache(tmp_path / "c.db")
+    t0 = datetime(2026, 11, 1, 5, 30)  # around a US DST change: UTC has no skipped/repeated hour
+    monkeypatch.setattr(PersistentCache, "_now", staticmethod(lambda: t0))
+    c.set("live:quote", {"p": 1}, timedelta(minutes=5), ticker="MSFT")
+    monkeypatch.setattr(PersistentCache, "_now", staticmethod(lambda: t0 + timedelta(days=3)))
+    assert c.get("live:quote", ticker="MSFT") is None
+    assert c.get("live:quote", allow_stale=True, max_stale=timedelta(days=7), ticker="MSFT") == {"p": 1}
+    monkeypatch.setattr(PersistentCache, "_now", staticmethod(lambda: t0 + timedelta(days=9)))
+    assert c.get("live:quote", allow_stale=True, max_stale=timedelta(days=7), ticker="MSFT") is None
+    assert c.cleanup(keep_stale=timedelta(days=7)) == 1
+
+
+def test_sidecar_purges_old_cache_rows_at_start(tmp_path):
+    from datetime import timedelta
+
+    from adapters.cache import PersistentCache
+    from presentation import live_server as ls
+
+    c = PersistentCache(tmp_path / "c.db")
+    c.set("live:news", {"x": 1}, timedelta(days=-30), ticker="OLD")  # expired a month ago
+    c.set("live:news", {"x": 2}, timedelta(days=-1), ticker="RECENT")
+    ls.LiveService(cache=c)
+    assert c.get("live:news", allow_stale=True, ticker="OLD") is None
+    assert c.get("live:news", allow_stale=True, ticker="RECENT") == {"x": 2}
+
+
+def test_quote_change_uses_regular_session_previous_close(svc, monkeypatch):
+    # F5: MSFT header showed -2.94 vs the chart's -1.89 because fast_info 'previousClose' is the
+    # prior day's last hourly close incl. after-hours (464.78) instead of the close (463.73).
+    from types import SimpleNamespace
+
+    from presentation import live_server as ls
+
+    fi = {
+        "lastPrice": 461.84, "previousClose": 464.7766, "regularMarketPreviousClose": 463.73,
+        "dayLow": 460.0, "dayHigh": 465.0, "yearLow": 349.2, "yearHigh": 559.15, "lastVolume": 1,
+        "threeMonthAverageVolume": 1, "marketCap": 3.4e12, "currency": "USD",
+    }
+    monkeypatch.setattr(ls, "yf", SimpleNamespace(Ticker=lambda s: SimpleNamespace(fast_info=fi)))
+    q = ls._fetch_quote("MSFT")
+    assert q["previousClose"] == 463.73
+    assert round(q["change"], 2) == -1.89 and round(q["changePct"], 2) == -0.41
+
+
+def test_news_keeps_only_items_about_the_ticker(monkeypatch):
+    # U17: 6 of 10 MSFT headlines were about other companies.
+    from types import SimpleNamespace
+
+    from presentation import live_server as ls
+
+    news = [
+        {"title": "Microsoft beats", "relatedTickers": ["MSFT", "NVDA"], "providerPublishTime": 1},
+        {"title": "After 167%, Palo Alto Networks' Upside Starts Small", "relatedTickers": ["PANW"], "providerPublishTime": 2},
+        {"title": "Why MSFT and AMZN lead cloud", "providerPublishTime": 3},
+        {"title": "Oracle Stock Halved", "providerPublishTime": 4},
+    ]
+    monkeypatch.setattr(ls, "yf", SimpleNamespace(Search=lambda s, news_count=15: SimpleNamespace(news=news)))
+    out = ls._fetch_news("MSFT")
+    assert [i["title"] for i in out["items"]] == ["Microsoft beats", "Why MSFT and AMZN lead cloud"]
+    assert out["droppedUnrelated"] == 2

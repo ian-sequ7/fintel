@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react";
+import { _liveAsOfLabel } from "../../data/liveMeta";
 import { live, type LiveGates } from "../../data/live";
 import PanelShell from "./PanelShell";
 
@@ -23,7 +24,7 @@ export default function PolicyGatesLive({ ticker, committed, committedAsOf }: Pr
   }, [ticker]);
 
   const foot = data
-    ? `${data.source}, live as of ${new Date(data.asOf).toLocaleString()}; committed results as of ${committedAsOf ?? "n/a"}`
+    ? `${data.source}, live ${_liveAsOfLabel(data)}; committed results as of ${committedAsOf ?? "n/a"}`
     : undefined;
   return (
     <PanelShell title="My rules: live values" foot={foot}>

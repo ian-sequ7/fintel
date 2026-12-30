@@ -74,3 +74,82 @@ def test_macro_alarm_blanks_market_signal_only():
     assert credit["value"] == 4.1
     assert out["errors"] == ["FRED down"]
     assert alarm["signals"][0]["value"] == -12.3
+
+
+# --- CR-3 / CR-8: failed runs never overwrite the last good data -------------------------------
+
+from orchestration.public_report import guard_degraded, guard_failed_screen, keep_previous_sections  # noqa: E402
+
+
+def _prev_screen():
+    return {
+        "generatedAt": "2026-12-29T21:00:00+00:00",
+        "counts": {"PASS": 1, "INCOMPLETE": 0, "FAIL": 1},
+        "rows": [{"ticker": "AAA", "verdict": "PASS", "checks": []}, {"ticker": "BBB", "verdict": "FAIL", "checks": []}],
+    }
+
+
+def test_errored_screen_keeps_previous_rows_marked_stale():
+    out = guard_failed_screen(public_policy_screen({"error": "boom", "counts": {}, "rows": []}), _prev_screen())
+    assert len(out["rows"]) == 2 and out["counts"]["PASS"] == 1
+    assert all(r["stale"] and r["staleSince"] == "2026-12-29T21:00:00+00:00" for r in out["rows"])
+    assert out["error"] == "boom" and out["health"]["failed"] is True
+    assert out["generatedAt"] == "2026-12-29T21:00:00+00:00"
+
+
+def test_good_screen_passes_through_failed_guard():
+    good = {"generatedAt": "x", "counts": {"PASS": 1}, "rows": [{"ticker": "C", "verdict": "PASS", "checks": []}]}
+    assert guard_failed_screen(good, _prev_screen()) is good
+
+
+def test_sec_outage_marks_screen_degraded_and_keeps_previous():
+    src = "UNVERIFIED: SEC request failed after 4 tries: URLError"
+    rows = [
+        {"ticker": t, "verdict": "INCOMPLETE", "checks": [{"code": "G1", "result": "UNKNOWN", "source": src}], "errors": []}
+        for t in ("AAA", "BBB")
+    ]
+    pub = public_policy_screen({"health": {"degraded": False}, "rows": rows})
+    assert pub["health"]["degraded"] is True and pub["health"]["secFailures"] == 2
+    out = guard_degraded(pub, _prev_screen())
+    assert [r["verdict"] for r in out["rows"]] == ["PASS", "FAIL"] and all(r.get("stale") for r in out["rows"])
+
+
+def test_failed_macro_and_smart_money_carry_previous_forward():
+    prev = {
+        "macro": {
+            "indicators": [{"id": "T10Y3M"}],
+            "lastUpdated": "2026-12-29T21:00:00+00:00",
+            "ruleC": {"signals": [{"key": "curve"}], "generatedAt": "2026-12-29T21:00:01+00:00"},
+        },
+        "smartMoneyV2": {"funds": [{"name": "F"}], "byTicker": {"A": {}}, "generatedAt": "2026-12-29T21:05:00+00:00"},
+    }
+    now = {
+        "macro": {"indicators": [], "lastUpdated": "2026-12-30T21:00:00+00:00", "ruleC": {"signals": [], "errors": ["FRED down"]}},
+        "smartMoneyV2": {"funds": [], "byTicker": {}, "errors": ["13F failed"]},
+    }
+    out = keep_previous_sections(now, prev)
+    assert out["macro"]["indicators"] == [{"id": "T10Y3M"}] and out["macro"]["stale"] is True
+    assert out["macro"]["lastUpdated"] == "2026-12-29T21:00:00+00:00"
+    rc = out["macro"]["ruleC"]
+    assert rc["carriedForward"] is True and rc["staleSince"] == "2026-12-29T21:00:01+00:00"
+    assert rc["errors"] == ["FRED down"]
+    assert out["smartMoneyV2"]["funds"] == [{"name": "F"}] and out["smartMoneyV2"]["errors"] == ["13F failed"]
+    assert out["smartMoneyV2"]["staleSince"] == "2026-12-29T21:05:00+00:00"
+
+
+def test_good_sections_not_replaced():
+    now = {"macro": {"indicators": [{"id": "X"}], "ruleC": {"signals": [{"key": "c"}]}}, "smartMoneyV2": {"funds": [{"n": 1}]}}
+    out = keep_previous_sections(now, {"macro": {"indicators": [{"id": "OLD"}]}, "smartMoneyV2": {"funds": [{"n": 0}]}})
+    assert out["macro"]["indicators"] == [{"id": "X"}] and "stale" not in out["macro"]
+
+
+def test_g4_caveat_survives_sanitizing_and_pass_reason_says_partial():
+    from domain.policy_screen import G4_CAVEAT
+
+    pub = public_policy_screen(
+        {"rows": [{"ticker": "M", "verdict": "PASS", "reason": "x", "checks": [
+            {"code": "G4", "result": "PASS", "value": "PEG 0.91 ...; vs own 5-yr average NOT CHECKED", "source": "Yahoo"}]}]}
+    )
+    g4 = pub["rows"][0]["checks"][0]
+    assert g4["value"] is None and "5-yr average" in g4["caveat"] and "yahoo" not in g4["caveat"].lower()
+    assert "5-yr average not checked" in G4_CAVEAT

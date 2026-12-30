@@ -167,3 +167,35 @@ def test_split_factor_window():
     assert split_factor("2021-06-01", "2025-01-01", sp) == 6.0
     assert split_factor("2022-06-01", "2025-01-01", sp) == 3.0
     assert split_factor("2025-01-01", "2026-01-01", sp) == 1.0
+
+
+# --- CR-10: paced, counted Yahoo calls; failures noted ----------------------------------------
+
+def test_rank_yahoo_calls_are_paced_and_failures_are_noted(monkeypatch):
+    from datetime import datetime, timedelta
+    from types import SimpleNamespace
+
+    from orchestration import longterm_rank as lr
+    from orchestration import policy_screen as ps
+
+    labels = []
+
+    def fake_call(label, fn):
+        labels.append(label)
+        if label == "rank info":
+            raise RuntimeError("Too Many Requests")
+        return fn()
+
+    monkeypatch.setattr(ps, "_yahoo_call", fake_call)
+    start = datetime(2016, 1, 1)
+    hist = [(start + timedelta(days=i), 100.0 if i != 500 else 40.0) for i in range(3700)]
+    monkeypatch.setitem(ps._HISTORY, "AAA", hist)
+    import sys
+
+    monkeypatch.setitem(sys.modules, "yfinance", SimpleNamespace(Ticker=lambda t: SimpleNamespace(splits={}, info={}, quarterly_cashflow=None)))
+    monkeypatch.setattr(lr, "get_annual_metrics", lambda t, s: ({"opm_avg_%": 30.0}, ["fiscal years"], "SEC XBRL"))
+    out = lr.fetch_rank_metrics("AAA")
+    assert "rank history" not in labels  # the batched 11y history is reused
+    assert labels == ["rank info", "rank splits"]
+    assert out["notes"][0].startswith("market inputs unavailable (valuation)")
+    assert out["metrics"]["maxdd_10y_%"] == -60.0 and out["metrics"]["fwd_pe"] is None

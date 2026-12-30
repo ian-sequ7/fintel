@@ -1,55 +1,35 @@
 ---
 /**
- * Price freshness indicator.
- * Age of the committed snapshot (policy screen, filings). Hidden while the live sidecar is up:
- * LiveStatus sets data-sidecar="live" on <html> and the header already says "Live".
+ * Age of the committed snapshot (policy screen, rule C, filings, smart money). Always shown,
+ * also next to the header's "Live" dot: live only means the local sidecar answers, not that the
+ * screen is fresh. Colored against the CI refresh schedule (twice each weekday).
  */
 import { getPricesUpdatedAt, formatRelativeTime } from "../../data/report";
+import { _snapshotFreshness } from "../../data/freshness";
 
 const updatedAt = getPricesUpdatedAt();
 const relativeTime = formatRelativeTime(updatedAt.toISOString());
-const timestamp = updatedAt.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
-
-// Determine freshness level for styling
-const now = new Date();
-const diffMinutes = Math.floor((now.getTime() - updatedAt.getTime()) / 60000);
-
-let freshnessLevel: "fresh" | "stale" | "old";
-if (diffMinutes < 15) {
-  freshnessLevel = "fresh";
-} else if (diffMinutes < 60) {
-  freshnessLevel = "stale";
-} else {
-  freshnessLevel = "old";
-}
+const freshnessLevel = _snapshotFreshness(updatedAt);
 
 const freshnessColors = {
-  fresh: "text-success",
-  stale: "text-warning",
-  old: "text-danger",
+  fresh: "bg-success",
+  stale: "bg-warning",
+  old: "bg-danger",
 };
-
-const freshnessIcons = {
-  fresh: "text-success",
-  stale: "text-warning",
-  old: "text-danger",
+const freshnessTitle = {
+  fresh: "includes the latest scheduled refresh",
+  stale: "one scheduled refresh is missing (check the CI run)",
+  old: "two or more scheduled refreshes are missing (CI refresh may be failing)",
 };
 ---
 
-<div class="snapshot-age flex items-center gap-1.5 text-xs text-text-secondary" title={`Committed snapshot generated ${updatedAt.toLocaleString()}. Prices are live only while the sidecar runs.`}>
-  <span class={`w-1.5 h-1.5 rounded-full ${freshnessColors[freshnessLevel]}`}
-        style={freshnessLevel === "fresh" ? "animation: pulse 2s infinite" : ""}>
-  </span>
-  <span>Data {relativeTime}</span>
+<div
+  class="snapshot-age flex items-center gap-1.5 text-xs text-text-secondary"
+  data-testid="snapshot-age"
+  title={`Committed snapshot (policy screen, rule C, filings) generated ${updatedAt.toISOString().slice(0, 16).replace("T", " ")} UTC: ${freshnessTitle[freshnessLevel]}. Prices and other market values are live only while the sidecar runs.`}
+>
+  <span class={`w-1.5 h-1.5 rounded-full ${freshnessColors[freshnessLevel]}`}></span>
+  <span>Screen {relativeTime}</span>
 </div>
 
-<style is:global>
-  :root[data-sidecar="live"] .snapshot-age { display: none; }
-</style>
 
-<style>
-  @keyframes pulse {
-    0%, 100% { opacity: 1; }
-    50% { opacity: 0.5; }
-  }
-</style>

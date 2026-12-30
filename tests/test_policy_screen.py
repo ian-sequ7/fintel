@@ -1,6 +1,6 @@
 """Tests for domain.policy_screen and adapters.sec_facts extraction. Synthetic fixtures only."""
 
-from datetime import datetime, timedelta
+from datetime import date, datetime, timedelta
 
 from adapters.sec_facts import _debt_at, extract, first_quarterly, quarterly, ttm
 from domain.policy_screen import (
@@ -280,7 +280,7 @@ def test_revenue_growth_uses_one_tag_when_possible():
             _fact("2026-07-01", "2026-09-30", 40, "2026-12-01"),
         ]}},
     }
-    f = extract("X", 1, {"facts": {"us-gaap": g}})
+    f = extract("X", 1, {"facts": {"us-gaap": g}}, today=date(2026, 12, 30))
     assert (f.revenue_q, f.revenue_q_prior_year) == (55, 50)
 
 
@@ -337,3 +337,14 @@ def test_history_start_override_handles_tz_aware_and_other_tickers():
 
 def test_dell_history_start_configured():
     assert CFG["history_start"]["DELL"] == "2018-12-28"
+
+
+def test_broker_with_bank_cash_flows_is_flagged_not_reclassified():
+    # U4: SCHW (Yahoo industry 'Capital Markets') ranked #1 on brokerage cash flows. The verdict
+    # logic is unchanged (rule decision is the owner's); the row carries a visible flag.
+    from domain.policy_screen import FIN_FLAG_NOTE
+
+    r = screen(good(industry="Capital Markets"), CFG)
+    assert r.notes[0] == FIN_FLAG_NOTE
+    assert screen(good(industry="Capital Markets"), CFG).verdict == screen(good(), CFG).verdict
+    assert FIN_FLAG_NOTE not in screen(good(industry="Software - Infrastructure"), CFG).notes

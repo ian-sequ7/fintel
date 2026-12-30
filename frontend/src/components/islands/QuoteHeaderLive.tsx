@@ -164,7 +164,7 @@ export default function QuoteHeaderLive({ ticker, companyName, bare = false, fal
         {error ? (
           <p role="alert" className="mt-2 text-sm text-danger">
             {error instanceof LiveError && error.sidecarDown
-              ? "Live quote unavailable: sidecar is down. Start it with `python cli.py live` (or scripts/dev.sh)."
+              ? "Live quote unavailable: sidecar is down. Start it with `npm run terminal`."
               : `Live quote unavailable: ${error.message}`}
           </p>
         ) : (

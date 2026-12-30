@@ -12,6 +12,7 @@ import re
 VENDOR_RE = re.compile(r"yahoo|yfinance|finnhub|tiingo", re.I)
 LIVE_CHECK_CODES = frozenset({"D1", "D2", "D3", "G4", "G6"})
 LIVE_SOURCE = "live (local sidecar)"
+G4_PUBLIC_CAVEAT = "PEG only: 'not far above its own 5-yr average' is not checked"
 DROP_ROW_KEYS = ("sector", "marketCap", "rankScore")
 DROP_RANK_METRICS = ("fwd_pe", "fcf_yield_%", "maxdd_10y_%")
 
@@ -22,6 +23,9 @@ def _clean_strings(items: list) -> list:
 
 MARKET_DATA_UNAVAILABLE = "market data unavailable (see CI log)"
 SEC_ONLY_CODES = ("G1", "G2", "G3", "G5")
+# An SEC outage (not a foreign filer or missing tag): fundamentals source text from adapters/sec_facts.
+SEC_OUTAGE_RE = re.compile(r"SEC request failed|SEC returned invalid JSON|SEC skipped|FINTEL_SEC_CONTACT not set", re.I)
+DEGRADED_FRACTION = 0.20
 
 
 def classify_incomplete(row: dict) -> None:
@@ -77,7 +81,7 @@ def guard_degraded(public: dict, previous: dict | None) -> dict:
     failed = {
         r["ticker"]
         for r in out["rows"]
-        if r.get("incompleteKind") == "data" or r.get("marketDataFailed")
+        if r.get("incompleteKind") == "data" or r.get("marketDataFailed") or r.get("secDataFailed")
     }
     kept = 0
     rows = []
@@ -105,11 +109,33 @@ def guard_degraded(public: dict, previous: dict | None) -> dict:
     return out
 
 
+def guard_failed_screen(public: dict, previous: dict | None) -> dict:
+    """A screen that errored out or produced no rows never replaces a previous screen with rows.
+
+    The previous rows are kept, marked stale, under the previous generatedAt (so pages date them
+    honestly), with the failure recorded in `error` and health.failed."""
+    if (public.get("rows") and not public.get("error")) or not previous or not previous.get("rows"):
+        return public
+    prev_at = previous.get("generatedAt")
+    out = copy.deepcopy(previous)
+    out["rows"] = [
+        {**r, "stale": True, "staleSince": r.get("staleSince") or prev_at} for r in out["rows"]
+    ]
+    out["counts"] = {v: sum(r.get("verdict") == v for r in out["rows"]) for v in ("PASS", "INCOMPLETE", "FAIL")}
+    out["error"] = public.get("error") or "policy screen produced no rows"
+    out["health"] = {**(previous.get("health") or {}), "failed": True, "keptPrevious": len(out["rows"])}
+    return out
+
+
 def public_policy_screen(screen: dict) -> dict:
     out = copy.deepcopy(screen)
+    sec_failed = 0
     for row in out.get("rows", []):
         if any(isinstance(e, str) and VENDOR_RE.search(e) for e in row.get("errors") or []):
             row["marketDataFailed"] = True  # neutral flag; the vendor text itself stays out
+        if any(SEC_OUTAGE_RE.search(str(c.get("source") or "")) for c in row.get("checks", [])):
+            row["secDataFailed"] = True
+            sec_failed += 1
         classify_incomplete(row)
         for k in DROP_ROW_KEYS:
             row.pop(k, None)
@@ -121,6 +147,9 @@ def public_policy_screen(screen: dict) -> dict:
             if c.get("code") in LIVE_CHECK_CODES:
                 c["value"] = None
                 c["source"] = LIVE_SOURCE
+            if c.get("code") == "G4" and c.get("result") in ("PASS", "FAIL"):
+                # Vendor-free: says what the automated G4 does not cover (the value is nulled).
+                c["caveat"] = G4_PUBLIC_CAVEAT
         ctx = row.get("context")
         if isinstance(ctx, dict) and VENDOR_RE.search(str(ctx.get("source") or "")):
             ctx["source"] = "SEC Form 4"
@@ -131,15 +160,58 @@ def public_policy_screen(screen: dict) -> dict:
             row["reason"] = f"verdict {row.get('verdict')}; see checks"
     if isinstance(out.get("error"), str) and VENDOR_RE.search(out["error"]):
         out["error"] = "policy screen failed; see CI log"
+    rows = out.get("rows") or []
+    if isinstance(out.get("health"), dict):
+        out["health"]["secFailures"] = sec_failed
+        if rows and sec_failed / len(rows) > DEGRADED_FRACTION:
+            out["health"]["degraded"] = True  # an SEC outage is as untrustworthy as a Yahoo one
     return out
 
 
+def keep_previous_sections(report: dict, previous: dict | None) -> dict:
+    """Carry the last good macro indicators, rule C and smart money forward when this run's
+    fetch failed (empty), marked stale with the date they were really computed."""
+    if not previous:
+        return report
+    macro, pmacro = report.get("macro") or {}, previous.get("macro") or {}
+    if not macro.get("indicators") and pmacro.get("indicators"):
+        macro["indicators"] = pmacro["indicators"]
+        macro["lastUpdated"] = pmacro.get("lastUpdated")
+        macro["stale"] = True
+        macro["staleSince"] = pmacro.get("staleSince") or pmacro.get("lastUpdated")
+    rc, prc = macro.get("ruleC") or {}, pmacro.get("ruleC") or {}
+    if not rc.get("signals") and prc.get("signals"):
+        # Not "stale": rule C already has a `stale` list (stale input series).
+        macro["ruleC"] = {
+            **prc,
+            "carriedForward": True,
+            "staleSince": prc.get("staleSince") or prc.get("generatedAt"),
+            "errors": rc.get("errors") or prc.get("errors") or [],
+        }
+    sm, psm = report.get("smartMoneyV2") or {}, previous.get("smartMoneyV2") or {}
+    if "smartMoneyV2" in report and not sm.get("funds") and psm.get("funds"):
+        report["smartMoneyV2"] = {
+            **psm,
+            "stale": True,
+            "staleSince": psm.get("staleSince") or psm.get("generatedAt"),
+            "errors": sm.get("errors") or [],
+        }
+    return report
+
+
+MARKET_NOTE_EVALUATED = "evaluated in the refresh; the % is shown live on the local site only"
+MARKET_NOTE_MISSING = "not evaluated this refresh (price fetch failed); the local site shows it live"
+
+
 def public_macro_alarm(alarm: dict) -> dict:
-    """Keep rule-C state; the VTI drawdown number is shown live, not committed."""
+    """Keep rule-C state; the VTI drawdown number is shown live, not committed.
+
+    For the market signal only `fired`, `as_of`, `threshold` and the status it feeds are public;
+    `value` (a Yahoo-derived drawdown) is always null."""
     out = copy.deepcopy(alarm)
     for sig in out.get("signals", []):
         if sig.get("key") == "market":
             sig["value"] = None
-            sig["note"] = "drawdown shown live (local sidecar)"
+            sig["note"] = MARKET_NOTE_EVALUATED if sig.get("as_of") else MARKET_NOTE_MISSING
     out["errors"] = _clean_strings(out.get("errors", []))
     return out

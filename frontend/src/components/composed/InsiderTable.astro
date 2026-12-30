@@ -1,6 +1,7 @@
 ---
 import type { SecShard } from "../../data/sec-types";
 import { fmtPrice, fmtShares, fmtUsdCompact } from "../../data/sec";
+import { _insiderBreakdown } from "../../data/insiderView";
 
 interface Props {
   shard: SecShard | null;
@@ -10,18 +11,21 @@ const { shard } = Astro.props;
 const ins = shard?.insiders ?? null;
 // Open-market buys and sells first matter most, but the table shows every non-derivative row, newest first.
 const rows = ins?.rows ?? [];
+const br = _insiderBreakdown(rows);
 const foreign = /^(20-F|40-F)/.test(shard?.sourceFiling?.form ?? "");
 const codeClass: Record<string, string> = { P: "text-success font-semibold", S: "text-danger font-semibold" };
 ---
 
-<section class="rounded-md border border-border bg-bg-surface p-3" data-testid="insiders">
+<section class="min-w-0 rounded-md border border-border bg-bg-surface p-3" data-testid="insiders">
   <div class="mb-2 flex flex-wrap items-baseline justify-between gap-2">
     <div class="text-[11px] font-semibold uppercase tracking-wider text-text-primary">
       Insiders, last {ins?.windowDays ?? 90} days <span class="font-normal text-text-secondary">(context only)</span>
     </div>
     {ins && (
       <p class="text-xs tabular-nums text-text-secondary">
-        Buys (P) {ins.summary.buys} / {fmtUsdCompact(ins.summary.buyValue)}{ins.summary.valuePartial ? "+" : ""} &middot; Sells (S) {ins.summary.sells} / {fmtUsdCompact(ins.summary.sellValue)}{ins.summary.valuePartial ? "+" : ""}
+        Buys (P) {ins.summary.buys} / {fmtUsdCompact(ins.summary.buyValue)}{ins.summary.valuePartial ? "+" : ""}
+        {br.clusterBuy && <span class="ml-1 font-semibold text-success" title="3 or more insiders bought on the open market within 30 days">cluster buy</span>}
+        &middot; Sells (S): discretionary {br.discretionarySells} / {fmtUsdCompact(br.discretionarySellValue)}, 10b5-1 plan {br.planSells} / {fmtUsdCompact(br.planSellValue)}{ins.summary.valuePartial ? "+" : ""}
       </p>
     )}
   </div>

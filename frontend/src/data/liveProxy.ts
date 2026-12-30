@@ -42,11 +42,14 @@ function _loopbackHost(hostPort: string | null): boolean {
 
 /**
  * Local-only gate for private sections (fit). Defends against DNS rebinding (Host must be a
- * loopback name), cross-site reads (an Origin, when sent, must be loopback too) and LAN access
- * when server.mjs runs with HOST=0.0.0.0 (the peer address must be loopback, when known).
+ * loopback name), cross-origin reads (an Origin, when sent, must be this exact origin: another
+ * localhost port, e.g. some other local dev server, is a different origin), browser requests from
+ * any other site or port (Sec-Fetch-Site, when sent, must be same-origin) and LAN access when
+ * server.mjs runs with HOST=0.0.0.0 (the peer address must be loopback, when known).
  */
 export function isLoopbackRequest(request: Request, clientAddress?: string): boolean {
-  if (!_loopbackHost(request.headers.get('host'))) return false;
+  const host = request.headers.get('host');
+  if (!_loopbackHost(host)) return false;
   const origin = request.headers.get('origin');
   if (origin !== null) {
     let originHost: string | null = null;
@@ -55,8 +58,10 @@ export function isLoopbackRequest(request: Request, clientAddress?: string): boo
     } catch {
       return false; // includes the opaque "null" origin
     }
-    if (!_loopbackHost(originHost)) return false;
+    if (!_loopbackHost(originHost) || originHost.toLowerCase() !== host!.toLowerCase()) return false;
   }
+  const site = request.headers.get('sec-fetch-site');
+  if (site !== null && site !== 'same-origin' && site !== 'none') return false;
   return clientAddress === undefined || LOOPBACK_ADDRS.has(clientAddress);
 }
 

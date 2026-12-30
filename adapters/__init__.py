@@ -1,46 +1,46 @@
-from .base import BaseAdapter
-from .yahoo import YahooAdapter
-from .fred import FredAdapter
-from .reddit import RedditAdapter
-from .rss import RssAdapter
-from .congress import CongressAdapter
-from .sec import SECAdapter
-from .finnhub import FinnhubAdapter
-from .finviz import FinvizAdapter
-from .cache import PersistentCache, get_cache
-from .universe import (
-    Index,
-    UniverseProvider,
-    StockInfo,
-    get_universe_provider,
-    get_all_tickers,
-    get_sp500_tickers,
-    get_dow_tickers,
-    get_nasdaq100_tickers,
-    get_sector_for_ticker,
-    get_index_membership,
-)
+"""Data adapters.
 
-__all__ = [
-    "BaseAdapter",
-    "YahooAdapter",
-    "FredAdapter",
-    "RedditAdapter",
-    "RssAdapter",
-    "CongressAdapter",
-    "SECAdapter",
-    "FinnhubAdapter",
-    "FinvizAdapter",
-    "PersistentCache",
-    "get_cache",
-    "Index",
-    "UniverseProvider",
-    "StockInfo",
-    "get_universe_provider",
-    "get_all_tickers",
-    "get_sp500_tickers",
-    "get_dow_tickers",
-    "get_nasdaq100_tickers",
-    "get_sector_for_ticker",
-    "get_index_membership",
-]
+Names are imported lazily (PEP 562): `from adapters import sec_facts` used to import every
+adapter (Yahoo, Reddit, Finviz, Congress scrapers...) as a side effect, so an import-time error
+in an unused scraper could break the CI pipeline. `from adapters import YahooAdapter` still works.
+"""
+
+from __future__ import annotations
+
+import importlib
+from typing import Any
+
+_LAZY = {
+    "BaseAdapter": ".base",
+    "YahooAdapter": ".yahoo",
+    "FredAdapter": ".fred",
+    "RedditAdapter": ".reddit",
+    "RssAdapter": ".rss",
+    "CongressAdapter": ".congress",
+    "SECAdapter": ".sec",
+    "FinnhubAdapter": ".finnhub",
+    "FinvizAdapter": ".finviz",
+    "PersistentCache": ".cache",
+    "get_cache": ".cache",
+    "Index": ".universe",
+    "UniverseProvider": ".universe",
+    "StockInfo": ".universe",
+    "get_universe_provider": ".universe",
+    "get_all_tickers": ".universe",
+    "get_sp500_tickers": ".universe",
+    "get_dow_tickers": ".universe",
+    "get_nasdaq100_tickers": ".universe",
+    "get_sector_for_ticker": ".universe",
+    "get_index_membership": ".universe",
+}
+
+__all__ = list(_LAZY)
+
+
+def __getattr__(name: str) -> Any:
+    mod = _LAZY.get(name)
+    if mod is None:
+        raise AttributeError(f"module 'adapters' has no attribute {name!r}")
+    value = getattr(importlib.import_module(mod, __name__), name)
+    globals()[name] = value
+    return value

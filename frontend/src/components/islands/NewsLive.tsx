@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react";
+import { _liveAsOfLabel } from "../../data/liveMeta";
 import { live } from "../../data/live";
 import { relTime, safeHttpUrl } from "../../data/liveIndicators";
 import PanelShell from "./PanelShell";
@@ -25,7 +26,9 @@ export default function NewsLive({ ticker, fallback, fallbackAsOf }: Props) {
     live.news(ticker, ctrl.signal).then(
       (n) => {
         setItems(n.items);
-        setMeta(`${n.source} · as of ${new Date(n.asOf).toLocaleTimeString("en-US", { hour: "2-digit", minute: "2-digit" })}`);
+        setMeta(
+          `${n.source} · ${_liveAsOfLabel(n)}${n.droppedUnrelated ? ` · ${n.droppedUnrelated} headlines about other companies hidden` : ""}`,
+        );
       },
       () => {},
     );

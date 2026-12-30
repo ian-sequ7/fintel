@@ -14,6 +14,7 @@ Routes (GET, JSON):
     /news/{T}   /profile/{T}          /heatmap
     /fit/{T}    private D4/D5/G7 checks; 404 unless FINTEL_PRIVATE_PORTFOLIO is set
     /gates/{T}  live D1/D2/D3/G4/G6 values   /marketnews  RSS market headlines
+    /marketdrawdown  rule C market input: VTI % below its 52-week high (live, never committed)
 """
 
 from __future__ import annotations
@@ -48,10 +49,17 @@ SOURCE = "Yahoo Finance via yfinance (unofficial)"
 ROOT = Path(__file__).resolve().parent.parent
 CACHE_DB = ROOT / "data" / "cache" / "live" / "live_cache.db"
 UNIVERSE_JSON = ROOT / "config" / "universe.json"
-LOCAL_SECTORS = ROOT / "data" / "local" / "sectors.json"
-LOCAL_CAPS = ROOT / "data" / "local" / "caps.json"
+# FINTEL_LOCAL_DIR redirects the gitignored local caches (tests point it at a temp dir so a
+# background caps refresh can never overwrite the owner's real cache).
+LOCAL_DIR = Path(os.environ.get("FINTEL_LOCAL_DIR") or ROOT / "data" / "local")
+LOCAL_SECTORS = LOCAL_DIR / "sectors.json"
+LOCAL_CAPS = LOCAL_DIR / "caps.json"
 CAPS_TTL = 24 * 3600
 CAPS_BUDGET = 60.0
+# A cold cache (~930 names) is refilled over several heatmap loads, stalest first, with a few
+# workers: a 16-wide burst of fast_info calls is the pattern that got the owner's IP rate-limited.
+CAPS_MAX_PER_REFILL = 150
+CAPS_WORKERS = 4
 
 TICKER_RE = re.compile(r"^[A-Z0-9.\-]{1,10}$")
 _NY = ZoneInfo("America/New_York")
@@ -79,12 +87,19 @@ TTL_SECONDS = {
     "heatmap": 300,
     "gates": 6 * 3600,
     "marketnews": 15 * 60,
+    "marketdrawdown": 15 * 60,
 }
 QUOTE_TTL_OPEN = 15
 QUOTE_TTL_CLOSED = 300
 SECTIONS = ("quote", "chart", "stats", "analysis", "news", "profile", "gates")
 
 REQUEST_TIMEOUT = 25.0
+# A stale fallback older than this is not served (and is purged at start-up): a days-old quote
+# shown as "as of 10:31" misled more than an error would.
+STALE_MAX = timedelta(days=7)
+# Rate-limit retries for /gates: 4 sections x (1 + 3)s stays under REQUEST_TIMEOUT
+# (the pipeline's 4/12/30s backoffs would outlive the request and cache a late result).
+GATES_BACKOFF_S = (1.0, 3.0)
 HEATMAP_WAIT = 8.0  # a cold heatmap request answers "warming" after this, never hangs
 HEATMAP_RETRY_AFTER = 15.0  # after a failed refresh, serve the error instead of re-hammering Yahoo
 FIT_TIMEOUT = 90.0  # weekly history for the candidate plus every compared holding
@@ -173,11 +188,22 @@ def validate_ticker(raw: str) -> str:
 # ---------------------------------------------------------------------------
 
 
+def _fi_get(fi: Any, key: str) -> Any:
+    try:
+        return fi[key]
+    except (KeyError, TypeError):
+        return None
+
+
 def _fetch_quote(sym: str) -> dict:
     try:
         fi = yf.Ticker(sym).fast_info
         price = _f(fi["lastPrice"])
-        prev = _f(fi["previousClose"])
+        # regularMarketPreviousClose = prior regular-session daily close (same 1y daily request as
+        # lastPrice/yearHigh). fast_info "previousClose" is the prior day's last HOURLY close
+        # including after-hours trading (MSFT 2026-12-29: 464.78 vs the real close 463.73), which
+        # made the header's day change disagree with the chart.
+        prev = _f(_fi_get(fi, "regularMarketPreviousClose")) or _f(fi["previousClose"])
     except Exception as e:  # yfinance raises assorted types for unknown symbols
         raise LiveError(404, f"No quote data for {sym}: {e}") from e
     if price is None:
@@ -344,7 +370,19 @@ def _fetch_news(sym: str) -> dict:
     except Exception as e:
         raise LiveError(502, f"Yahoo news failed for {sym}: {e}") from e
     items = []
+    dropped = 0
+    base = sym.split(".")[0].split("-")[0].upper()
     for n in raw or []:
+        # yf.Search(sym) returns market-wide stories too (MSFT: Palo Alto, IonQ, Oracle...). Keep
+        # items tagged with this ticker; untagged items only if the title names the symbol.
+        related = [str(t).upper() for t in (n.get("relatedTickers") or [])]
+        if related:
+            if sym.upper() not in related and base not in related:
+                dropped += 1
+                continue
+        elif not re.search(rf"\b{re.escape(base)}\b", str(n.get("title") or "")):
+            dropped += 1
+            continue
         ts = n.get("providerPublishTime")
         items.append(
             {
@@ -356,7 +394,7 @@ def _fetch_news(sym: str) -> dict:
                 else None,
             }
         )
-    return {"items": items}
+    return {"items": items, "droppedUnrelated": dropped}
 
 
 def _fetch_profile(sym: str) -> dict:
@@ -396,15 +434,27 @@ def _fetch_gates(ticker: str) -> dict:
     from datetime import date
 
     from domain.policy_screen import ScreenInputs, data_checks, gates, load_config
-    from orchestration.policy_screen import _yahoo
+    from orchestration.policy_screen import EARNINGS_PARTIAL, _yahoo, _YahooStats
 
     cfg = load_config()
     x = ScreenInputs(ticker=ticker, as_of=date.today().isoformat())
+    errors: list[str] = []
     try:
-        for k, v in _yahoo(ticker).items():
-            setattr(x, k, v)
+        # Own stats per request: the pipeline's module-wide breaker is never tripped (or read) here.
+        got = _yahoo(ticker, errors, stats=_YahooStats(), backoff=GATES_BACKOFF_S)
     except Exception as e:
         raise LiveError(502, f"Yahoo gate inputs failed for {ticker}: {e}") from e
+    # A short earnings record is a note, not a failed section: G6 counts the quarters returned (it
+    # can only PASS on 6 beats or FAIL on 3 misses actually seen, else UNKNOWN), and failing here
+    # would leave a name with a persistently short history with no gates panel at all.
+    notes = [e for e in errors if e.startswith(EARNINGS_PARTIAL)]
+    failures = [e for e in errors if e not in notes]
+    if failures:
+        # A partial answer would be all-UNKNOWN gates cached for hours as if fresh. Fail instead,
+        # so the last good cached copy is served (marked stale) or the page shows the error.
+        raise LiveError(502, f"Yahoo gate inputs failed for {ticker}: {', '.join(failures)}")
+    for k, v in got.items():
+        setattr(x, k, v)
     checks = list(data_checks(x, cfg)[0]) + list(gates(x, cfg))
     return {
         "checks": [
@@ -417,7 +467,8 @@ def _fetch_gates(ticker: str) -> dict:
             }
             for c in checks
             if c.code in LIVE_GATE_CODES
-        ]
+        ],
+        "notes": notes,
     }
 
 
@@ -529,7 +580,10 @@ def _live_caps(tickers: list[str], now: float | None = None) -> dict[str, float]
         cache = json.loads(LOCAL_CAPS.read_text())
     except (OSError, ValueError):
         cache = {}
-    todo = [t for t in tickers if now - cache.get(t, [0, 0])[0] > CAPS_TTL]
+    todo = sorted(
+        (t for t in tickers if now - cache.get(t, [0, 0])[0] > CAPS_TTL),
+        key=lambda t: cache.get(t, [0, 0])[0],
+    )[:CAPS_MAX_PER_REFILL]
 
     def one(t: str) -> tuple[str, float | None]:
         try:
@@ -538,7 +592,7 @@ def _live_caps(tickers: list[str], now: float | None = None) -> dict[str, float]
             return t, None
 
     if todo:
-        pool = ThreadPoolExecutor(max_workers=16, thread_name_prefix="caps")
+        pool = ThreadPoolExecutor(max_workers=CAPS_WORKERS, thread_name_prefix="caps")
         futs = [pool.submit(one, t) for t in todo]
         deadline = time.time() + CAPS_BUDGET
         for fut in futs:
@@ -555,6 +609,37 @@ def _live_caps(tickers: list[str], now: float | None = None) -> dict[str, float]
         except OSError as e:
             logger.warning("could not write %s: %s", LOCAL_CAPS, e)
     return {t: cache[t][1] for t in tickers if t in cache}
+
+
+def _fetch_market_drawdown() -> dict:
+    """Rule C market input (config/macro_rules.toml [rule_c]): latest close vs the 52-week high,
+    evaluated with the same domain function CI uses."""
+    from domain.macro_rules import drawdown_signal, load_config as load_macro_config
+
+    rc = load_macro_config()["rule_c"]
+    sym = rc["market_ticker"]
+    try:
+        hist = yf.Ticker(sym).history(period="1y", auto_adjust=True)["Close"].dropna()
+    except Exception as e:
+        raise LiveError(502, f"Upstream fetch failed: {type(e).__name__}") from e
+    if hist.empty:
+        raise LiveError(502, f"No price history for {sym}")
+    prices = [(ts.to_pydatetime().replace(tzinfo=None), float(v)) for ts, v in hist.items()]
+    sig = drawdown_signal(prices, rc["market_drawdown"], sym)
+    last = prices[-1][1]
+    cutoff = prices[-1][0].timestamp() - 365 * 86400
+    high = max(v for d, v in prices if d.timestamp() >= cutoff)
+    return {
+        "ticker": sym,
+        "drawdownPct": sig.value,
+        "fired": sig.fired,
+        "thresholdPct": -round(rc["market_drawdown"] * 100, 1),
+        "last": round(last, 2),
+        "high52w": round(high, 2),
+        "closeDate": sig.as_of,
+        "source": SOURCE,
+        "asOf": datetime.now(timezone.utc).isoformat(timespec="seconds"),
+    }
 
 
 def _fetch_heatmap(universe: dict[str, dict], caps: dict[str, float] | None = None) -> dict:
@@ -626,6 +711,10 @@ class LiveService:
 
     def __init__(self, cache: PersistentCache | None = None, max_workers: int = 8):
         self.cache = cache or PersistentCache(CACHE_DB)
+        try:
+            self.cache.cleanup(keep_stale=STALE_MAX)  # bound the on-disk cache (it never shrank)
+        except Exception as e:  # never block start-up on housekeeping
+            logger.warning("cache cleanup failed: %s", e)
         self._locks: dict[str, threading.Lock] = {}
         # Private fit results stay in memory only: never the on-disk PersistentCache.
         self._fit_cache: dict[tuple[str, float], tuple[float, dict]] = {}
@@ -658,13 +747,13 @@ class LiveService:
             try:
                 data = fetch()
             except LiveError as e:
-                stale = self.cache.get(f"live:{section}", allow_stale=True, **kw)
+                stale = self.cache.get(f"live:{section}", allow_stale=True, max_stale=STALE_MAX, **kw)
                 if stale is not None and e.status >= 500:
                     return {**stale, "cache": "stale", "upstreamError": e.message}
                 raise
             except Exception as e:
                 logger.exception("live fetch failed: %s %s", section, kw)
-                stale = self.cache.get(f"live:{section}", allow_stale=True, **kw)
+                stale = self.cache.get(f"live:{section}", allow_stale=True, max_stale=STALE_MAX, **kw)
                 if stale is not None:
                     return {**stale, "cache": "stale", "upstreamError": str(e)}
                 raise LiveError(502, f"Upstream fetch failed: {e}") from e
@@ -721,7 +810,7 @@ class LiveService:
         with self._locks_guard:
             failed = self._hm_error
             if failed and _time.monotonic() - failed[0] < HEATMAP_RETRY_AFTER:
-                stale = self.cache.get("live:heatmap", allow_stale=True)
+                stale = self.cache.get("live:heatmap", allow_stale=True, max_stale=STALE_MAX)
                 if stale is not None:
                     return {**stale, "cache": "stale", "upstreamError": failed[1].message}
                 raise failed[1]
@@ -731,7 +820,7 @@ class LiveService:
                     target=self._heatmap_job, args=(self._hm_done,), name="heatmap", daemon=True
                 ).start()
             done = self._hm_done
-        stale = self.cache.get("live:heatmap", allow_stale=True)
+        stale = self.cache.get("live:heatmap", allow_stale=True, max_stale=STALE_MAX)
         if stale is not None:
             return {**stale, "cache": "stale"}
         if not done.wait(HEATMAP_WAIT):
@@ -740,7 +829,7 @@ class LiveService:
                 "source": SOURCE,
                 "asOf": datetime.now(timezone.utc).isoformat(timespec="seconds"),
             }
-        fresh = self.cache.get("live:heatmap", allow_stale=True)
+        fresh = self.cache.get("live:heatmap", allow_stale=True, max_stale=STALE_MAX)
         if fresh is None:
             raise (self._hm_error[1] if self._hm_error else LiveError(502, "Heatmap refresh failed"))
         return {**fresh, "cache": "miss"}
@@ -795,6 +884,13 @@ class LiveService:
             return self._run(lambda: self._fit(ticker or ""), FIT_TIMEOUT)
         if section == "heatmap":
             return self._heatmap()
+        if section == "marketdrawdown":
+            return self._run(
+                lambda: self._cached_or_fetch(
+                    "marketdrawdown", "__marketdrawdown__", TTL_SECONDS["marketdrawdown"], _fetch_market_drawdown
+                ),
+                REQUEST_TIMEOUT,
+            )
         if section == "marketnews":
             return self._run(
                 lambda: self._cached_or_fetch(
@@ -874,6 +970,8 @@ def _make_handler(service: LiveService) -> type[BaseHTTPRequestHandler]:
                     self._send(200, {"status": "ok", "marketState": market_state()})
                 elif parts == ["marketnews"]:
                     self._send(200, service.get("marketnews", None, query))
+                elif parts == ["marketdrawdown"]:
+                    self._send(200, service.get("marketdrawdown", None, query))
                 elif parts == ["heatmap"]:
                     self._send(200, service.get("heatmap", None, query))
                 elif len(parts) == 2:

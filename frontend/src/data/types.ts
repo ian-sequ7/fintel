@@ -474,6 +474,8 @@ export interface PolicyCheck {
   value: string | null; // null for vendor-fed checks (shown live)
   source: string;
   as_of: string | null;
+  /** Vendor-free note on what the check does not cover (e.g. G4's 5-yr average clause). */
+  caveat?: string;
 }
 
 export interface PolicyRow {
@@ -512,18 +514,36 @@ export interface PolicyContext {
   error?: string;
 }
 
+/** Stage-1 prefilter outcome (counts plus who was left out and why). */
+export interface PolicyStage1 {
+  universe?: number;
+  stage2?: number;
+  maxStage2?: number;
+  stage2_dropped_by_cap?: number;
+  below_growth?: number;
+  unknown_growth_kept?: number;
+  framesPeriod?: string;
+  belowGrowth?: string[];
+  droppedByCap?: string[];
+  droppedByCapUnknownGrowth?: string[];
+  secondaryClassesSkipped?: string[];
+  [k: string]: unknown;
+}
+
 export interface PolicyHealth {
   yahooFailures: number;
   total: number;
   degraded: boolean;
   keptPrevious: number;
+  secFailures?: number;
+  failed?: boolean;
 }
 
 export interface PolicyScreen {
   generatedAt: string;
   rules?: string;
   thresholds?: Record<string, number | string>;
-  stage1?: Record<string, number | string>;
+  stage1?: PolicyStage1;
   counts: Partial<Record<"PASS" | "INCOMPLETE" | "FAIL", number>>;
   health?: PolicyHealth;
   rows: PolicyRow[];

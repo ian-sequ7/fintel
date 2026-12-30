@@ -18,6 +18,7 @@ Extraction lessons encoded here (from the Dec 2026 verification work):
 from __future__ import annotations
 
 import datetime as dt
+import http.client
 import json
 import os
 import time
@@ -40,7 +41,13 @@ REVENUE_TAGS = [
     "SalesRevenueNet",
 ]
 OPERATING_INCOME_TAGS = ["OperatingIncomeLoss"]
-OCF_TAGS = ["NetCashProvidedByUsedInOperatingActivities"]
+# Plain OCF first; the continuing-operations variant is what ITT (and others) file today.
+# first_quarterly() picks whichever has the most recent quarter, so a stale
+# ContinuingOperations fact (APH 2023, PANW 2012) never shadows the plain tag.
+OCF_TAGS = [
+    "NetCashProvidedByUsedInOperatingActivities",
+    "NetCashProvidedByUsedInOperatingActivitiesContinuingOperations",
+]
 CAPEX_TAGS = [
     "PaymentsToAcquirePropertyPlantAndEquipment",
     "PaymentsToAcquireOtherPropertyPlantAndEquipment",  # LLY uses this since ~2023
@@ -58,17 +65,78 @@ CASH_TAGS = [
     "CashCashEquivalentsRestrictedCashAndRestrictedCashEquivalents",
     "CashCashEquivalentsRestrictedCashAndRestrictedCashEquivalentsIncludingDisposalGroupAndDiscontinuedOperations",  # TT
 ]
+# Combined cash + short-term investments line (APH files it); used only when no cash tag resolves.
+CASH_AND_ST_TOTAL_TAGS = ["CashCashEquivalentsAndShortTermInvestments"]
 ST_INVEST_TAGS = [
     "ShortTermInvestments",
     "MarketableSecuritiesCurrent",
     "AvailableForSaleSecuritiesDebtSecuritiesCurrent",
 ]
+# Current debt securities (NVDA tags its marketable securities this way), after the usual tags.
+ST_INVEST_TAGS.append("DebtSecuritiesCurrent")
+# Marketable-securities tags that may include noncurrent holdings or cash equivalents (NVDA's
+# AvailableForSaleSecuritiesDebtSecurities 36.2B vs 24.4B current). Never added to cash: when one is
+# filed but no current tag resolves, the row is flagged instead (KLAC: net debt conservative).
+ST_INVEST_SIGNAL_TAGS = ["MarketableSecurities", "AvailableForSaleSecuritiesDebtSecurities"]
 PRETAX_TAGS = ["IncomeLossFromContinuingOperationsBeforeIncomeTaxesExtraordinaryItemsNoncontrollingInterest"]
-DEBT_NONCURRENT_TAGS = ["LongTermDebtNoncurrent", "LongTermDebt"]
-# DebtCurrent already includes the current part of long-term debt + short-term borrowings.
+# Interest added back to pre-tax income so EBITDA is comparable when no operating-income line exists.
+INTEREST_TAGS = ["InterestExpense", "InterestExpenseNonoperating", "InterestExpenseDebt", "InterestAndDebtExpense"]
+
+# --- Debt (G5). Resolved from mutually exclusive tag combinations, never a union of tags:
+# many filers report the same debt under several tags (OMC NotesPayable and LongTermNotesPayable;
+# SCHW LTDACLO and LTDACLO-IncludingCurrentMaturities), so summing them double-counts.
+# 1) filed totals
+DEBT_TOTAL_TAGS = [
+    "DebtAndCapitalLeaseObligations",  # all debt incl. short-term borrowings (HPE, NRG, MPC)
+]
+LTD_TOTAL_INCL_CURRENT_TAGS = [
+    "LongTermDebtAndCapitalLeaseObligationsIncludingCurrentMaturities",  # APH; excludes CP/STB
+]
+# 2) noncurrent + current pairs; each noncurrent tag's own-family current tag is tried first
+DEBT_NONCURRENT_TAGS = ["LongTermDebtNoncurrent", "LongTermDebtAndCapitalLeaseObligations"]
+_FAMILY_CURRENT = {
+    "LongTermDebtNoncurrent": "LongTermDebtCurrent",
+    "LongTermDebtAndCapitalLeaseObligations": "LongTermDebtAndCapitalLeaseObligationsCurrent",
+}
+# DebtCurrent is, by definition, all current debt (current LTD + short-term borrowings).
 DEBT_CURRENT_TOTAL = "DebtCurrent"
-DEBT_CURRENT_PARTS = ["LongTermDebtCurrent", "CommercialPaper", "ShortTermBorrowings"]
-ALL_DEBT_TAGS = DEBT_NONCURRENT_TAGS + [DEBT_CURRENT_TOTAL] + DEBT_CURRENT_PARTS
+SHORT_TERM_EXTRA_TAGS = ["CommercialPaper", "ShortTermBorrowings"]
+# 3) LongTermDebt already INCLUDES current maturities (us-gaap definition): never add
+#    LongTermDebtCurrent on top of it.
+LTD_INCL_CURRENT = "LongTermDebt"
+# 4) notes / convertibles when none of the above is filed (PANW, NET converts; OMC notes)
+# (noncurrent tag, current tags tried in order)
+NOTES_PAIRS: list[tuple[str, tuple[str, ...]]] = [
+    ("ConvertibleDebtNoncurrent", ("ConvertibleDebtCurrent",)),
+    ("ConvertibleNotesPayable", ("ConvertibleNotesPayableCurrent",)),
+    ("ConvertibleLongTermNotesPayable", ("ConvertibleNotesPayableCurrent",)),
+    ("LongTermNotesPayable", ("NotesPayableCurrent",)),
+    ("LongTermNotesAndLoans", ("NotesAndLoansPayableCurrent", "NotesPayableCurrent")),  # ORCL
+    ("SeniorNotes", ("SeniorNotesCurrent",)),
+]
+NOTES_TOTAL_TAGS = ["NotesPayable", "SeniorNotes", "UnsecuredDebt"]
+_LEASE_INCLUSIVE = {
+    "DebtAndCapitalLeaseObligations",
+    "LongTermDebtAndCapitalLeaseObligationsIncludingCurrentMaturities",
+    "LongTermDebtAndCapitalLeaseObligations",
+}
+# Every debt-like tag: if any has a recent fact but no combination resolves, debt is UNKNOWN
+# (never silently 0).
+ALL_DEBT_TAGS = sorted(
+    set(DEBT_TOTAL_TAGS)
+    | set(LTD_TOTAL_INCL_CURRENT_TAGS)
+    | set(DEBT_NONCURRENT_TAGS)
+    | set(_FAMILY_CURRENT.values())
+    | {DEBT_CURRENT_TOTAL, LTD_INCL_CURRENT}
+    | set(SHORT_TERM_EXTRA_TAGS)
+    | {nc for nc, _ in NOTES_PAIRS}
+    | {c for _, cs in NOTES_PAIRS for c in cs}
+    | set(NOTES_TOTAL_TAGS)
+    | {"OtherLongTermDebtNoncurrent", "DebtLongtermAndShorttermCombinedAmount"}
+)
+DEBT_RECENT_DAYS = 400
+# Annual long-term debt for the rank's ROIC proxy and the statements table (unchanged basis).
+ANNUAL_LTD_TAGS = ["LongTermDebtNoncurrent", "LongTermDebt"]
 
 
 class SecError(Exception):
@@ -102,7 +170,9 @@ def _get_bytes(url: str, retries: int = 4, max_bytes: int | None = None) -> byte
             if e.code == 404:
                 raise SecError(f"SEC 404 for {url.rsplit('/', 1)[-1]}") from None
             err = e
-        except (urllib.error.URLError, TimeoutError) as e:
+        except (urllib.error.URLError, TimeoutError, OSError, http.client.HTTPException) as e:
+            # OSError/HTTPException: ConnectionResetError or IncompleteRead raised during r.read()
+            # used to escape SecError and kill the ticker's whole screen row.
             err = e
     raise SecError(f"SEC request failed after {retries} tries: {type(err).__name__}")
 
@@ -262,10 +332,34 @@ class Fundamentals:
     da_ttm: float | None = None
     cash_and_st_investments: float | None = None
     debt: float | None = None
+    debt_includes_finance_leases: bool = False
+    operating_income_is_pretax: bool = False  # no OperatingIncomeLoss line; pre-tax income used
+    interest_ttm: float | None = None  # only set when operating income is pre-tax income
     notes: list[str] = field(default_factory=list)
 
 
-def extract(ticker: str, cik: int | None, facts: dict) -> Fundamentals:
+# Tags nearly every 10-Q/10-K carries: their newest period is the newest period the company filed.
+FRESHNESS_TAGS = ["Assets", "NetIncomeLoss", "ProfitLoss", "StockholdersEquity", "NetCashProvidedByUsedInOperatingActivities"]
+PERIODIC_FORMS = ("10-Q", "10-K", "10-Q/A", "10-K/A", "10-KT")
+STALE_QUARTER_GAP_DAYS = 45  # revenue quarter this far behind the newest filed period = tag changed
+STALE_QUARTER_MAX_AGE_DAYS = 200  # fallback: a non-accelerated filer's latest quarter can be ~180 days old
+
+
+def _newest_filed_period(gaap: dict) -> str | None:
+    ends = [r["end"] for _, r in _rows(gaap, FRESHNESS_TAGS) if r.get("form") in PERIODIC_FORMS and "end" in r]
+    return max(ends, default=None)
+
+
+def _stale_quarter_reason(gaap: dict, end: str, today: dt.date) -> str | None:
+    newest = _newest_filed_period(gaap)
+    if newest and (dt.date.fromisoformat(newest) - dt.date.fromisoformat(end)).days > STALE_QUARTER_GAP_DAYS:
+        return f"latest SEC revenue quarter {end} is older than the newest filed period {newest} (revenue tag changed?)"
+    if (today - dt.date.fromisoformat(end)).days > STALE_QUARTER_MAX_AGE_DAYS:
+        return f"latest SEC quarter {end} is more than {STALE_QUARTER_MAX_AGE_DAYS} days old"
+    return None
+
+
+def extract(ticker: str, cik: int | None, facts: dict, today: dt.date | None = None) -> Fundamentals:
     gaap = facts.get("facts", {}).get("us-gaap")
     if not gaap:
         return Fundamentals(
@@ -289,6 +383,12 @@ def extract(ticker: str, cik: int | None, facts: dict) -> Fundamentals:
     else:
         f.notes.append("revenue: latest and year-ago quarters come from different tags (check)")
     f.quarter_end = end
+    stale = _stale_quarter_reason(gaap, end, today or dt.date.today())
+    if stale:
+        # G1/G2/G3/G5 must not be scored on an old quarter (APA 2021, BNY 2018, DUK Q1 vs a Q3 10-Q).
+        f.source = f"UNVERIFIED: {stale}"
+        f.notes.append(stale)
+        return f
     f.revenue_q = rev[end]
     e = dt.date.fromisoformat(end)
     prior = [k for k in rev if abs((e - dt.date.fromisoformat(k)).days - 364) <= 10]
@@ -298,7 +398,11 @@ def extract(ticker: str, cik: int | None, facts: dict) -> Fundamentals:
         pre = quarterly(gaap, PRETAX_TAGS)
         if end in pre:
             oi = pre
+            f.operating_income_is_pretax = True
             f.notes.append("operating income = pre-tax income (no OperatingIncomeLoss tag)")
+            interest, _ = first_quarterly(gaap, INTEREST_TAGS)
+            ti = ttm(interest) if interest else None
+            f.interest_ttm = ti[0] if ti and ti[1] == end else None
         else:
             f.notes.append("no operating income for latest quarter")
     f.operating_income_q = oi.get(end)
@@ -306,7 +410,9 @@ def extract(ticker: str, cik: int | None, facts: dict) -> Fundamentals:
     f.revenue_ttm = t[0] if t and t[1] == end else None
     t = ttm(oi)
     f.operating_income_ttm = t[0] if t and t[1] == end else None
-    ocf = quarterly(gaap, OCF_TAGS)
+    ocf, ocf_tag = first_quarterly(gaap, OCF_TAGS)
+    if ocf_tag and ocf_tag != OCF_TAGS[0]:
+        f.notes.append(f"OCF tag {ocf_tag}")
     capex, capex_tag = first_quarterly(gaap, CAPEX_TAGS)
     if ocf and capex:
         fcf_q = {k: ocf[k] - capex[k] for k in ocf if k in capex}
@@ -320,40 +426,173 @@ def extract(ticker: str, cik: int | None, facts: dict) -> Fundamentals:
     da, _ = first_quarterly(gaap, DA_TAGS)
     t = ttm(da) if da else None
     f.da_ttm = t[0] if t and t[1] == end else None
-    cash = instants(gaap, CASH_TAGS)
-    sti = instants(gaap, ST_INVEST_TAGS)
-    if end in cash:
-        f.cash_and_st_investments = cash[end][0] + (sti[end][0] if end in sti else 0.0)
-    f.debt = _debt_at(gaap, end, f.notes)
+    f.cash_and_st_investments = _cash_at(gaap, end, f.notes)
+    f.debt, debt_tag = _resolve_debt(gaap, end, f.notes)
+    f.debt_includes_finance_leases = debt_tag in _LEASE_INCLUSIVE
     return f
 
 
-def _debt_at(gaap: dict, end: str, notes: list[str]) -> float | None:
-    """Total debt (excl. leases) at `end`; None if unknown.
+def _at(gaap: dict, tag: str, end: str) -> float | None:
+    v = instants(gaap, [tag]).get(end)
+    return v[0] if v else None
 
-    noncurrent + DebtCurrent if filed, else noncurrent + current parts.
-    If the company has filed no debt tag for over a year, debt is assumed 0
-    and the assumption is noted (e.g. after converts are retired).
+
+def _cash_at(gaap: dict, end: str, notes: list[str]) -> float | None:
+    """Cash + short-term investments at `end`; None if no cash figure is filed."""
+    cash = next((v for t in CASH_TAGS if (v := _at(gaap, t, end)) is not None), None)
+    if cash is None:
+        total = next((v for t in CASH_AND_ST_TOTAL_TAGS if (v := _at(gaap, t, end)) is not None), None)
+        if total is not None:
+            notes.append("cash = CashCashEquivalentsAndShortTermInvestments")
+        return total
+    sti = next((v for t in ST_INVEST_TAGS if (v := _at(gaap, t, end)) is not None), None)
+    if sti is None and any(
+        ins and _within(max(ins), end, DEBT_RECENT_DAYS)
+        for ins in (instants(gaap, [t]) for t in ST_INVEST_TAGS + ST_INVEST_SIGNAL_TAGS)
+    ):
+        notes.append("marketable securities not captured at quarter end; net debt may be overstated")
+    return cash + (sti or 0.0)
+
+
+def _within(day: str, end: str, days: int) -> bool:
+    return 0 <= (dt.date.fromisoformat(end) - dt.date.fromisoformat(day)).days <= days
+
+
+def _current_debt(gaap: dict, end: str, noncur_tag: str, noncur: float) -> float:
+    """Current debt to pair with `noncur_tag`.
+
+    DebtCurrent is all current debt by definition, so it wins when it is at least the family's own
+    current tag (HPE). Some filers put only current LTD in DebtCurrent and the full line, CP included,
+    in LTDACLOCurrent (PH); then the family tag is used. CommercialPaper/ShortTermBorrowings are added
+    to a family tag unless LongTermDebt shows they are already inside it, or they equal it (one line
+    tagged twice).
+
+    DebtLongtermAndShorttermCombinedAmount is not used as a total or a cap: in the Dec 2026 cache it is
+    not the balance-sheet debt (AVGO 58.8 vs 57.2 LongTermDebt; VLO 8.6 vs 11.0 debt and finance
+    leases; SMCI 4.0 vs 4.7 ConvertibleLongTermNotesPayable), so it can be neither.
     """
-    noncur = next((instants(gaap, [t])[end][0] for t in DEBT_NONCURRENT_TAGS if end in instants(gaap, [t])), None)
-    tot = instants(gaap, [DEBT_CURRENT_TOTAL])
-    if end in tot:
-        cur = tot[end][0]
+    fam_tag = _FAMILY_CURRENT[noncur_tag]
+    fam = _at(gaap, fam_tag, end)
+    if fam is None and fam_tag != "LongTermDebtCurrent":
+        fam = _at(gaap, "LongTermDebtCurrent", end)
+    dc = _at(gaap, DEBT_CURRENT_TOTAL, end)
+    if dc is not None and (fam is None or dc >= fam):
+        return dc
+    fam = fam or 0.0
+    # A CP/STB fact equal to the family line is the same balance-sheet line tagged twice
+    # (ICE "Short-term debt" 2,959 = LongTermDebtCurrent 2,959; DVN, LITE), not extra debt.
+    extras = sum(
+        v for t in SHORT_TERM_EXTRA_TAGS
+        if (v := _at(gaap, t, end)) is not None and not (fam and abs(v - fam) <= 0.001 * fam)
+    )
+    ltd = _at(gaap, LTD_INCL_CURRENT, end)
+    if extras and ltd is not None:
+        cur_ltd = ltd - noncur  # current maturities implied by LongTermDebt
+        if abs((fam - cur_ltd) - extras) <= 0.05 * extras:
+            return fam  # family line already includes CP/STB (PH "notes payable and current LTD")
+    return fam + extras
+
+
+def _resolve_debt(gaap: dict, end: str, notes: list[str]) -> tuple[float | None, str | None]:
+    """Total debt at `end` and the tag it rests on; (None, None) if unknown.
+
+    Order (first that has a fact at `end` wins, combinations never overlap):
+      1. DebtAndCapitalLeaseObligations (all debt), or LTDACLO-IncludingCurrentMaturities + CP/STB
+      2. noncurrent (LongTermDebtNoncurrent | LTDACLO) + current (see _current_debt)
+      3. LongTermDebt (already includes current maturities) + CP, + DebtCurrent beyond LongTermDebtCurrent
+      4. convertible / notes pairs, then notes totals, + CP/STB
+    Debt is assumed 0 only when NO debt-like tag has a fact within ~400 days of `end`.
+    """
+    extras = sum(v for t in SHORT_TERM_EXTRA_TAGS if (v := _at(gaap, t, end)) is not None)
+    # Steps 1 and 2 can both resolve; the larger wins, because some filers put only the noncurrent
+    # figure under a "total" tag (CEG: DebtAndCapitalLeaseObligations == LongTermDebtNoncurrent).
+    cands: list[tuple[float, str]] = []
+    for t in DEBT_TOTAL_TAGS:
+        if (v := _at(gaap, t, end)) is not None:
+            cands.append((v, t))
+            break
     else:
-        parts = [instants(gaap, [t]) for t in DEBT_CURRENT_PARTS]
-        cur = sum(p[end][0] for p in parts if end in p)
-    if noncur is not None or cur:
-        return (noncur or 0.0) + cur
-    last = max((max(instants(gaap, [t])) for t in ALL_DEBT_TAGS if instants(gaap, [t])), default=None)
-    if last is None:
-        notes.append("no debt ever reported; debt assumed 0")
-        return 0.0
-    days = (dt.date.fromisoformat(end) - dt.date.fromisoformat(last)).days
-    if days > 365:
+        for t in LTD_TOTAL_INCL_CURRENT_TAGS:
+            if (v := _at(gaap, t, end)) is not None:
+                cands.append((v + extras, t))
+                break
+    for t in DEBT_NONCURRENT_TAGS:
+        if (v := _at(gaap, t, end)) is not None:
+            cands.append((v + _current_debt(gaap, end, t, v), t))
+            break
+    if cands:
+        return max(cands, key=lambda c: c[0])
+    if (ltd := _at(gaap, LTD_INCL_CURRENT, end)) is not None:
+        dc, ltdc = _at(gaap, DEBT_CURRENT_TOTAL, end), _at(gaap, "LongTermDebtCurrent", end)
+        if dc is not None:
+            short = max(0.0, dc - (ltdc or 0.0)) if ltdc is not None else 0.0
+            if ltdc is None:
+                notes.append("debt = LongTermDebt (DebtCurrent not added: overlap unknown)")
+        else:
+            short = extras
+        return ltd + short, LTD_INCL_CURRENT
+    for nc_tag, c_tags in NOTES_PAIRS:
+        nc = _at(gaap, nc_tag, end)
+        c_tag = next((t for t in c_tags if _at(gaap, t, end) is not None), None)
+        c = _at(gaap, c_tag, end) if c_tag else None
+        if nc is None and (c is None or _live_debt_dates(gaap, end, [nc_tag])):
+            # A current-only fact while the noncurrent tag is still live would drop the long-term
+            # notes (ORCL: NotesPayableCurrent at quarter end, LongTermNotesPayable only at FY end).
+            continue
+        notes.append(f"debt from {nc_tag}" + (f" + {c_tag}" if c_tag else ""))
+        return (nc or 0.0) + (c or 0.0) + extras, nc_tag
+    for t in NOTES_TOTAL_TAGS:
+        if (v := _at(gaap, t, end)) is not None:
+            notes.append(f"debt from {t}")
+            return v + extras, t
+    # Current-only debt (WDC: noncurrent went to 0, the rest is due within a year).
+    cur_only = next(
+        (v for t in (DEBT_CURRENT_TOTAL, "LongTermDebtCurrent", "LongTermDebtAndCapitalLeaseObligationsCurrent")
+         if (v := _at(gaap, t, end)) is not None),
+        None,
+    )
+    noncur_last = [
+        ins[max(k for k in ins if k <= end)][0]
+        for t in DEBT_NONCURRENT_TAGS
+        if (ins := instants(gaap, [t])) and any(k <= end for k in ins)
+    ]
+    if cur_only is not None and all(v == 0 for v in noncur_last):
+        notes.append("debt = current portion only (noncurrent debt last reported as 0)")
+        return cur_only + (extras if cur_only == _at(gaap, "LongTermDebtCurrent", end) else 0.0), None
+    # A tag counts as live debt only if its latest fact (up to `end`) is nonzero: a trailing 0
+    # means the debt was retired (MNST, SHOP after its converts matured).
+    live = _live_debt_dates(gaap, end, ALL_DEBT_TAGS)
+    if extras:
+        # Only short-term borrowings filed, but long-term debt may sit under an unknown tag.
+        others = _live_debt_dates(gaap, end, [t for t in ALL_DEBT_TAGS if t not in SHORT_TERM_EXTRA_TAGS])
+        if any(_within(k, end, DEBT_RECENT_DAYS) for k in others):
+            notes.append("debt unknown at quarter end (only short-term borrowings filed)")
+            return None, None
+        return extras, "ShortTermBorrowings"
+    if not live:
+        ever = any(instants(gaap, [t]) for t in ALL_DEBT_TAGS)
+        notes.append("latest debt facts are 0; debt assumed 0" if ever else "no debt ever reported; debt assumed 0")
+        return 0.0, None
+    last = max(live)
+    if not _within(last, end, DEBT_RECENT_DAYS):
         notes.append(f"no debt reported since {last}; debt assumed 0")
-        return 0.0
+        return 0.0, None
     notes.append("debt unknown at quarter end")
-    return None
+    return None, None
+
+
+def _live_debt_dates(gaap: dict, end: str, tags: list[str]) -> list[str]:
+    out = []
+    for t in tags:
+        ins = {k: v for k, v in instants(gaap, [t]).items() if k <= end}
+        if ins and ins[max(ins)][0] != 0:
+            out.append(max(ins))
+    return out
+
+
+def _debt_at(gaap: dict, end: str, notes: list[str]) -> float | None:
+    """Total debt at `end` (see _resolve_debt); kept for callers that need only the value."""
+    return _resolve_debt(gaap, end, notes)[0]
 
 
 def get_fundamentals(ticker: str) -> Fundamentals:
@@ -578,7 +817,7 @@ def annual_metrics(
             notes.append(f"no capex fact for {len(missing)} year(s); treated as 0")
 
     equity = _annual(gaap, EQUITY_TAGS, instant=True)
-    debt = _annual(gaap, DEBT_NONCURRENT_TAGS, instant=True)
+    debt = _annual(gaap, ANNUAL_LTD_TAGS, instant=True)
     if equity and oi:
         cap = list(equity.values())[-1][0] + (list(debt.values())[-1][0] if debt else 0.0)
         if cap > 0:
@@ -622,6 +861,9 @@ STATEMENT_FLOW_LINES: dict[str, tuple[list[str], str]] = {
     "revenue": (STATEMENT_REVENUE_TAGS, "USD"),
     "grossProfit": (["GrossProfit"], "USD"),
     "operatingIncome": (OPERATING_INCOME_TAGS, "USD"),
+    # Shown in place of operating income when a filer has no OperatingIncomeLoss line (LLY, KLAC,
+    # ETN): G2/G5 already use this fallback, the table labels it as pre-tax income.
+    "preTaxIncome": (PRETAX_TAGS, "USD"),
     "netIncome": (NET_INCOME_TAGS, "USD"),
     "epsDiluted": (["EarningsPerShareDiluted"], "USD/shares"),
     "ocf": (OCF_TAGS, "USD"),
@@ -633,7 +875,7 @@ STATEMENT_INSTANT_LINES: dict[str, list[str]] = {
     "totalAssets": ["Assets"],
     "totalLiabilities": ["Liabilities"],
     "equity": EQUITY_TAGS,
-    "debt": DEBT_NONCURRENT_TAGS,
+    "debt": ANNUAL_LTD_TAGS,
 }
 ANNUAL_PERIODS = 10
 QUARTERLY_PERIODS = 12

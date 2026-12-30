@@ -8,7 +8,6 @@ import type { PolicyScreen,
   StockPick,
   StockDetail,
   LiteStock,
-  MacroIndicator,
   MacroContext,
   NewsItem,
   Timeframe,
@@ -144,62 +143,9 @@ export function getMacroData(): MacroContext {
   return report.macro;
 }
 
-/**
- * Get macro indicators.
- */
-export function getMacroIndicators(): MacroIndicator[] {
-  return getMacroData().indicators;
-}
-
 // =============================================================================
 // Daily Briefing
 // =============================================================================
-
-/**
- * Format time remaining until an event.
- */
-export function formatTimeUntil(isoDateTime: string): string {
-  const eventTime = new Date(isoDateTime);
-  const now = new Date();
-  const diffMs = eventTime.getTime() - now.getTime();
-
-  if (diffMs < 0) return "Now";
-
-  const diffMins = Math.floor(diffMs / 60000);
-  const diffHours = Math.floor(diffMs / 3600000);
-  const diffDays = Math.floor(diffMs / 86400000);
-
-  if (diffDays > 0) {
-    const remainingHours = diffHours % 24;
-    return `${diffDays}d ${remainingHours}h`;
-  }
-  if (diffHours > 0) {
-    const remainingMins = diffMins % 60;
-    return `${diffHours}h ${remainingMins}m`;
-  }
-  return `${diffMins}m`;
-}
-
-/**
- * Format event time for display in user's local timezone.
- */
-export function formatEventTime(isoDateTime: string): string {
-  const date = new Date(isoDateTime);
-  return date.toLocaleTimeString(undefined, {
-    hour: "numeric",
-    minute: "2-digit",
-    hour12: true,
-  });
-}
-
-/**
- * Format percentage with sign.
- * Note: Backtest values are already in percentage form (e.g., 7.61 means 7.61%, not 0.0761).
- */
-export function formatPercent(value: number, decimals: number = 1): string {
-  const sign = value >= 0 ? "+" : "";
-  return `${sign}${value.toFixed(decimals)}%`;
-}
 
 // =============================================================================
 // News
@@ -208,62 +154,6 @@ export function formatPercent(value: number, decimals: number = 1): string {
 // =============================================================================
 // Smart Money
 // =============================================================================
-
-/**
- * Format smart money signal strength as percentage.
- */
-export function formatSignalStrength(strength: number): string {
-  return `${Math.round(strength * 100)}%`;
-}
-
-/**
- * Get signal strength level.
- */
-export function getSignalStrengthLevel(strength: number): "strong" | "moderate" | "weak" {
-  if (strength >= 0.7) return "strong";
-  if (strength >= 0.4) return "moderate";
-  return "weak";
-}
-
-/**
- * Format shares for display.
- */
-export function formatShares(shares: number): string {
-  if (shares >= 1e9) return `${(shares / 1e9).toFixed(2)}B`;
-  if (shares >= 1e6) return `${(shares / 1e6).toFixed(2)}M`;
-  if (shares >= 1e3) return `${(shares / 1e3).toFixed(1)}K`;
-  return shares.toLocaleString();
-}
-
-/**
- * Format hedge fund action for display.
- */
-export function formatHedgeFundAction(action: string): { label: string; color: string; icon: string } {
-  switch (action) {
-    case "new":
-      return { label: "New Position", color: "text-success", icon: "🆕" };
-    case "increased":
-      return { label: "Increased", color: "text-success", icon: "📈" };
-    case "decreased":
-      return { label: "Decreased", color: "text-danger", icon: "📉" };
-    case "sold":
-      return { label: "Sold", color: "text-danger", icon: "🚫" };
-    default:
-      return { label: "Unchanged", color: "text-text-secondary", icon: "➡️" };
-  }
-}
-
-/**
- * Format amount range for congress trades.
- */
-export function formatAmountRange(low: number, high: number): string {
-  const formatAmount = (n: number) => {
-    if (n >= 1e6) return `$${(n / 1e6).toFixed(1)}M`;
-    if (n >= 1e3) return `$${(n / 1e3).toFixed(0)}K`;
-    return `$${n}`;
-  };
-  return `${formatAmount(low)} - ${formatAmount(high)}`;
-}
 
 // =============================================================================
 // Summary & Stats
@@ -301,48 +191,12 @@ export function formatRelativeTime(isoDate: string): string {
 }
 
 /**
- * Format conviction score as percentage.
- */
-export function formatConviction(score: number): string {
-  return `${Math.round(score * 100)}%`;
-}
-
-/**
- * Get conviction level label.
- */
-export function getConvictionLevel(score: number): "high" | "medium" | "low" {
-  if (score >= 0.7) return "high";
-  if (score >= 0.4) return "medium";
-  return "low";
-}
-
-/**
  * Format price change with sign.
  */
 export function formatChange(change: number, isPercent = false): string {
   const sign = change >= 0 ? "+" : "";
   const suffix = isPercent ? "%" : "";
   return `${sign}${change.toFixed(2)}${suffix}`;
-}
-
-/**
- * Format large numbers (market cap, volume).
- */
-export function formatLargeNumber(num: number | null | undefined): string {
-  if (num === null || num === undefined) return "-";
-  if (num >= 1e12) return `$${(num / 1e12).toFixed(2)}T`;
-  if (num >= 1e9) return `$${(num / 1e9).toFixed(2)}B`;
-  if (num >= 1e6) return `$${(num / 1e6).toFixed(2)}M`;
-  if (num >= 1e3) return `$${(num / 1e3).toFixed(2)}K`;
-  return `$${num.toFixed(2)}`;
-}
-
-/**
- * Format price.
- */
-export function formatPrice(price: number | null | undefined): string {
-  if (price === null || price === undefined) return "-";
-  return `$${price.toFixed(2)}`;
 }
 
 // =============================================================================

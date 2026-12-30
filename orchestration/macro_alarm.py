@@ -30,9 +30,20 @@ def _fetch_fred(series_ids: list[str]) -> tuple[dict, list[str]]:
 
 
 def _fetch_prices(ticker: str) -> list[tuple[datetime, float]]:
+    """1y of daily closes for the rule C market signal, through the paced, counted Yahoo helper
+    (same retry/backoff and circuit breaker as the policy screen). Used in memory only: the public
+    report carries whether the drawdown signal fired, never the price or drawdown value."""
     import yfinance as yf
 
-    hist = yf.Ticker(ticker).history(period="13mo", auto_adjust=True)["Close"].dropna()
+    from orchestration.policy_screen import _yahoo_call
+
+    def _closes():
+        hist = yf.Ticker(ticker).history(period="1y", auto_adjust=True)["Close"].dropna()
+        if hist.empty:
+            raise RuntimeError("empty price history")
+        return hist
+
+    hist = _yahoo_call(f"{ticker} history", _closes)
     return [
         (ts.to_pydatetime().replace(tzinfo=None), float(v)) for ts, v in hist.items()
     ]
@@ -55,7 +66,8 @@ def build_macro_alarm(
         try:
             prices = _fetch_prices(cfg["rule_c"]["market_ticker"])
         except Exception as e:
-            prices, errors = [], errors + [f"{cfg['rule_c']['market_ticker']}: {e}"]
+            # Missing market input -> evaluate() reports INCOMPLETE with "Missing input(s): VTI".
+            prices, errors = [], errors + [f"{cfg['rule_c']['market_ticker']}: price fetch failed ({type(e).__name__})"]
         result = evaluate(series, prices, cfg, today=datetime.now()).to_dict()
         result["errors"] = errors
         result["generatedAt"] = datetime.now(timezone.utc).isoformat(timespec="seconds")

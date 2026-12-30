@@ -116,9 +116,37 @@ def test_yahoo_partial_failure_keeps_other_sections(monkeypatch):
     ps._HISTORY["AAA"] = [(pd.Timestamp("2016-01-01").to_pydatetime(), 1.0)]
     errors: list[str] = []
     out = ps._yahoo("AAA", errors, known={"market_cap": 5e10, "price": 9.0})
-    assert errors == ["Yahoo: info YFRateLimitError"]
+    # An empty earnings frame is a counted vendor failure (truth-11), not a silent UNKNOWN.
+    assert errors == ["Yahoo: info YFRateLimitError", "Yahoo: earnings RuntimeError"]
     assert out["prices"] and out["market_cap"] == 5e10 and out["price"] == 9.0
     assert _FakeTicker.history_calls == 0
+
+
+def _earnings_ticker(n_reported):
+    idx = pd.date_range(end="2026-10-28", periods=n_reported, freq="91D")
+
+    class T(_FakeTicker):
+        @property
+        def info(self):
+            return {}
+
+        def get_earnings_dates(self, limit):
+            return pd.DataFrame({"Reported EPS": [1.0] * n_reported, "Surprise(%)": [5.0] * n_reported}, index=idx)
+
+    return T
+
+
+@pytest.mark.parametrize("n,years,partial", [(5, 11, True), (8, 11, False), (5, 1.5, False)])
+def test_partial_earnings_history_is_an_error_unless_recent_ipo(monkeypatch, n, years, partial):
+    import yfinance as yf
+
+    monkeypatch.setattr(yf, "Ticker", _earnings_ticker(n))
+    start = pd.Timestamp("2026-12-29") - pd.Timedelta(days=int(365.25 * years))
+    ps._HISTORY["BBB"] = [(start.to_pydatetime(), 1.0), (pd.Timestamp("2026-12-29").to_pydatetime(), 2.0)]
+    errors: list[str] = []
+    out = ps._yahoo("BBB", errors)
+    assert len(out["eps_surprises"]) == n
+    assert (f"Yahoo: earnings partial ({n})" in errors) is partial
 
 
 def _row(t, verdict="PASS", **kw):

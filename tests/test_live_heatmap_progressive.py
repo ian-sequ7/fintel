@@ -44,6 +44,9 @@ def test_quotes_return_before_caps_are_fetched(hm, monkeypatch):
         assert out["capsPending"] is True
     finally:
         gate.set()
+        # Wait for the background caps refresh to finish while LOCAL_CAPS is still patched.
+        with hm._hm_job_lock:
+            pass
 
 
 def test_cached_caps_of_any_age_are_used(hm, monkeypatch):
@@ -104,3 +107,21 @@ def test_caps_refresh_updates_cached_rows(hm, monkeypatch):
         pass
     again = hm.get("heatmap", None, {})
     assert again["rows"][0]["marketCap"] == 9e9 and again["capsPending"] is False
+
+
+def test_cold_caps_refill_is_bounded_and_stalest_first(tmp_path, monkeypatch):
+    monkeypatch.setattr(ls, "LOCAL_CAPS", tmp_path / "caps.json")
+    monkeypatch.setattr(ls, "CAPS_MAX_PER_REFILL", 3)
+    ls.LOCAL_CAPS.write_text(json.dumps({"OLD": [1.0, 1e9], "NEW": [5.0, 2e9]}))
+    fetched = []
+
+    class T:
+        def __init__(self, sym):
+            fetched.append(sym)
+            self.fast_info = {"marketCap": 5e9}
+
+    monkeypatch.setattr(ls, "yf", SimpleNamespace(Ticker=T))
+    ls._live_caps(["A", "B", "NEW", "OLD", "C"], now=10 * ls.CAPS_TTL)
+    assert len(fetched) == 3
+    assert set(fetched) == {"A", "B", "C"}  # never-fetched first (age 0), then stalest
+    assert "NEW" not in fetched

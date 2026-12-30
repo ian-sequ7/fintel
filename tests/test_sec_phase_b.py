@@ -346,7 +346,9 @@ def test_build_shard_is_incremental(monkeypatch, tmp_path):
     again = sec_shards.build_shard("AAA", 1, prev, AS_OF + dt.timedelta(days=1), None, False)
     assert counters == {"facts": 1, "form4": 1}
     assert again["generatedAt"] == prev["generatedAt"]
-    assert sec_shards.write_shard(again, tmp_path) is False or again["insiders"]["asOf"] != prev["insiders"]["asOf"]
+    # CR-9: a new day with unchanged content must not rewrite the file (insiders.asOf kept).
+    assert sec_shards.write_shard(again, tmp_path) is False
+    assert again["insiders"]["asOf"] == prev["insiders"]["asOf"]
     # A new Form 4 and a new 10-Q: only the new accession is fetched, facts are refetched.
     sub2 = _sub(form4=(("0001-26-000001", "2026-12-20"), ("0001-26-000002", "2026-12-24")), tenq="0000-26-000200")
     _patch_sec(monkeypatch, sub2, counters)
@@ -444,3 +446,23 @@ def test_statements_eps_single_restatement_is_not_a_split():
     rows = [_eps(2018, 12.0, "2019-02-01"), _eps(2019, 4.0, "2019-02-01"),
             _eps(2018, 3.0, "2020-02-01"), _eps(2019, 4.0, "2020-02-01")]
     assert sec_facts.statements(_eps_facts(rows))["annual"]["lines"]["epsDiluted"] == [3.0, 4.0]
+
+
+def test_unscreened_ticker_loses_stale_gates_but_failed_screen_keeps_them(monkeypatch, tmp_path):
+    # CR-12: DTE kept G1 PASS from 2018 because a ticker absent from policy_rows fell back to
+    # the previous shard's gates forever.
+    counters = {"facts": 0, "form4": 0}
+    _patch_sec(monkeypatch, _sub(), counters)
+    monkeypatch.setattr(sec_facts, "ticker_cik_map", lambda: {"AAA": 1, "BBB": 2})
+    old = [{"code": "G1", "result": "PASS", "value": "+20%", "source": "SEC XBRL", "asOf": "2018-03-31"}]
+    for t in ("AAA", "BBB"):
+        shard = sec_shards.build_shard(t, 1, None, AS_OF, None, False, old)
+        sec_shards.write_shard(shard, tmp_path)
+    row = {"ticker": "AAA", "checks": [{"code": "G1", "result": "FAIL", "value": "+5%", "source": "SEC XBRL, quarter ended 2026-09-30", "as_of": "2026-09-30"}]}
+    sec_shards.build_shards(["AAA", "BBB"], shard_dir=tmp_path, with_holders=False, as_of=AS_OF, policy_rows=[row])
+    assert sec_shards.read_shard("AAA", tmp_path)["gates"][0]["result"] == "FAIL"
+    assert sec_shards.read_shard("BBB", tmp_path)["gates"] == []
+    # No screen this run (failed): previous gates stay.
+    sec_shards.write_shard({**sec_shards.read_shard("BBB", tmp_path), "gates": old}, tmp_path)
+    sec_shards.build_shards(["BBB"], shard_dir=tmp_path, with_holders=False, as_of=AS_OF, policy_rows=None)
+    assert sec_shards.read_shard("BBB", tmp_path)["gates"] == old

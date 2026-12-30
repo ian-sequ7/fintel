@@ -3,6 +3,7 @@
  * Smart money for one ticker: tracked-fund 13F positions (smartMoneyV2), NANC weight and the
  * 90-day insider summary (SEC Form 4 shard first, policy context as fallback). Context only (IPS rule 12).
  */
+import { _insiderBreakdown } from "../../data/insiderView";
 import Panel from "../primitives/Panel.astro";
 import { getSmartMoneyV2, quarterLabel } from "../../data/report";
 import {
@@ -51,6 +52,7 @@ const nanc = sm?.congress?.nanc ?? null;
 const nancHolding = nanc?.holdings.find((h) => h.ticker === ticker) ?? null;
 const ctx = policyRow?.context;
 const sec = shard?.insiders && !shard.insiders.error ? shard.insiders : null;
+const secBr = sec ? _insiderBreakdown(sec.rows ?? []) : null;
 const money = (v?: number | null) => (v == null ? "" : fmtCap(v));
 const latest = sm ? quarterLabel(sm.latestPeriod) : "";
 ---
@@ -145,7 +147,7 @@ const latest = sm ? quarterLabel(sm.latestPeriod) : "";
       <span class="text-text-secondary">Insiders, 90d</span>
       <span class="text-text-primary tabular-nums text-right">
         {sec
-          ? `${sec.summary.buys} buys${sec.summary.buyValue ? ` (${money(sec.summary.buyValue)})` : ""} · ${sec.summary.sells} sells${sec.summary.sellValue ? ` (${money(sec.summary.sellValue)})` : ""}`
+          ? `${sec.summary.buys} buys${sec.summary.buyValue ? ` (${money(sec.summary.buyValue)})` : ""}${secBr && secBr.clusterBuy ? " (cluster)" : ""} · ${secBr ? `${secBr.discretionarySells} discretionary + ${secBr.planSells} 10b5-1 sells` : `${sec.summary.sells} sells`}${sec.summary.sellValue ? ` (${money(sec.summary.sellValue)})` : ""}`
           : !policyRow
             ? "not screened"
             : !ctx

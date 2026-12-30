@@ -11,10 +11,12 @@ verdict is INCOMPLETE rather than a silent PASS.
 
 from __future__ import annotations
 
+import json
 import logging
 import time
 from collections import Counter
-from datetime import datetime, timezone
+from datetime import date, datetime, timezone
+from pathlib import Path
 
 from adapters import tiingo
 from adapters.sec_facts import get_fundamentals
@@ -25,21 +27,61 @@ from orchestration.longterm_rank import attach_ranks
 log = logging.getLogger(__name__)
 
 
+SHARD_DIR = Path(__file__).resolve().parent.parent / "frontend" / "public" / "data" / "sec"
+SHARD_GROWTH_MAX_AGE_DAYS = 200  # a non-accelerated filer's latest quarter can be ~180 days old
+_PRIORITY_INDICES = ("S&P 500", "NASDAQ-100", "Dow")
+
+
+def _shard_growth(ticker: str, today: date, shard_dir: Path = SHARD_DIR) -> tuple[float | None, float | None]:
+    """(y/y revenue growth of the latest quarter, TTM revenue) from the committed SEC shard.
+
+    SEC frames are calendar-aligned, so 52/53-week and non-calendar fiscal years (AVGO, CEG,
+    HEI...) are missing from them. The shard holds the company's own quarters. Used only when the
+    latest quarter ended within SHARD_GROWTH_MAX_AGE_DAYS and the prior-year quarter is the same
+    fiscal quarter (period end 364 +/- 10 days earlier); otherwise growth stays unknown."""
+    try:
+        q = json.loads((shard_dir / f"{ticker}.json").read_text())["financials"]["quarterly"]
+        periods, rev = q["periods"], q["lines"]["revenue"]
+    except (OSError, ValueError, KeyError, TypeError):
+        return None, None
+    known = [(date.fromisoformat(p), v) for p, v in zip(periods, rev) if v is not None]
+    if not known:
+        return None, None
+    end, latest = known[-1]
+    ttm = sum(v for _, v in known[-4:]) if len(known) >= 4 and (end - known[-4][0]).days <= 300 else None
+    if (today - end).days > SHARD_GROWTH_MAX_AGE_DAYS:
+        return None, ttm
+    prior = [v for d, v in known if abs((end - d).days - 364) <= 10]
+    if not prior or not prior[0] or prior[0] <= 0:
+        return None, ttm
+    return latest / prior[0] - 1, ttm
+
+
 def stage1_from_all_stocks(
     all_stocks: list[dict],
     cfg: dict | None = None,
     universe: list[str] | None = None,
+    universe_meta: dict[str, dict] | None = None,
+    today: date | None = None,
+    shard_dir: Path | None = None,
 ) -> tuple[list[str], dict]:
-    """Prefilter the S&P list (the heatmap's allStocks: marketCap + Yahoo revenueGrowth)
-    with SEC frames growth as a second opinion. Lenient on purpose: a name moves on if
-    EITHER source shows growth >= the prefilter bar, or both are missing.
+    """Prefilter the universe with SEC frames growth (calendar quarter), falling back to the
+    company's own quarters in its committed SEC shard. Lenient on purpose: a name moves on if
+    growth >= the prefilter bar, or growth is unknown.
 
-    `universe` (config/universe.json tickers) adds names allStocks lacks. They have no Yahoo
-    cap or growth here (the universe file stores none), so they rely on SEC frames growth and
-    compete for the max_stage2 cap on growth alone (see below)."""
+    `universe` (config/universe.json tickers) adds names allStocks lacks. `universe_meta`
+    (ticker -> universe row) supplies index membership and the `primary` share-class flag:
+    secondary classes (GOOG, BRK-A, MKC-V...) are not screened separately.
+
+    Admission under max_stage2 is deterministic: known growth first (fastest first), then
+    unknown growth by index membership (S&P 500 / NASDAQ-100 / Dow) and SEC TTM revenue size,
+    then ticker. Who was dropped, and why, is recorded per ticker in the stats."""
     from adapters.sec_facts import SecError, frames_revenue_growth, ticker_cik_map
 
     cfg = cfg or load_config()
+    today = today or datetime.now(timezone.utc).date()
+    shard_dir = shard_dir or SHARD_DIR
+    meta = universe_meta or {}
     min_cap = cfg["data"]["min_market_cap"]
     bar = cfg["universe"]["prefilter_min_revenue_growth"]
     try:
@@ -50,32 +92,56 @@ def stage1_from_all_stocks(
     have = {s.get("ticker") for s in all_stocks}
     extra = [{"ticker": t} for t in dict.fromkeys(universe or []) if t not in have]
     all_stocks = [*all_stocks, *extra]
-    keep, stats = [], {"universe": len(all_stocks), "universe_extra": len(extra), "below_size": 0, "below_growth": 0, "unknown_growth_kept": 0, "framesPeriod": period}
+    keep = []
+    stats = {
+        "universe": len(all_stocks),
+        "universe_extra": len(extra),
+        "below_size": 0,
+        "below_growth": 0,
+        "unknown_growth_kept": 0,
+        "growth_from_shards": 0,
+        "framesPeriod": period,
+        "belowGrowth": [],
+        "secondaryClassesSkipped": [],
+    }
     for s in all_stocks:
         t, cap = s.get("ticker"), s.get("marketCap")
         if not t:
+            continue
+        if meta.get(t, {}).get("primary") is False:
+            stats["secondaryClassesSkipped"].append(t)
             continue
         if cap is not None and cap < min_cap:
             stats["below_size"] += 1
             continue
         yg = (s.get("fundamentals") or {}).get("revenueGrowth")
         fg = frames.get(cikmap.get(t.upper().replace(".", "-"), -1))
-        known = [g for g in (yg, fg) if g is not None]
+        sg, ttm_rev = _shard_growth(t, today, shard_dir)
+        if fg is None and yg is None and sg is not None:
+            stats["growth_from_shards"] += 1
+        known = [g for g in (yg, fg if fg is not None else sg) if g is not None]
         if not known:
             stats["unknown_growth_kept"] += 1
         elif max(known) < bar:
             stats["below_growth"] += 1
+            stats["belowGrowth"].append(t)
             continue
-        keep.append((t, max(known) if known else None, cap or 0))
-    # Admission under the max_stage2 cap is by growth (known first, fastest first, cap breaks ties)
-    # so universe-only names, which have no Yahoo cap, are not starved by cap-known names. The
-    # admitted set is then ordered largest-known-cap first, unknown-growth last, for stable output.
+        indices = s.get("indices") or meta.get(t, {}).get("indices") or []
+        in_index = any(i in indices for i in _PRIORITY_INDICES)
+        keep.append((t, max(known) if known else None, cap or 0, in_index, ttm_rev or 0))
     limit = cfg["universe"]["max_stage2"]
-    admitted = sorted(keep, key=lambda r: (r[1] is None, -(r[1] or 0), -r[2]))[:limit]
-    admitted.sort(key=lambda r: (r[1] is None, -r[2], -(r[1] or 0)))
-    tickers = [t for t, _, _ in admitted]
+    ranked = sorted(keep, key=lambda r: (r[1] is None, -(r[1] or 0), not r[3], -r[4], -r[2], r[0]))
+    admitted, dropped = ranked[:limit], ranked[limit:]
+    # Stable output order: largest known cap first, unknown growth last.
+    admitted.sort(key=lambda r: (r[1] is None, -r[2], -(r[1] or 0), r[0]))
+    tickers = [r[0] for r in admitted]
     stats["stage2"] = len(tickers)
-    stats["stage2_dropped_by_cap"] = max(0, len(keep) - len(tickers))
+    stats["stage2_dropped_by_cap"] = len(dropped)
+    stats["maxStage2"] = limit
+    stats["droppedByCap"] = sorted(r[0] for r in dropped)
+    stats["droppedByCapUnknownGrowth"] = sorted(r[0] for r in dropped if r[1] is None)
+    stats["belowGrowth"].sort()
+    stats["secondaryClassesSkipped"].sort()
     return tickers, stats
 
 
@@ -138,14 +204,19 @@ def _is_rate_limit(e: Exception) -> bool:
     return type(e).__name__ == "YFRateLimitError" or "Too Many Requests" in text or "429" in text
 
 
-def _yahoo_call(label: str, fn):
-    """One paced Yahoo call with bounded retry/backoff on rate limits. Counts every outcome."""
-    st = YSTATS
+def _yahoo_call(label: str, fn, stats: "_YahooStats | None" = None, backoff: tuple[float, ...] | None = None):
+    """One paced Yahoo call with bounded retry/backoff on rate limits. Counts every outcome.
+
+    `stats`/`backoff` default to the pipeline's module-wide YSTATS and BACKOFF_S. The local
+    sidecar passes its own per-request stats and short backoffs, so a breaker tripped by one
+    request never disables later ones and retries fit its request timeout."""
+    st = stats if stats is not None else YSTATS
+    waits = BACKOFF_S if backoff is None else backoff
     if st.tripped:
         raise YahooSkipped("Yahoo skipped: rate-limit circuit breaker open")
     if st.deadline is not None and time.monotonic() > st.deadline:
         raise YahooSkipped("Yahoo skipped: stage-2 time budget spent")
-    for attempt in range(len(BACKOFF_S) + 1):
+    for attempt in range(len(waits) + 1):
         wait = PACE_S - (time.monotonic() - st._last_call)
         if wait > 0:
             _sleep(wait)
@@ -155,9 +226,9 @@ def _yahoo_call(label: str, fn):
             result = fn()
         except Exception as e:
             st.record_failure(label, e)
-            if _is_rate_limit(e) and attempt < len(BACKOFF_S):
+            if _is_rate_limit(e) and attempt < len(waits):
                 st.retries += 1
-                _sleep(BACKOFF_S[attempt])
+                _sleep(waits[attempt])
                 continue
             st.consecutive_failures += 1
             if _is_rate_limit(e) and st.consecutive_failures >= BREAKER_AFTER:
@@ -204,7 +275,13 @@ def prefetch_histories(tickers: list[str]) -> int:
     return len(_HISTORY)
 
 
-def _yahoo(ticker: str, errors: list[str] | None = None, known: dict | None = None) -> dict:
+def _yahoo(
+    ticker: str,
+    errors: list[str] | None = None,
+    known: dict | None = None,
+    stats: "_YahooStats | None" = None,
+    backoff: tuple[float, ...] | None = None,
+) -> dict:
     """Each Yahoo section fails independently: a dead info() no longer costs the history,
     estimates or EPS record. Failures are appended to `errors` as "Yahoo: <section> <Type>"."""
     import yfinance as yf
@@ -216,7 +293,7 @@ def _yahoo(ticker: str, errors: list[str] | None = None, known: dict | None = No
 
     def attempt(section: str, fn):
         try:
-            return _yahoo_call(section, fn)
+            return _yahoo_call(section, fn, stats, backoff)
         except Exception as e:
             errors.append(f"Yahoo: {section} {type(e).__name__}")
             return None
@@ -261,7 +338,8 @@ def _yahoo(ticker: str, errors: list[str] | None = None, known: dict | None = No
     def surprises():
         ed = y.get_earnings_dates(limit=16)
         if ed is None or not len(ed):
-            return None
+            # An empty frame is a vendor failure, not "no record": raise so it is counted.
+            raise RuntimeError("empty earnings history")
         col = next(c for c in ed.columns if "Surprise" in c)
         rep = ed[ed["Reported EPS"].notna()].sort_index(ascending=False)
         return [float(v) / 100 for v in rep[col].dropna().tolist()][:8]
@@ -269,7 +347,56 @@ def _yahoo(ticker: str, errors: list[str] | None = None, known: dict | None = No
     eps = attempt("earnings", surprises)
     if eps is not None:
         out["eps_surprises"] = eps
+        # Fewer than 8 quarters for a name with 2+ years of trading is a partial response (MSFT's
+        # G6 was UNKNOWN with 8/8 beats available). A recent IPO's short record is not an error.
+        years = (prices[-1][0] - prices[0][0]).days / 365.25 if prices else 0.0
+        if len(eps) < 8 and years >= 2.2:
+            errors.append(f"{EARNINGS_PARTIAL} ({len(eps)})")
     return out
+
+
+# Note (not a section failure) for a short earnings record; G6 still counts what was returned.
+EARNINGS_PARTIAL = "Yahoo: earnings partial"
+
+
+# --- SEC access in stage 2: a hung or failing SEC must not run the job into its 60-min timeout
+# (report.json is written only after stage 2). Each URL can take ~170 s worst case.
+SEC_BREAKER_AFTER = 8  # consecutive SEC request failures -> skip SEC for the rest of the run
+SEC_STAGE2_BUDGET_S = 30 * 60
+
+
+class _SecStats:
+    def __init__(self) -> None:
+        self.reset()
+
+    def reset(self) -> None:
+        self.consecutive_failures = 0
+        self.failures = 0
+        self.tripped = False
+        self.deadline: float | None = None
+
+
+SECSTATS = _SecStats()
+
+
+def _sec_fundamentals(ticker: str):
+    from adapters.sec_facts import Fundamentals
+
+    st = SECSTATS
+    if st.tripped:
+        return Fundamentals(ticker, None, f"UNVERIFIED: SEC skipped (circuit breaker open after {SEC_BREAKER_AFTER} failed requests)")
+    if st.deadline is not None and time.monotonic() > st.deadline:
+        return Fundamentals(ticker, None, "UNVERIFIED: SEC skipped (stage-2 SEC time budget spent)")
+    f = get_fundamentals(ticker)
+    if f.source.startswith("UNVERIFIED: SEC request failed") or f.source.startswith("UNVERIFIED: SEC returned invalid JSON"):
+        st.failures += 1
+        st.consecutive_failures += 1
+        if st.consecutive_failures >= SEC_BREAKER_AFTER:
+            st.tripped = True
+            _say(f"WARNING SEC circuit breaker open after {st.consecutive_failures} failed requests; skipping SEC for the rest of the run")
+    else:
+        st.consecutive_failures = 0
+    return f
 
 
 def _gather_inputs(ticker: str, known: dict | None = None) -> tuple[ScreenInputs, list[str]]:
@@ -280,7 +407,7 @@ def _gather_inputs(ticker: str, known: dict | None = None) -> tuple[ScreenInputs
             setattr(x, k, v)
     except Exception as e:  # defensive: _yahoo isolates its own sections
         errors.append(f"Yahoo: {type(e).__name__}")
-    f = get_fundamentals(ticker)
+    f = _sec_fundamentals(ticker)
     x.fundamentals_source = f.source
     for k in (
         "quarter_end",
@@ -295,6 +422,9 @@ def _gather_inputs(ticker: str, known: dict | None = None) -> tuple[ScreenInputs
         "da_ttm",
         "cash_and_st_investments",
         "debt",
+        "debt_includes_finance_leases",
+        "operating_income_is_pretax",
+        "interest_ttm",
     ):
         setattr(x, k, getattr(f, k))
     x.fundamentals_notes = list(f.notes)
@@ -356,6 +486,8 @@ def run_screen(
     started = time.monotonic()
     if YSTATS.deadline is None:
         YSTATS.deadline = started + STAGE2_BUDGET_S
+    if SECSTATS.deadline is None:
+        SECSTATS.deadline = started + SEC_STAGE2_BUDGET_S
     _say(f"stage 2: {len(tickers)} tickers; stage1={stage1 or {}}")
     for t in tickers:
         try:
@@ -428,18 +560,23 @@ def run_screen(
     }
 
 
-def build_policy_screen(all_stocks: list[dict], universe: list[str] | None = None) -> dict:
+def build_policy_screen(
+    all_stocks: list[dict],
+    universe: list[str] | None = None,
+    universe_meta: dict[str, dict] | None = None,
+) -> dict:
     """Stage 1 + stage 2 for the pipeline. Never raises."""
     try:
         cfg = load_config()
-        tickers, stats = stage1_from_all_stocks(all_stocks, cfg, universe)
-        _say(f"stage 1: {stats}")
+        tickers, stats = stage1_from_all_stocks(all_stocks, cfg, universe, universe_meta)
+        _say(f"stage 1: { {k: v for k, v in stats.items() if not isinstance(v, list)} }")
         known = {
             s["ticker"]: {"market_cap": s.get("marketCap"), "price": s.get("currentPrice"), "sector": s.get("sector")}
             for s in all_stocks
             if s.get("ticker") and (s.get("marketCap") or s.get("currentPrice"))
         }
         YSTATS.reset()
+        SECSTATS.reset()
         t0 = time.monotonic()
         YSTATS.deadline = t0 + STAGE2_BUDGET_S
         n_hist = prefetch_histories(tickers)  # network lives here, not in run_screen (pure + testable)
