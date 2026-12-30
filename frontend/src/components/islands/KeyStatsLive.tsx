@@ -1,6 +1,8 @@
 import { useEffect, useState } from "react";
-import { live, type LiveStats } from "../../data/live";
-import { DASH, fmtNum, fmtPct } from "../../data/stockView";
+import { live, type LiveBar, type LiveQuote, type LiveStats } from "../../data/live";
+import { _liveAsOfLabel } from "../../data/liveMeta";
+import { _keyStatsOverlay } from "../../data/keyStatsView";
+import { DASH } from "../../data/stockView";
 import PanelShell from "./PanelShell";
 
 export interface Cell {
@@ -8,6 +10,7 @@ export interface Cell {
   label: string;
   value: string;
   tone?: "up" | "down";
+  title?: string;
 }
 
 interface Props {
@@ -16,32 +19,23 @@ interface Props {
   staticFoot: string;
 }
 
-function _overlay(s: LiveStats): Record<string, string> {
-  return {
-    peTrailing: fmtNum(s.trailingPE),
-    peForward: fmtNum(s.forwardPE),
-    peg: fmtNum(s.pegRatio),
-    pb: fmtNum(s.priceToBook),
-    beta: fmtNum(s.beta),
-    yield: fmtPct(s.dividendYieldPct),
-    epsTtm: fmtNum(s.trailingEps),
-    epsFwd: fmtNum(s.forwardEps),
-    short: fmtPct(s.shortPercentOfFloatPct),
-    earnings: s.nextEarningsDate ?? DASH,
-  };
-}
-
 export default function KeyStatsLive({ ticker, cols, staticFoot }: Props) {
   const [stats, setStats] = useState<LiveStats | null>(null);
+  const [quote, setQuote] = useState<LiveQuote | null>(null);
+  const [bars, setBars] = useState<LiveBar[] | null>(null);
   useEffect(() => {
     const ctrl = new AbortController();
+    // Same sidecar entries the quote header and chart already request (served from its cache).
     live.stats(ticker, ctrl.signal).then(setStats, () => {});
+    live.quote(ticker, ctrl.signal).then(setQuote, () => {});
+    live.chart(ticker, "1y", ctrl.signal).then((c) => setBars(c.bars), () => {});
     return () => ctrl.abort();
   }, [ticker]);
 
-  const over = stats ? _overlay(stats) : {};
-  const foot = stats
-    ? `${stats.source} · as of ${new Date(stats.asOf).toLocaleTimeString("en-US", { hour: "2-digit", minute: "2-digit" })} (live cells marked); returns computed from daily closes`
+  const { values: over, tones } = _keyStatsOverlay(stats, quote, bars);
+  const meta = stats ?? quote;
+  const foot = meta
+    ? `${meta.source} · ${_liveAsOfLabel(meta)} (live cells marked; returns from 1y daily closes). Revenue growth: SEC filings.`
     : staticFoot;
 
   return (
@@ -51,12 +45,13 @@ export default function KeyStatsLive({ ticker, cols, staticFoot }: Props) {
           <div key={ci}>
             {col.map((c) => {
               const liveVal = c.id ? over[c.id] : undefined;
-              const value = liveVal !== undefined && liveVal !== DASH ? liveVal : c.value;
               const isLive = liveVal !== undefined && liveVal !== DASH;
+              const value = isLive ? liveVal : c.value;
+              const tone = isLive && c.id ? tones[c.id] ?? c.tone : c.tone;
               const color =
-                value === DASH ? "text-text-secondary" : c.tone === "up" ? "text-success" : c.tone === "down" ? "text-danger" : "text-text-primary";
+                value === DASH ? "text-text-secondary" : tone === "up" ? "text-success" : tone === "down" ? "text-danger" : "text-text-primary";
               return (
-                <div key={c.label} className="flex justify-between py-0.5 border-b border-border/60">
+                <div key={c.label} className="flex justify-between py-0.5 border-b border-border/60" title={c.title}>
                   <span className="text-text-secondary">{c.label}</span>
                   <span className={`font-medium ${color}`}>
                     {isLive && <span title="Live" className="mr-1 inline-block h-1.5 w-1.5 rounded-full bg-success align-middle" />}

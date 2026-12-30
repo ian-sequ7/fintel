@@ -82,7 +82,7 @@ const verdictVariant = { PASS: "bullish", FAIL: "bearish", INCOMPLETE: "caution"
     <InsiderTable shard={secShard} />
   </div>
 
-  <KeyStats ticker={stock.ticker} price={Number.NaN} priceChange={Number.NaN} fundamentals={null} history={[]} asOf="" />
+  <KeyStats ticker={stock.ticker} secQuarterly={secShard?.financials?.quarterly ?? null} />
 
   <div class="mt-3"><AnalysisPanel client:load ticker={stock.ticker} /></div>
 
