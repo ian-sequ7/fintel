@@ -11,13 +11,18 @@ ROOT = Path(__file__).resolve().parent.parent
 FORBIDDEN_KEYS = {
     "priceHistory", "currentPrice", "marketCap", "price", "volume",
     "fundamentals", "regularMarketPrice",
+    # common quote / valuation / estimate field names (audit SEC-5)
+    "open", "high", "low", "close", "previousClose", "fiftyTwoWeekHigh", "fiftyTwoWeekLow",
+    "avgVolume", "averageVolume", "pe", "peRatio", "trailingPE", "forwardPE", "fwdPe", "pegRatio",
+    "priceToBook", "beta", "dividendYield", "targetPrice", "targetMeanPrice", "epsEstimate",
+    "epsCurrentYear", "epsForward", "shortRatio", "shortPercentOfFloat", "drawdownPct", "high52w",
 }
 VENDOR_RE = re.compile(r"yahoo|yfinance|finnhub|tiingo", re.I)
 POLICY_NULL_CODES = {"D1", "D2", "D3", "G4", "G6"}
 # Config that only NAMES sources (no vendor data). Keep this tiny.
 ALLOW_VENDOR_STRINGS: set[str] = set()
-# Keys that legitimately appear in SEC-derived shards (Form 4 transaction price/shares).
-ALLOW_KEYS_IN: set[str] = set()
+# Per-file key allowance: {relative path: {key, ...}} for keys that are SEC-derived in that file.
+ALLOW_KEYS_IN: dict[str, set[str]] = {}
 
 
 def _tracked_json() -> list[str]:
@@ -45,8 +50,9 @@ def _load(rel: str):
 
 def _hits_in(rel: str, data) -> list[str]:
     found = []
+    allowed = ALLOW_KEYS_IN.get(rel, set())
     for path, key, val in _walk(data):
-        if key in FORBIDDEN_KEYS:
+        if key in FORBIDDEN_KEYS and key not in allowed:
             found.append(f"{rel}: forbidden key {path}/{key}")
         if val is not None and VENDOR_RE.search(val):
             found.append(f"{rel}: vendor string at {path}: {val[:60]!r}")
@@ -56,7 +62,7 @@ def _hits_in(rel: str, data) -> list[str]:
 
 
 def _hits(rel: str) -> list[str]:
-    if rel in ALLOW_VENDOR_STRINGS or rel in ALLOW_KEYS_IN:
+    if rel in ALLOW_VENDOR_STRINGS:
         return []
     return _hits_in(rel, _load(rel))
 
@@ -100,3 +106,70 @@ def test_macro_rule_c_market_value_is_null(report):
     sigs = report["macro"]["ruleC"]["signals"]
     market = [s for s in sigs if s.get("key") == "market"]
     assert market and all(s["value"] is None for s in market)
+
+
+# --- Allowlist (audit SEC-5): report.json may only carry known, vendor-free fields ---------------
+# A blocklist cannot see a vendor value under a new key; these sets fail on any unknown key, so a
+# new field has to be added here deliberately (and checked against the data policy).
+ROW_KEYS = {
+    "ticker", "verdict", "reason", "checks", "notes", "errors", "rank", "rankMetrics", "rankSource",
+    "rankNotes", "context", "incompleteKind", "incompleteWhy", "dataGaps", "marketDataFailed",
+    "secDataFailed", "availablePass", "stale", "staleSince",
+}
+CHECK_KEYS = {"code", "name", "result", "value", "source", "as_of", "caveat"}
+RANK_METRIC_KEYS = {
+    "fcf_conversion", "fcf_margin_avg_%", "opm_avg_%", "opm_min_%", "rev_cagr_5y_%",
+    "rev_decline_yrs", "roic_proxy_%", "shares_chg_4y_%",
+}
+CONTEXT_KEYS = {"asOf", "insiderBuyValue90d", "insiderBuys90d", "insiderSellsS90d", "source", "error"}
+SIGNAL_KEYS = {"as_of", "fired", "key", "name", "note", "threshold", "value"}
+# Committed check values may only come from SEC filings (or say why SEC data is missing).
+VALUE_SOURCE_PREFIXES = ("SEC", "UNVERIFIED", "no fundamentals")
+
+
+def _allowlist_problems(report: dict) -> list[str]:
+    out = []
+    for row in report["policyScreen"]["rows"]:
+        t = row.get("ticker")
+        if extra := set(row) - ROW_KEYS:
+            out.append(f"{t}: unexpected row keys {sorted(extra)}")
+        if extra := set(row.get("rankMetrics") or {}) - RANK_METRIC_KEYS:
+            out.append(f"{t}: unexpected rankMetrics {sorted(extra)}")
+        if extra := set(row.get("context") or {}) - CONTEXT_KEYS:
+            out.append(f"{t}: unexpected context keys {sorted(extra)}")
+        for c in row.get("checks", []):
+            if extra := set(c) - CHECK_KEYS:
+                out.append(f"{t} {c.get('code')}: unexpected check keys {sorted(extra)}")
+            if c.get("value") is not None and not str(c.get("source", "")).startswith(VALUE_SOURCE_PREFIXES):
+                out.append(f"{t} {c.get('code')}: value with non-SEC source {c.get('source')!r}")
+            if "live" in str(c.get("source", "")).lower() and c.get("value") is not None:
+                out.append(f"{t} {c.get('code')}: live-sourced check has a committed value")
+    for s in report["macro"]["ruleC"].get("signals", []) + report["macro"]["ruleC"].get("warnings", []):
+        if extra := set(s) - SIGNAL_KEYS:
+            out.append(f"ruleC {s.get('key')}: unexpected keys {sorted(extra)}")
+    return out
+
+
+def test_report_matches_allowlist(report):
+    problems = _allowlist_problems(report)
+    assert not problems, "\n".join(problems[:30])
+
+
+def test_allowlist_catches_vendor_value_under_new_key(report):
+    import copy
+
+    bad = copy.deepcopy(report)
+    row = bad["policyScreen"]["rows"][0]
+    row["fwdPeLive"] = 21.3
+    row["checks"][0] = {**row["checks"][0], "value": "PEG 1.2", "source": "live (local sidecar)"}
+    probs = _allowlist_problems(bad)
+    assert any("fwdPeLive" in p for p in probs) and any("live-sourced" in p or "non-SEC" in p for p in probs)
+
+
+def test_per_file_key_allowance_is_by_key_not_by_file():
+    ALLOW_KEYS_IN["x.json"] = {"close"}
+    try:
+        hits = _hits_in("x.json", {"close": 1, "currentPrice": 2})
+    finally:
+        del ALLOW_KEYS_IN["x.json"]
+    assert len(hits) == 1 and "currentPrice" in hits[0]
