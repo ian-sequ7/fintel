@@ -464,7 +464,12 @@ def _current_debt(gaap: dict, end: str, noncur_tag: str, noncur: float) -> float
     DebtCurrent is all current debt by definition, so it wins when it is at least the family's own
     current tag (HPE). Some filers put only current LTD in DebtCurrent and the full line, CP included,
     in LTDACLOCurrent (PH); then the family tag is used. CommercialPaper/ShortTermBorrowings are added
-    to a family tag unless LongTermDebt shows they are already inside it.
+    to a family tag unless LongTermDebt shows they are already inside it, or they equal it (one line
+    tagged twice).
+
+    DebtLongtermAndShorttermCombinedAmount is not used as a total or a cap: in the Dec 2026 cache it is
+    not the balance-sheet debt (AVGO 58.8 vs 57.2 LongTermDebt; VLO 8.6 vs 11.0 debt and finance
+    leases; SMCI 4.0 vs 4.7 ConvertibleLongTermNotesPayable), so it can be neither.
     """
     fam_tag = _FAMILY_CURRENT[noncur_tag]
     fam = _at(gaap, fam_tag, end)
@@ -473,8 +478,13 @@ def _current_debt(gaap: dict, end: str, noncur_tag: str, noncur: float) -> float
     dc = _at(gaap, DEBT_CURRENT_TOTAL, end)
     if dc is not None and (fam is None or dc >= fam):
         return dc
-    extras = sum(v for t in SHORT_TERM_EXTRA_TAGS if (v := _at(gaap, t, end)) is not None)
     fam = fam or 0.0
+    # A CP/STB fact equal to the family line is the same balance-sheet line tagged twice
+    # (ICE "Short-term debt" 2,959 = LongTermDebtCurrent 2,959; DVN, LITE), not extra debt.
+    extras = sum(
+        v for t in SHORT_TERM_EXTRA_TAGS
+        if (v := _at(gaap, t, end)) is not None and not (fam and abs(v - fam) <= 0.001 * fam)
+    )
     ltd = _at(gaap, LTD_INCL_CURRENT, end)
     if extras and ltd is not None:
         cur_ltd = ltd - noncur  # current maturities implied by LongTermDebt

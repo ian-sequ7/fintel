@@ -103,6 +103,49 @@ def test_tdg_longtermdebt_current_not_added_twice():
     assert _debt(g, "2026-09-30")[0] == 33.89
 
 
+def test_dvn_short_term_borrowings_duplicating_current_ltd_not_added():
+    # DVN 2026-09-30: STB 822 is the current-LTD line tagged twice; LongTermDebt 10,636 = 9,814 + 822.
+    g = _g(
+        "2026-09-30",
+        LongTermDebt=10.636,
+        LongTermDebtNoncurrent=9.814,
+        LongTermDebtCurrent=0.822,
+        CommercialPaper=0.0,
+        ShortTermBorrowings=0.822,
+    )
+    assert _debt(g, "2026-09-30")[0] == 10.636
+
+
+def test_ice_short_term_debt_tagged_twice_not_added():
+    # ICE 2026-09-30: 'Short-term debt' 2,959 as both LTDC and STB; DebtLongtermAndShorttermCombinedAmount 23,304.
+    g = _g(
+        "2026-09-30",
+        DebtLongtermAndShorttermCombinedAmount=23.304,
+        LongTermDebtNoncurrent=20.345,
+        LongTermDebtCurrent=2.959,
+        ShortTermBorrowings=2.959,
+    )
+    assert _debt(g, "2026-09-30")[0] == 23.304
+
+
+def test_lite_debt_not_above_combined_amount():
+    # LITE 2026-09-26: LTDC 1,360.3 = STB 1,360.3; combined 1,399.6 (was 2,759.9 > total liabilities 2,701.4).
+    g = _g(
+        "2026-09-26",
+        DebtLongtermAndShorttermCombinedAmount=1.3996,
+        LongTermDebtNoncurrent=0.0393,
+        LongTermDebtCurrent=1.3603,
+        ShortTermBorrowings=1.3603,
+        Liabilities=2.7014,
+    )
+    assert _debt(g, "2026-09-26")[0] == 1.3996
+
+
+def test_distinct_short_term_borrowings_still_added():
+    g = _g("2026-09-30", LongTermDebtNoncurrent=9.0, LongTermDebtCurrent=0.5, ShortTermBorrowings=0.7)
+    assert _debt(g, "2026-09-30")[0] == 10.2
+
+
 def test_longtermdebt_alone_includes_current_maturities():
     # us-gaap LongTermDebt already includes current maturities: never add LongTermDebtCurrent.
     g = _g("2026-09-30", LongTermDebt=5.7233, LongTermDebtCurrent=0.5)
