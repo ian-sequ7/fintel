@@ -92,6 +92,31 @@ def test_gates_section_failure_is_502_not_cached_unknown(svc, monkeypatch):
     assert svc.cache.get("live:gates", allow_stale=True, ticker="AAPL") is None
 
 
+def test_gates_earnings_partial_is_a_note_not_a_502(svc, monkeypatch):
+    """A short earnings record must not 502 forever: G6 is computed on what came back and cached."""
+    def short_history(t, errors, *a, **k):
+        errors.append("Yahoo: earnings partial (5)")
+        return {"market_cap": 50e9, "price": 10.0, "eps_surprises": [0.01] * 5}
+
+    monkeypatch.setattr("orchestration.policy_screen._yahoo", short_history)
+    out = svc.get("gates", "AAPL", {})
+    assert out["cache"] == "miss" and out["notes"] == ["Yahoo: earnings partial (5)"]
+    g6 = next(c for c in out["checks"] if c["code"] == "G6")
+    assert g6["result"] == "UNKNOWN" and "in 5 quarters" in g6["value"]
+    assert svc.cache.get("live:gates", ticker="AAPL") is not None
+
+
+def test_gates_partial_note_with_section_failure_still_502(svc, monkeypatch):
+    def both(t, errors, *a, **k):
+        errors += ["Yahoo: earnings partial (5)", "Yahoo: info YFRateLimitError"]
+        return {}
+
+    monkeypatch.setattr("orchestration.policy_screen._yahoo", both)
+    with pytest.raises(ls.LiveError) as ei:
+        svc.get("gates", "AAPL", {})
+    assert "info" in ei.value.message and "partial" not in ei.value.message
+
+
 def test_gates_serves_last_good_copy_when_yahoo_fails(svc, monkeypatch):
     monkeypatch.setattr(svc, "_ttl", lambda section, rng: 0)  # stored entries expire at once
     monkeypatch.setattr("orchestration.policy_screen._yahoo", lambda t, *a, **k: {"market_cap": 50e9, "price": 10.0})

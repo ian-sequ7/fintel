@@ -351,8 +351,12 @@ def _yahoo(
         # G6 was UNKNOWN with 8/8 beats available). A recent IPO's short record is not an error.
         years = (prices[-1][0] - prices[0][0]).days / 365.25 if prices else 0.0
         if len(eps) < 8 and years >= 2.2:
-            errors.append(f"Yahoo: earnings partial ({len(eps)})")
+            errors.append(f"{EARNINGS_PARTIAL} ({len(eps)})")
     return out
+
+
+# Note (not a section failure) for a short earnings record; G6 still counts what was returned.
+EARNINGS_PARTIAL = "Yahoo: earnings partial"
 
 
 # --- SEC access in stage 2: a hung or failing SEC must not run the job into its 60-min timeout

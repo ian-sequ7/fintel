@@ -434,7 +434,7 @@ def _fetch_gates(ticker: str) -> dict:
     from datetime import date
 
     from domain.policy_screen import ScreenInputs, data_checks, gates, load_config
-    from orchestration.policy_screen import _yahoo, _YahooStats
+    from orchestration.policy_screen import EARNINGS_PARTIAL, _yahoo, _YahooStats
 
     cfg = load_config()
     x = ScreenInputs(ticker=ticker, as_of=date.today().isoformat())
@@ -444,10 +444,15 @@ def _fetch_gates(ticker: str) -> dict:
         got = _yahoo(ticker, errors, stats=_YahooStats(), backoff=GATES_BACKOFF_S)
     except Exception as e:
         raise LiveError(502, f"Yahoo gate inputs failed for {ticker}: {e}") from e
-    if errors:
+    # A short earnings record is a note, not a failed section: G6 counts the quarters returned (it
+    # can only PASS on 6 beats or FAIL on 3 misses actually seen, else UNKNOWN), and failing here
+    # would leave a name with a persistently short history with no gates panel at all.
+    notes = [e for e in errors if e.startswith(EARNINGS_PARTIAL)]
+    failures = [e for e in errors if e not in notes]
+    if failures:
         # A partial answer would be all-UNKNOWN gates cached for hours as if fresh. Fail instead,
         # so the last good cached copy is served (marked stale) or the page shows the error.
-        raise LiveError(502, f"Yahoo gate inputs failed for {ticker}: {', '.join(errors)}")
+        raise LiveError(502, f"Yahoo gate inputs failed for {ticker}: {', '.join(failures)}")
     for k, v in got.items():
         setattr(x, k, v)
     checks = list(data_checks(x, cfg)[0]) + list(gates(x, cfg))
@@ -462,7 +467,8 @@ def _fetch_gates(ticker: str) -> dict:
             }
             for c in checks
             if c.code in LIVE_GATE_CODES
-        ]
+        ],
+        "notes": notes,
     }
 
 
