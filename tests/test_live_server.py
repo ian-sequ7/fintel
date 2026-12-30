@@ -258,3 +258,36 @@ def test_error_body_has_no_traceback(svc, base_url, monkeypatch):
     status, body = _get(f"{base_url}/profile/AAPL")
     assert status == 502
     assert "Traceback" not in json.dumps(body) and "File \"" not in json.dumps(body)
+
+
+# --- CR-7 / CR-15: bounded stale fallbacks, UTC TTLs -----------------------------------------
+
+def test_cache_ttl_uses_utc_and_bounds_stale_reads(tmp_path, monkeypatch):
+    from datetime import datetime, timedelta
+
+    from adapters.cache import PersistentCache
+
+    c = PersistentCache(tmp_path / "c.db")
+    t0 = datetime(2026, 11, 1, 5, 30)  # around a US DST change: UTC has no skipped/repeated hour
+    monkeypatch.setattr(PersistentCache, "_now", staticmethod(lambda: t0))
+    c.set("live:quote", {"p": 1}, timedelta(minutes=5), ticker="MSFT")
+    monkeypatch.setattr(PersistentCache, "_now", staticmethod(lambda: t0 + timedelta(days=3)))
+    assert c.get("live:quote", ticker="MSFT") is None
+    assert c.get("live:quote", allow_stale=True, max_stale=timedelta(days=7), ticker="MSFT") == {"p": 1}
+    monkeypatch.setattr(PersistentCache, "_now", staticmethod(lambda: t0 + timedelta(days=9)))
+    assert c.get("live:quote", allow_stale=True, max_stale=timedelta(days=7), ticker="MSFT") is None
+    assert c.cleanup(keep_stale=timedelta(days=7)) == 1
+
+
+def test_sidecar_purges_old_cache_rows_at_start(tmp_path):
+    from datetime import timedelta
+
+    from adapters.cache import PersistentCache
+    from presentation import live_server as ls
+
+    c = PersistentCache(tmp_path / "c.db")
+    c.set("live:news", {"x": 1}, timedelta(days=-30), ticker="OLD")  # expired a month ago
+    c.set("live:news", {"x": 2}, timedelta(days=-1), ticker="RECENT")
+    ls.LiveService(cache=c)
+    assert c.get("live:news", allow_stale=True, ticker="OLD") is None
+    assert c.get("live:news", allow_stale=True, ticker="RECENT") == {"x": 2}

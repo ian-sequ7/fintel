@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react";
+import { _liveAsOfLabel } from "../../data/liveMeta";
 import { live, type LiveHeatmap } from "../../data/live";
 import type { StockPick } from "../../data/types";
 import HeatMap from "./HeatMap";
@@ -100,7 +101,7 @@ export default function HeatMapLive({ names }: Props) {
   return (
     <>
       <div className="mb-2 text-xs text-text-secondary">
-        {data.count} of {data.requested} tickers. {data.source}, as of {new Date(data.asOf).toLocaleTimeString()}.
+        {data.count} of {data.requested} tickers. {data.source}, {_liveAsOfLabel(data)}.
         {data.capsPending ? " Market caps still loading; tile sizes will update." : ""}
       </div>
       <HeatMap stocks={stocks} initialSizeBy="marketCap" initialView="all" />

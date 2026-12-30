@@ -8,7 +8,7 @@ Uses SQLite for thread-safe, efficient storage.
 import json
 import logging
 import sqlite3
-from datetime import datetime, timedelta
+from datetime import datetime, timedelta, timezone
 from pathlib import Path
 from typing import Any
 import hashlib
@@ -59,6 +59,11 @@ class PersistentCache:
             logger.warning(f"SQLite initialization failed: {e}. Falling back to in-memory cache.")
             self._sqlite_available = False
 
+    @staticmethod
+    def _now() -> datetime:
+        """Naive UTC: TTLs must not shift by an hour at a DST change (local naive time did)."""
+        return datetime.now(timezone.utc).replace(tzinfo=None)
+
     def _make_key(self, source: str, **kwargs) -> str:
         """Generate cache key from source and parameters."""
         parts = [source]
@@ -67,20 +72,27 @@ class PersistentCache:
         key_str = ":".join(parts)
         return hashlib.md5(key_str.encode()).hexdigest()
 
-    def get(self, source: str, allow_stale: bool = False, **kwargs) -> Any | None:
+    def get(
+        self,
+        source: str,
+        allow_stale: bool = False,
+        max_stale: timedelta | None = None,
+        **kwargs,
+    ) -> Any | None:
         """
         Get cached data if not expired.
 
         Args:
             source: Data source name
             allow_stale: If True, return expired data if no fresh data exists
+            max_stale: With allow_stale, ignore entries expired longer ago than this
             **kwargs: Cache key parameters
 
         Returns:
             Cached data or None if not found/expired
         """
         key = self._make_key(source, **kwargs)
-        now = datetime.now()
+        now = self._now()
 
         # Try in-memory cache first if SQLite is unavailable
         if not self._sqlite_available:
@@ -89,7 +101,7 @@ class PersistentCache:
                 if expires_at > now:
                     logger.debug(f"Memory cache hit: {source} {kwargs}")
                     return data
-                elif allow_stale:
+                elif allow_stale and (max_stale is None or expires_at > now - max_stale):
                     logger.debug(f"Memory cache stale hit: {source} {kwargs}")
                     return data
                 else:
@@ -112,9 +124,10 @@ class PersistentCache:
 
                 # If allow_stale, try expired data
                 if allow_stale:
+                    floor = (now - max_stale).isoformat() if max_stale is not None else ""
                     row = conn.execute(
-                        "SELECT data FROM cache WHERE key = ?",
-                        (key,)
+                        "SELECT data FROM cache WHERE key = ? AND expires_at > ?",
+                        (key, floor)
                     ).fetchone()
 
                     if row:
@@ -144,7 +157,7 @@ class PersistentCache:
             **kwargs: Cache key parameters
         """
         key = self._make_key(source, **kwargs)
-        now = datetime.now()
+        now = self._now()
         expires = now + ttl
 
         # Use in-memory cache if SQLite is unavailable
@@ -212,14 +225,15 @@ class PersistentCache:
 
         return deleted
 
-    def cleanup(self) -> int:
+    def cleanup(self, keep_stale: timedelta | None = None) -> int:
         """
-        Remove expired entries.
+        Remove expired entries (or, with keep_stale, entries expired longer ago than that,
+        so recently expired rows stay available as stale fallbacks).
 
         Returns:
             Number of entries deleted
         """
-        now = datetime.now()
+        now = self._now() - (keep_stale or timedelta(0))
         deleted = 0
 
         # Handle in-memory cache
@@ -248,7 +262,7 @@ class PersistentCache:
 
     def stats(self) -> dict:
         """Get cache statistics."""
-        now = datetime.now()
+        now = self._now()
 
         # Handle in-memory cache
         if not self._sqlite_available:

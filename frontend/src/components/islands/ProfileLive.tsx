@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react";
+import { _liveAsOfLabel } from "../../data/liveMeta";
 import { live, type LiveProfile } from "../../data/live";
 import { safeHttpUrl } from "../../data/liveIndicators";
 import PanelShell from "./PanelShell";
@@ -28,7 +29,7 @@ export default function ProfileLive({ ticker, rows }: Props) {
       ]
     : [];
   const foot = p
-    ? `${p.source} · as of ${new Date(p.asOf).toLocaleTimeString("en-US", { hour: "2-digit", minute: "2-digit" })}`
+    ? `${p.source} · ${_liveAsOfLabel(p)}`
     : "Report data. Start the live sidecar (npm run terminal) for the business summary, officers and headquarters.";
 
   return (

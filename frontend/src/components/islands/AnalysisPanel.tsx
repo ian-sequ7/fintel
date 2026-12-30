@@ -153,7 +153,7 @@ export default function AnalysisPanel({ ticker }: Props) {
         {heading}
         <p role="alert" className="text-sm text-danger">
           {error instanceof LiveError && error.sidecarDown
-            ? "Analysis unavailable: sidecar is down. Start it with `python cli.py live` (or scripts/dev.sh)."
+            ? "Analysis unavailable: sidecar is down. Start it with `npm run terminal`."
             : `Analysis unavailable: ${error.message}`}
         </p>
         <button

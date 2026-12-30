@@ -94,6 +94,9 @@ QUOTE_TTL_CLOSED = 300
 SECTIONS = ("quote", "chart", "stats", "analysis", "news", "profile", "gates")
 
 REQUEST_TIMEOUT = 25.0
+# A stale fallback older than this is not served (and is purged at start-up): a days-old quote
+# shown as "as of 10:31" misled more than an error would.
+STALE_MAX = timedelta(days=7)
 # Rate-limit retries for /gates: 4 sections x (1 + 3)s stays under REQUEST_TIMEOUT
 # (the pipeline's 4/12/30s backoffs would outlive the request and cache a late result).
 GATES_BACKOFF_S = (1.0, 3.0)
@@ -679,6 +682,10 @@ class LiveService:
 
     def __init__(self, cache: PersistentCache | None = None, max_workers: int = 8):
         self.cache = cache or PersistentCache(CACHE_DB)
+        try:
+            self.cache.cleanup(keep_stale=STALE_MAX)  # bound the on-disk cache (it never shrank)
+        except Exception as e:  # never block start-up on housekeeping
+            logger.warning("cache cleanup failed: %s", e)
         self._locks: dict[str, threading.Lock] = {}
         # Private fit results stay in memory only: never the on-disk PersistentCache.
         self._fit_cache: dict[tuple[str, float], tuple[float, dict]] = {}
@@ -711,13 +718,13 @@ class LiveService:
             try:
                 data = fetch()
             except LiveError as e:
-                stale = self.cache.get(f"live:{section}", allow_stale=True, **kw)
+                stale = self.cache.get(f"live:{section}", allow_stale=True, max_stale=STALE_MAX, **kw)
                 if stale is not None and e.status >= 500:
                     return {**stale, "cache": "stale", "upstreamError": e.message}
                 raise
             except Exception as e:
                 logger.exception("live fetch failed: %s %s", section, kw)
-                stale = self.cache.get(f"live:{section}", allow_stale=True, **kw)
+                stale = self.cache.get(f"live:{section}", allow_stale=True, max_stale=STALE_MAX, **kw)
                 if stale is not None:
                     return {**stale, "cache": "stale", "upstreamError": str(e)}
                 raise LiveError(502, f"Upstream fetch failed: {e}") from e
@@ -774,7 +781,7 @@ class LiveService:
         with self._locks_guard:
             failed = self._hm_error
             if failed and _time.monotonic() - failed[0] < HEATMAP_RETRY_AFTER:
-                stale = self.cache.get("live:heatmap", allow_stale=True)
+                stale = self.cache.get("live:heatmap", allow_stale=True, max_stale=STALE_MAX)
                 if stale is not None:
                     return {**stale, "cache": "stale", "upstreamError": failed[1].message}
                 raise failed[1]
@@ -784,7 +791,7 @@ class LiveService:
                     target=self._heatmap_job, args=(self._hm_done,), name="heatmap", daemon=True
                 ).start()
             done = self._hm_done
-        stale = self.cache.get("live:heatmap", allow_stale=True)
+        stale = self.cache.get("live:heatmap", allow_stale=True, max_stale=STALE_MAX)
         if stale is not None:
             return {**stale, "cache": "stale"}
         if not done.wait(HEATMAP_WAIT):
@@ -793,7 +800,7 @@ class LiveService:
                 "source": SOURCE,
                 "asOf": datetime.now(timezone.utc).isoformat(timespec="seconds"),
             }
-        fresh = self.cache.get("live:heatmap", allow_stale=True)
+        fresh = self.cache.get("live:heatmap", allow_stale=True, max_stale=STALE_MAX)
         if fresh is None:
             raise (self._hm_error[1] if self._hm_error else LiveError(502, "Heatmap refresh failed"))
         return {**fresh, "cache": "miss"}

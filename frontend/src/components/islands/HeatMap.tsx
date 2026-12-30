@@ -4,6 +4,7 @@
  */
 
 import React, { useState, useEffect, useRef, useMemo } from "react";
+import { _liveAsOfLabel } from "../../data/liveMeta";
 import type { StockPick } from "../../data/types";
 import { live } from "../../data/live";
 import {
@@ -78,7 +79,7 @@ export default function HeatMap({
     live.heatmap(ctrl.signal).then(
       (h) => {
         setLiveMap(new Map(h.rows.map((r) => [r.ticker, { price: r.price, change: r.change, changePct: r.changePct }])));
-        setLiveAsOf(new Date(h.asOf).toLocaleTimeString("en-US", { hour: "2-digit", minute: "2-digit" }));
+        setLiveAsOf(_liveAsOfLabel(h).replace(/^as of /, ""));
       },
       () => {},
     );
