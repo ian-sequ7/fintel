@@ -48,10 +48,17 @@ SOURCE = "Yahoo Finance via yfinance (unofficial)"
 ROOT = Path(__file__).resolve().parent.parent
 CACHE_DB = ROOT / "data" / "cache" / "live" / "live_cache.db"
 UNIVERSE_JSON = ROOT / "config" / "universe.json"
-LOCAL_SECTORS = ROOT / "data" / "local" / "sectors.json"
-LOCAL_CAPS = ROOT / "data" / "local" / "caps.json"
+# FINTEL_LOCAL_DIR redirects the gitignored local caches (tests point it at a temp dir so a
+# background caps refresh can never overwrite the owner's real cache).
+LOCAL_DIR = Path(os.environ.get("FINTEL_LOCAL_DIR") or ROOT / "data" / "local")
+LOCAL_SECTORS = LOCAL_DIR / "sectors.json"
+LOCAL_CAPS = LOCAL_DIR / "caps.json"
 CAPS_TTL = 24 * 3600
 CAPS_BUDGET = 60.0
+# A cold cache (~930 names) is refilled over several heatmap loads, stalest first, with a few
+# workers: a 16-wide burst of fast_info calls is the pattern that got the owner's IP rate-limited.
+CAPS_MAX_PER_REFILL = 150
+CAPS_WORKERS = 4
 
 TICKER_RE = re.compile(r"^[A-Z0-9.\-]{1,10}$")
 _NY = ZoneInfo("America/New_York")
@@ -529,7 +536,10 @@ def _live_caps(tickers: list[str], now: float | None = None) -> dict[str, float]
         cache = json.loads(LOCAL_CAPS.read_text())
     except (OSError, ValueError):
         cache = {}
-    todo = [t for t in tickers if now - cache.get(t, [0, 0])[0] > CAPS_TTL]
+    todo = sorted(
+        (t for t in tickers if now - cache.get(t, [0, 0])[0] > CAPS_TTL),
+        key=lambda t: cache.get(t, [0, 0])[0],
+    )[:CAPS_MAX_PER_REFILL]
 
     def one(t: str) -> tuple[str, float | None]:
         try:
@@ -538,7 +548,7 @@ def _live_caps(tickers: list[str], now: float | None = None) -> dict[str, float]
             return t, None
 
     if todo:
-        pool = ThreadPoolExecutor(max_workers=16, thread_name_prefix="caps")
+        pool = ThreadPoolExecutor(max_workers=CAPS_WORKERS, thread_name_prefix="caps")
         futs = [pool.submit(one, t) for t in todo]
         deadline = time.time() + CAPS_BUDGET
         for fut in futs:
