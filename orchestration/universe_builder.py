@@ -5,7 +5,9 @@ unioned with the S&P 500 / Dow / Nasdaq-100 constituents so index membership is 
 - Market cap comes from the Yahoo equity screener (SEC share counts are unreliable: GOOGL has no
   dei shares, BRK is stale, ADR ratios). Caps and prices are used in memory only and are NEVER
   written: the public repo must not commit Yahoo data. The file holds tickers, CIK, exchange,
-  name, index badges and flags.
+  name, index badges and flags. Name and exchange come from SEC company_tickers_exchange.json
+  (else the index list), and `foreign` from the SEC form type of the ticker's committed shard
+  (20-F/40-F/6-K), never from Yahoo fields. Membership itself uses the Yahoo cap in memory.
 - Fallback when the screener fails: SEC company_tickers_exchange.json (Nasdaq/NYSE rows) plus
   Yahoo fast_info market caps. Needs FINTEL_SEC_CONTACT and is slow (see fallback_screen).
 - Share classes (GOOGL/GOOG, BRK-A/BRK-B) stay as separate tickers; they share a `cik` and one is
@@ -178,31 +180,63 @@ def map_sector(sector: str | None) -> str | None:
     return _SECTOR_BUCKETS.get((sector or "").lower())
 
 
+FOREIGN_FORMS = {"20-F", "20-F/A", "40-F", "40-F/A", "6-K", "6-K/A"}
+SHARD_DIR = ROOT / "frontend" / "public" / "data" / "sec"
+
+
+def sec_exchange_rows(raw: dict) -> dict[str, dict]:
+    """company_tickers_exchange.json ({fields, data}) -> ticker -> {name, exchange}."""
+    fields = raw.get("fields") or []
+    out: dict[str, dict] = {}
+    for r in raw.get("data") or []:
+        row = dict(zip(fields, r, strict=False))
+        t = str(row.get("ticker") or "").upper().replace(".", "-")
+        if t and t not in out:
+            out[t] = {"name": row.get("name"), "exchange": row.get("exchange")}
+    return out
+
+
+def foreign_from_shards(tickers: list[str], shard_dir: Path = SHARD_DIR) -> dict[str, bool]:
+    """ticker -> True if its latest SEC filing (committed shard) is a foreign-issuer form."""
+    out: dict[str, bool] = {}
+    for t in tickers:
+        try:
+            form = (json.loads((shard_dir / f"{t}.json").read_text()).get("sourceFiling") or {}).get("form")
+        except (OSError, ValueError):
+            continue
+        if form:
+            out[t] = form in FOREIGN_FORMS
+    return out
+
+
 def build_universe(
     screen_rows: list[dict],
     index_members: list[dict],
     cik_map: dict[str, int] | None = None,
     now: dt.datetime | None = None,
+    sec_exchange: dict[str, dict] | None = None,
+    foreign: dict[str, bool] | None = None,
 ) -> dict:
     """Pure assembly. `index_members`: [{ticker, name, indices}]. Market caps and volumes read
-    from `screen_rows` only rank share classes; they are not copied to the output."""
+    from `screen_rows` only decide membership and rank share classes; they are not copied to the
+    output, and neither are Yahoo names, exchange codes or currencies: name/exchange come from
+    `sec_exchange` (SEC company_tickers_exchange) or the index list, `foreign` from SEC forms."""
     cik_map = cik_map or {}
+    sec_exchange = sec_exchange or {}
+    foreign = foreign or {}
     by_ticker: dict[str, dict] = {}
     for q in screen_rows:
         sym = (q.get("symbol") or "").upper()
-        name = q.get("longName") or q.get("shortName")
+        yname = q.get("longName") or q.get("shortName")  # in memory only (non-common filter)
         # Preferreds/depositary shares are screened in on the issuer's cap but carry no marketCap
         # of their own (all 39 such rows in the 2026-12-26 screen were preferreds).
-        if not sym or not q.get("marketCap") or is_non_common(sym, name, q.get("quoteType")):
+        if not sym or not q.get("marketCap") or is_non_common(sym, yname, q.get("quoteType")):
             continue
         by_ticker[sym] = {
             "ticker": sym,
-            "name": name,
-            "exchange": q.get("exchange"),
+            "name": None,
+            "exchange": None,
             "indices": [],
-            # Heuristic: reports in a non-USD currency. Ground truth is the SEC annual form
-            # (20-F/40-F) seen when the shard is built; USD-reporting ADRs (SHEL) are missed here.
-            "foreign": (q.get("financialCurrency") or "USD") != "USD",
             "_rank": (q.get("averageDailyVolume3Month") or 0, q.get("marketCap") or 0),
         }
     for m in index_members:
@@ -211,10 +245,9 @@ def build_universe(
             sym,
             {
                 "ticker": sym,
-                "name": _clean_name(m.get("name")),
+                "name": None,
                 "exchange": None,
                 "indices": [],
-                "foreign": False,
                 "_rank": (0, 0),
             },
         )
@@ -223,7 +256,12 @@ def build_universe(
         row["name"] = row["name"] or _clean_name(m.get("name"))
 
     for row in by_ticker.values():
-        row["cik"] = cik_map.get(row["ticker"].replace(".", "-"))
+        key = row["ticker"].replace(".", "-")
+        row["cik"] = cik_map.get(key)
+        sec = sec_exchange.get(key) or {}
+        row["name"] = sec.get("name") or row["name"] or row["ticker"]
+        row["exchange"] = sec.get("exchange")
+        row["foreign"] = foreign.get(row["ticker"])
     groups: dict[object, list[dict]] = {}
     for row in by_ticker.values():
         key = (
@@ -373,7 +411,16 @@ def build(cik_cache: Path | None = None, allow_fallback: bool = True) -> dict:
         )
         fields = raw["fields"]
         rows = fallback_screen([dict(zip(fields, r, strict=True)) for r in raw["data"]])
-    return build_universe(rows, index_members(), load_cik_map(cik_cache))
+    try:
+        from adapters import sec_facts
+
+        sec_ex = sec_exchange_rows(sec_facts._cached("company_tickers_exchange.json", SEC_EXCHANGE_URL, 24 * 7))
+    except Exception as e:  # names fall back to the index list / ticker
+        log.warning("SEC company_tickers_exchange unavailable (%s)", e)
+        sec_ex = {}
+    members = index_members()
+    tickers = sorted({(q.get("symbol") or "").upper() for q in rows} | {m["ticker"].upper() for m in members})
+    return build_universe(rows, members, load_cik_map(cik_cache), sec_exchange=sec_ex, foreign=foreign_from_shards(tickers))
 
 
 def ensure_universe(
