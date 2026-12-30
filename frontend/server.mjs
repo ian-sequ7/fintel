@@ -98,8 +98,16 @@ function serveStatic(req, res, pathname) {
 }
 
 const server = http.createServer(async (req, res) => {
-  const url = new URL(req.url, `http://${req.headers.host}`);
-  const pathname = url.pathname;
+  // Fixed base: only the pathname is used, and a malformed Host header ("a b") made
+  // new URL() throw inside this async handler, leaving the request hanging (no response).
+  let pathname;
+  try {
+    pathname = new URL(req.url ?? "/", "http://localhost").pathname;
+  } catch {
+    res.writeHead(400, { "Content-Type": "text/plain" });
+    res.end("Bad request");
+    return;
+  }
 
   // Try serving static files first
   if (serveStatic(req, res, pathname)) {
