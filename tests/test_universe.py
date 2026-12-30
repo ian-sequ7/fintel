@@ -95,21 +95,21 @@ def test_freshness_and_ensure_reuses_recent_file(tmp_path, monkeypatch):
 # --------------------------------------------------------------------------- stage 1
 
 
-def test_stage1_includes_universe_names_and_ranks_them_after(monkeypatch):
+def test_stage1_includes_universe_names_and_ranks_them_after(monkeypatch, tmp_path):
     monkeypatch.setattr(sec_facts, "frames_revenue_growth", lambda: ({77: 0.30}, "CY2026Q3"))
     monkeypatch.setattr(sec_facts, "ticker_cik_map", lambda: {"NEW": 77, "SLOW": 78})
     cfg = {"data": {"min_market_cap": 1e10}, "universe": {"prefilter_min_revenue_growth": 0.15, "max_stage2": 10}}
     all_stocks = [{"ticker": "OLD", "marketCap": 5e10, "fundamentals": {"revenueGrowth": 0.2}}]
-    keep, stats = policy_screen.stage1_from_all_stocks(all_stocks, cfg, ["OLD", "NEW", "SLOW", "NOCIK"])
-    assert keep == ["OLD", "NEW", "SLOW", "NOCIK"]  # unknown-growth names kept, ranked last
+    keep, stats = policy_screen.stage1_from_all_stocks(all_stocks, cfg, ["OLD", "NEW", "SLOW", "NOCIK"], shard_dir=tmp_path)
+    assert keep == ["OLD", "NEW", "NOCIK", "SLOW"]  # unknown-growth names kept, ranked last (ties by ticker)
     assert stats["universe_extra"] == 3 and stats["universe"] == 4
 
 
-def test_stage1_without_universe_unchanged(monkeypatch):
+def test_stage1_without_universe_unchanged(monkeypatch, tmp_path):
     monkeypatch.setattr(sec_facts, "frames_revenue_growth", lambda: ({}, "p"))
     monkeypatch.setattr(sec_facts, "ticker_cik_map", lambda: {})
     cfg = {"data": {"min_market_cap": 1e10}, "universe": {"prefilter_min_revenue_growth": 0.15, "max_stage2": 10}}
-    keep, stats = policy_screen.stage1_from_all_stocks([{"ticker": "A", "marketCap": 2e10}], cfg)
+    keep, stats = policy_screen.stage1_from_all_stocks([{"ticker": "A", "marketCap": 2e10}], cfg, shard_dir=tmp_path)
     assert keep == ["A"] and stats["universe_extra"] == 0
 
 

@@ -93,6 +93,10 @@ class ScreenResult:
         return asdict(self)
 
 
+# IPS G4 is "PEG <= 1.5 AND not far above its own 5-yr average"; only the PEG half is automated.
+G4_CAVEAT = "G4 checked on PEG only (vs its own 5-yr average not checked)"
+
+
 def _b(x: float) -> str:
     return f"${x / 1e9:,.1f}B" if abs(x) >= 1e9 else f"${x / 1e6:,.0f}M"
 
@@ -481,7 +485,7 @@ def verdict(checks: list[Check], cfg: dict) -> tuple[str, str]:
             else []
         )
         return "INCOMPLETE", f"can't decide: {', '.join(missing)} unknown"
-    return PASS, "passes D1-D3 and G1-G6 (personal checks D4, D5, G7 run locally)"
+    return PASS, f"passes D1-D3 and G1-G6; {G4_CAVEAT} (personal checks D4, D5, G7 run locally)"
 
 
 def screen(x: ScreenInputs, cfg: dict | None = None) -> ScreenResult:

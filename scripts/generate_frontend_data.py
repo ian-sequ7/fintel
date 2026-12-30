@@ -125,7 +125,8 @@ def main():
     sp500_prices = fetch_universe_stocks()
     universe = ensure_universe(allow_fallback=False)  # fallback takes minutes: not in CI
     universe_tickers = [t["ticker"] for t in universe["tickers"]] if universe else None
-    policy_screen = build_policy_screen(list(sp500_prices.values()), universe_tickers)
+    universe_meta = {t["ticker"]: t for t in universe["tickers"]} if universe else None
+    policy_screen = build_policy_screen(list(sp500_prices.values()), universe_tickers, universe_meta)
 
     output_path = project_root / "frontend" / "src" / "data" / "report.json"
     previous_report = load_previous_report(output_path)

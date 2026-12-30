@@ -12,6 +12,7 @@ import re
 VENDOR_RE = re.compile(r"yahoo|yfinance|finnhub|tiingo", re.I)
 LIVE_CHECK_CODES = frozenset({"D1", "D2", "D3", "G4", "G6"})
 LIVE_SOURCE = "live (local sidecar)"
+G4_PUBLIC_CAVEAT = "PEG only: 'not far above its own 5-yr average' is not checked"
 DROP_ROW_KEYS = ("sector", "marketCap", "rankScore")
 DROP_RANK_METRICS = ("fwd_pe", "fcf_yield_%", "maxdd_10y_%")
 
@@ -146,6 +147,9 @@ def public_policy_screen(screen: dict) -> dict:
             if c.get("code") in LIVE_CHECK_CODES:
                 c["value"] = None
                 c["source"] = LIVE_SOURCE
+            if c.get("code") == "G4" and c.get("result") in ("PASS", "FAIL"):
+                # Vendor-free: says what the automated G4 does not cover (the value is nulled).
+                c["caveat"] = G4_PUBLIC_CAVEAT
         ctx = row.get("context")
         if isinstance(ctx, dict) and VENDOR_RE.search(str(ctx.get("source") or "")):
             ctx["source"] = "SEC Form 4"

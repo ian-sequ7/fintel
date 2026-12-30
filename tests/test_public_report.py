@@ -139,3 +139,15 @@ def test_good_sections_not_replaced():
     now = {"macro": {"indicators": [{"id": "X"}], "ruleC": {"signals": [{"key": "c"}]}}, "smartMoneyV2": {"funds": [{"n": 1}]}}
     out = keep_previous_sections(now, {"macro": {"indicators": [{"id": "OLD"}]}, "smartMoneyV2": {"funds": [{"n": 0}]}})
     assert out["macro"]["indicators"] == [{"id": "X"}] and "stale" not in out["macro"]
+
+
+def test_g4_caveat_survives_sanitizing_and_pass_reason_says_partial():
+    from domain.policy_screen import G4_CAVEAT
+
+    pub = public_policy_screen(
+        {"rows": [{"ticker": "M", "verdict": "PASS", "reason": "x", "checks": [
+            {"code": "G4", "result": "PASS", "value": "PEG 0.91 ...; vs own 5-yr average NOT CHECKED", "source": "Yahoo"}]}]}
+    )
+    g4 = pub["rows"][0]["checks"][0]
+    assert g4["value"] is None and "5-yr average" in g4["caveat"] and "yahoo" not in g4["caveat"].lower()
+    assert "5-yr average not checked" in G4_CAVEAT

@@ -60,7 +60,7 @@ const st = screen?.stage1 ?? {};
   <div class="mb-6">
     <h1 class="text-2xl font-bold text-text-primary">Policy Screen</h1>
     <p class="text-text-secondary">
-      My buy rules applied to {st.universe ?? "a universe of"} US stocks worth $10B or more. Committed numbers come from SEC filings. Price-based values (size, history, drawdown, PEG, EPS record) show live on each stock page while the local terminal runs. A pass is a candidate, not a buy.
+      My buy rules applied to {st.universe ?? "a universe of"} large-cap stocks listed in the US (including ADRs; about $10B+ when the universe was built). Committed numbers come from SEC filings. Price-based values (size, history, drawdown, PEG, EPS record) show live on each stock page while the local terminal runs. A pass is a candidate, not a buy.
     </p>
   </div>
 
@@ -71,7 +71,7 @@ const st = screen?.stage1 ?? {};
   ) : (
     <>
       <section class="mb-6 grid grid-cols-2 md:grid-cols-4 gap-3 text-sm">
-        <div class="rounded-lg border border-border p-3"><div class="text-text-secondary">Screened</div><div class="text-xl font-semibold">{st.universe ?? "—"} → {st.stage2 ?? rows.length}</div><div class="text-xs text-text-secondary">stocks in the universe → the {st.stage2 ?? rows.length} fastest growers (revenue growth ≥15%) get the full check</div></div>
+        <div class="rounded-lg border border-border p-3"><div class="text-text-secondary">Screened</div><div class="text-xl font-semibold">{st.universe ?? "—"} → {st.stage2 ?? rows.length}</div><div class="text-xs text-text-secondary">stocks in the universe → {st.stage2 ?? rows.length} get the full check: names with SEC revenue growth ≥15% first, then names whose growth is unknown (index members and larger revenue first), up to a cap of {st.maxStage2 ?? st.stage2 ?? rows.length}.{st.stage2_dropped_by_cap ? ` ${st.stage2_dropped_by_cap} more were not screened this run because of the cap.` : ""}</div></div>
         <div class="rounded-lg border border-border p-3"><div class="text-text-secondary">Pass</div><div class="text-xl font-semibold text-success">{screen.counts.PASS ?? 0}</div></div>
         <div class="rounded-lg border border-border p-3"><div class="text-text-secondary">Needs judgment</div><div class="text-xl font-semibold text-warning">{screen.counts.INCOMPLETE ?? 0}</div></div>
         <div class="rounded-lg border border-border p-3"><div class="text-text-secondary">Fail</div><div class="text-xl font-semibold text-danger">{screen.counts.FAIL ?? 0}</div></div>
@@ -124,11 +124,12 @@ const st = screen?.stage1 ?? {};
                     return (
                       <tr class="border-b border-border/50 align-top">
                         <td class="py-2 pr-3 font-mono font-semibold">
-                          <details>
-                            <summary class="cursor-pointer">{r.ticker}</summary>
+                          <a href={`/stock/${r.ticker}`} class="text-accent hover:underline" data-testid="ticker-link">{r.ticker}</a>
+                          <details class="inline-block ml-1 align-top">
+                            <summary class="cursor-pointer text-[10px] font-normal text-text-secondary" title="Show every check">checks</summary>
                             <div class="mt-2 w-[min(80vw,640px)] space-y-1 font-sans font-normal text-xs text-text-secondary">
                               {r.checks.map((c) => (
-                                <div><span class:list={["font-semibold", _badge(c.result)]}>{c.code} {c.result}</span> · {c.value ?? "live only (local sidecar)"} <span class="opacity-70">[{c.source}{c.as_of ? `, ${c.as_of}` : ""}]</span></div>
+                                <div><span class:list={["font-semibold", _badge(c.result)]}>{c.code} {c.result}</span> · {c.value ?? "live only (local sidecar)"} <span class="opacity-70">[{c.source}{c.as_of ? `, ${c.as_of}` : ""}]</span>{c.caveat && <span class="text-warning"> · {c.caveat}</span>}</div>
                               ))}
                               {[...(r.notes ?? []), ...(r.errors ?? [])].map((n) => <div class="opacity-70">note: {n}</div>)}
                             </div>

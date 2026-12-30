@@ -5,13 +5,14 @@ import { getPolicyScreen } from "../../data/report";
 import { PUBLIC_CHECK_CODES, RANK_LABELS } from "../../data/policyLabels";
 import { DASH } from "../../data/stockView";
 import type { PolicyRow } from "../../data/types";
+import { _notScreenedReason, _rowAsOf } from "../../data/policyView";
 
 interface Props {
   row: PolicyRow | null;
   ticker?: string;
 }
 
-const { row } = Astro.props;
+const { row, ticker } = Astro.props;
 
 const verdictClass = { PASS: "text-success border-success/40", FAIL: "text-danger border-danger/40", INCOMPLETE: "text-warning border-warning/40" } as const;
 const resultClass: Record<string, string> = {
@@ -37,11 +38,16 @@ const sources = [...new Set(checks.map((c) => c.source.split(/[,;(]/)[0].trim())
 <Panel
   title="My rules"
   source={`Policy screen (IPS rule 9)${sources ? `; ${sources}` : ""}`}
-  asOf={screen?.generatedAt?.slice(0, 10)}
+  asOf={_rowAsOf(row, screen?.generatedAt)}
 >
   <Fragment slot="aside">
     {row && (
       <span class:list={["px-1.5 border rounded font-semibold", verdictClass[row.verdict]]} data-testid="verdict">{row.verdict}</span>
+    )}
+    {row?.stale && (
+      <span class="ml-2 text-warning" data-testid="stale" title="This refresh could not recompute the verdict; the previous result is kept.">
+        kept from {row.staleSince?.slice(0, 10) ?? "an earlier refresh"}
+      </span>
     )}
     {row?.rank !== undefined && (
       <span class="ml-2 text-text-primary tabular-nums">
@@ -53,8 +59,8 @@ const sources = [...new Set(checks.map((c) => c.source.split(/[,;(]/)[0].trim())
   {!row && unavailable ? (
     <div class="text-xs text-warning">Policy screen unavailable this refresh.</div>
   ) : !row ? (
-    <div class="text-xs text-text-secondary">
-      Not screened. The first-stage filter needs market cap of at least $10B and revenue growth of at least 15%. No verdict or rank.
+    <div class="text-xs text-text-secondary" data-testid="not-screened">
+      {_notScreenedReason(ticker ?? "", screen?.stage1)}
     </div>
   ) : (
     <div class="space-y-2">
@@ -75,7 +81,10 @@ const sources = [...new Set(checks.map((c) => c.source.split(/[,;(]/)[0].trim())
               <tr class="border-b border-border/60 align-top">
                 <td class="py-1 pr-2 text-text-primary"><span class="font-mono font-semibold">{c.code}</span> <span class="text-text-secondary">{c.name}</span></td>
                 <td class:list={["py-1 pr-2 font-semibold", resultClass[c.result] ?? "text-text-secondary"]}>{c.result}</td>
-                <td class="py-1 pr-2 text-text-primary">{c.value ?? <span class="text-text-secondary">live (below)</span>}</td>
+                <td class="py-1 pr-2 text-text-primary">
+                  {c.value ?? <span class="text-text-secondary">live (below)</span>}
+                  {c.caveat && <div class="text-[10px] text-warning">{c.caveat}</div>}
+                </td>
                 <td class="py-1 pr-2 text-text-secondary">{c.source}</td>
                 <td class="py-1 text-text-secondary whitespace-nowrap">{c.as_of ?? DASH}</td>
               </tr>
