@@ -21,6 +21,7 @@ from pathlib import Path
 from adapters import tiingo
 from adapters.sec_facts import get_fundamentals
 from domain.policy_screen import ScreenInputs, load_config, screen
+from orchestration.growth_flags import attach_growth_flags
 from orchestration.insider_context import attach_context
 from orchestration.longterm_rank import attach_ranks
 
@@ -537,6 +538,10 @@ def run_screen(
             step(rows)
         except Exception as e:
             log.warning("policy screen %s failed: %s", step.__name__, type(e).__name__)
+    try:  # context only, after verdicts and ranks
+        attach_growth_flags(rows, {t: x.industry for t, (x, _) in inputs.items()}, cfg)
+    except Exception as e:
+        log.warning("policy screen growth flags failed: %s", type(e).__name__)
     order = {"PASS": 0, "INCOMPLETE": 1, "FAIL": 2}
     rows.sort(
         key=lambda r: (
