@@ -606,6 +606,125 @@ def get_fundamentals(ticker: str) -> Fundamentals:
 
 
 # ---------------------------------------------------------------------------
+# Inputs of the context-only growth flags (domain/growth_flags.py)
+# ---------------------------------------------------------------------------
+
+ACQUISITION_TAG = "PaymentsToAcquireBusinessesNetOfCashAcquired"
+
+
+@dataclass
+class GrowthInputs:
+    source: str  # "SEC XBRL" or reason it's unavailable
+    quarter_end: str | None = None
+    prior_end: str | None = None  # same quarter a year earlier
+    revenue_q: float | None = None
+    revenue_q_prior_year: float | None = None
+    revenue_ttm_prior: float | None = None
+    goodwill: float | None = None
+    goodwill_prior: float | None = None
+    acquisitions_ttm: float | None = None  # None when the full 12 months cannot be established
+    acquisitions_floor: float | None = None  # filed payments inside those 12 months (lower bound)
+    opm_ttm: float | None = None
+    opm_prior_max: float | None = None
+    opm_prior_max_year: str | None = None  # fiscal period end "YYYY-MM"
+    opm_prior_years: int = 0
+
+
+def _year_earlier(ends: list[str], end: str) -> str | None:
+    e = dt.date.fromisoformat(end)
+    return next((k for k in ends if abs((e - dt.date.fromisoformat(k)).days - 364) <= 10), None)
+
+
+def _trailing_cash_flow(gaap: dict, tag: str, end: str) -> tuple[float | None, float | None]:
+    """(trailing 12 months to `end`, lower bound) of a year-to-date cash-flow tag.
+
+    Filers omit this tag in periods without a payment, so the total is known only from a full-year
+    fact ending at `end`, or YTD + last fiscal year - prior-year YTD. The lower bound sums the
+    non-overlapping facts lying inside the window.
+    """
+    d = {k: v for k, (v, _, _) in durations(gaap, [tag]).items()}
+    if not d:
+        return None, None
+    e = dt.date.fromisoformat(end)
+
+    def offset(day: str) -> int:
+        return (e - dt.date.fromisoformat(day)).days
+
+    total = None
+    ytd = sorted(s for s, e2 in d if e2 == end)  # earliest start = longest
+    if ytd:
+        start = ytd[0]
+        span = _days({"start": start, "end": end})
+        if 350 <= span <= 380:
+            total = d[start, end]
+        else:
+            fy = [v for (s, e2), v in d.items()
+                  if 350 <= _days({"start": s, "end": e2}) <= 380
+                  and 0 <= (dt.date.fromisoformat(start) - dt.date.fromisoformat(e2)).days <= 10]
+            prior = [v for (s, e2), v in d.items()
+                     if abs(offset(e2) - 364) <= 10 and abs(_days({"start": s, "end": e2}) - span) <= 10]
+            if fy and prior:
+                total = d[start, end] + fy[0] - prior[0]
+    floor, taken = 0.0, []
+    inside = [(s, e2) for s, e2 in d if 0 <= offset(e2) and offset(s) <= 375]
+    for s, e2 in sorted(inside, key=lambda k: _days({"start": k[0], "end": k[1]}), reverse=True):
+        if all(e2 <= a or s >= b for a, b in taken):
+            taken.append((s, e2))
+            floor += d[s, e2]
+    return total, floor if taken else None
+
+
+def growth_inputs(ticker: str, cik: int, facts: dict, today: dt.date | None = None) -> GrowthInputs:
+    """Latest-quarter balance sheet, acquisition spend and margin history. Missing stays None."""
+    f = extract(ticker, cik, facts, today)
+    end = f.quarter_end
+    if f.source != "SEC XBRL" or end is None:
+        return GrowthInputs(f.source)
+    gaap = facts["facts"]["us-gaap"]
+    g = GrowthInputs(f.source, quarter_end=end, revenue_q=f.revenue_q, revenue_q_prior_year=f.revenue_q_prior_year)
+
+    assets = instants(gaap, ["Assets"])
+    goodwill = instants(gaap, ["Goodwill"])
+    g.prior_end = _year_earlier(list(assets), end)
+    g.goodwill = goodwill[end][0] if end in goodwill else None
+    if g.prior_end:
+        g.goodwill_prior = goodwill[g.prior_end][0] if g.prior_end in goodwill else None
+
+    rev = quarterly(gaap, REVENUE_TAGS)
+    prior_q = _year_earlier(list(rev), end)
+    if prior_q:
+        t = ttm({k: v for k, v in rev.items() if k <= prior_q})
+        g.revenue_ttm_prior = t[0] if t and t[1] == prior_q else None
+    g.acquisitions_ttm, g.acquisitions_floor = _trailing_cash_flow(gaap, ACQUISITION_TAG, end)
+
+    if f.operating_income_ttm is not None and f.revenue_ttm and f.revenue_ttm > 0:
+        g.opm_ttm = f.operating_income_ttm / f.revenue_ttm
+    oi = _annual(gaap, PRETAX_TAGS if f.operating_income_is_pretax else OPERATING_INCOME_TAGS)
+    annual_rev = _annual(gaap, REVENUE_TAGS)
+    # "Prior" fiscal years ended before the trailing 12 months began.
+    cutoff = (dt.date.fromisoformat(end) - dt.timedelta(days=355)).isoformat()[:7]
+    margins = {
+        y: oi[y][0] / annual_rev[y][0]
+        for y in oi
+        if y <= cutoff and y in annual_rev and annual_rev[y][0] > 0
+    }
+    g.opm_prior_years = len(margins)
+    if margins:
+        g.opm_prior_max_year = max(margins, key=margins.__getitem__)
+        g.opm_prior_max = margins[g.opm_prior_max_year]
+    return g
+
+
+def get_growth_inputs(ticker: str) -> GrowthInputs:
+    """Raises SecError on a fetch failure; predecessor CIKs are merged like the annual metrics."""
+    cik = ticker_to_cik(ticker)
+    if cik is None:
+        return GrowthInputs("UNVERIFIED: ticker not in SEC list")
+    facts = merge_company_facts(*[company_facts(c) for c in [cik, *PREDECESSOR_CIKS.get(cik, [])]])
+    return growth_inputs(ticker, cik, facts)
+
+
+# ---------------------------------------------------------------------------
 # Frames: one request returns a fact for every filer (cheap stage-1 prefilter)
 # ---------------------------------------------------------------------------
 

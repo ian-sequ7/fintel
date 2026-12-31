@@ -133,7 +133,7 @@ def test_macro_rule_c_market_value_is_null(report):
 ROW_KEYS = {
     "ticker", "verdict", "reason", "checks", "notes", "errors", "rank", "rankMetrics", "rankSource",
     "rankNotes", "context", "incompleteKind", "incompleteWhy", "dataGaps", "marketDataFailed",
-    "secDataFailed", "availablePass", "stale", "staleSince",
+    "secDataFailed", "availablePass", "stale", "staleSince", "growthFlags",
 }
 CHECK_KEYS = {"code", "name", "result", "value", "source", "as_of", "caveat"}
 RANK_METRIC_KEYS = {

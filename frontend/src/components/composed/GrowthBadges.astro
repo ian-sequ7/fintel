@@ -1,0 +1,16 @@
+---
+/** Context-only "is the growth real?" badges (ACQUIRED, CYCLICAL-PEAK). */
+import Badge from "../primitives/Badge.astro";
+import { _flagBadges } from "../../data/growthFlagsView";
+import type { GrowthFlags } from "../../data/types";
+
+interface Props {
+  flags?: GrowthFlags;
+}
+---
+
+{_flagBadges(Astro.props.flags).map((b) => (
+  <span title={b.tip} class="mr-1 inline-block whitespace-nowrap cursor-help" data-testid="growth-badge">
+    <Badge text={b.label} variant="caution" />
+  </span>
+))}

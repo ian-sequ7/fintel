@@ -491,6 +491,7 @@ export interface PolicyRow {
   rankSource?: string;
   rankNotes?: string[];
   context?: PolicyContext;
+  growthFlags?: GrowthFlags; // context only; absent in older reports
   // INCOMPLETE explanation (vendor-free). "data" = a transient input is missing this run;
   // "na" = the rule can't be scored for this company.
   incompleteKind?: "data" | "na";
@@ -505,6 +506,18 @@ export interface PolicyRow {
 }
 
 // Context only (IPS rule 12): never part of the verdict or the rank. Null = source failed.
+export interface GrowthFlag {
+  status: "FLAG" | "CLEAR" | "UNKNOWN" | "NA"; // NA: rule does not apply
+  legs?: { leg: string; detail: string; asOf: string | null }[];
+}
+
+export interface GrowthFlags {
+  source: string;
+  asOf: string | null;
+  acquired: GrowthFlag;
+  cyclicalPeak: GrowthFlag;
+}
+
 export interface PolicyContext {
   insiderBuys90d: number | null; // open-market purchases (Form 4 code P)
   insiderBuyValue90d: number | null; // shares x price, for buys that have a price

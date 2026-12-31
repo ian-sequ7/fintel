@@ -15,6 +15,8 @@ LIVE_SOURCE = "live (local sidecar)"
 G4_PUBLIC_CAVEAT = "PEG only: 'not far above its own 5-yr average' is not checked"
 DROP_ROW_KEYS = ("sector", "marketCap", "rankScore")
 DROP_RANK_METRICS = ("fwd_pe", "fcf_yield_%", "maxdd_10y_%")
+GROWTH_FLAG_NAMES = ("acquired", "cyclicalPeak")
+GROWTH_LEG_KEYS = ("leg", "detail", "asOf")
 
 
 def _clean_strings(items: list) -> list:
@@ -127,6 +129,20 @@ def guard_failed_screen(public: dict, previous: dict | None) -> dict:
     return out
 
 
+def _public_growth_flags(flags: dict) -> dict:
+    """Flag names, statuses and SEC-derived leg text only; anything else is dropped."""
+    out = {"source": "SEC XBRL", "asOf": flags.get("asOf")}
+    for name in GROWTH_FLAG_NAMES:
+        flag = flags.get(name) or {}
+        legs = [
+            {k: leg.get(k) for k in GROWTH_LEG_KEYS}
+            for leg in flag.get("legs", [])
+            if not VENDOR_RE.search(str(leg.get("detail") or ""))
+        ]
+        out[name] = {"status": flag.get("status", "UNKNOWN")} | ({"legs": legs} if legs else {})
+    return out
+
+
 def public_policy_screen(screen: dict) -> dict:
     out = copy.deepcopy(screen)
     sec_failed = 0
@@ -150,6 +166,8 @@ def public_policy_screen(screen: dict) -> dict:
             if c.get("code") == "G4" and c.get("result") in ("PASS", "FAIL"):
                 # Vendor-free: says what the automated G4 does not cover (the value is nulled).
                 c["caveat"] = G4_PUBLIC_CAVEAT
+        if isinstance(row.get("growthFlags"), dict):
+            row["growthFlags"] = _public_growth_flags(row["growthFlags"])
         ctx = row.get("context")
         if isinstance(ctx, dict) and VENDOR_RE.search(str(ctx.get("source") or "")):
             ctx["source"] = "SEC Form 4"
