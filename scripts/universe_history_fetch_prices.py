@@ -27,17 +27,24 @@ def main() -> int:
     parser.add_argument("--delisted-only", action="store_true")
     parser.add_argument("--dry-run", action="store_true", help="count only, no network")
     args = parser.parse_args()
+    args.max_symbols = min(args.max_symbols, config.PLAN_SYMBOLS)
     universe = json.loads((config.DATA_DIR / "universe.json").read_text())
     wanted = prices.targets(universe, args.delisted_only)
     todo = prices.pending(config.DATA_DIR, wanted)
     run = min(len(todo), args.max_symbols)
-    print(f"Symbols: {len(wanted)} wanted, {len(wanted) - len(todo)} cached, {len(todo)} left; "
-          f"this run: up to {run} (about {run / config.MAX_PER_HOUR:.1f} h)")
+    print(
+        f"Symbols: {len(wanted)} wanted, {len(wanted) - len(todo)} cached, {len(todo)} left; "
+        f"this run: up to {run} (about {run / config.MAX_PER_HOUR:.1f} h)"
+    )
     if args.dry_run:
         return 0
     load_dotenv(project_root / ".env")
-    prices.fetch(wanted, prices.key_from_env(), max_symbols=args.max_symbols,
-                 log=lambda m: print(m, flush=True))
+    prices.fetch(
+        wanted,
+        prices.key_from_env(),
+        max_symbols=args.max_symbols,
+        log=lambda m: print(m, flush=True),
+    )
     return 0
 
 

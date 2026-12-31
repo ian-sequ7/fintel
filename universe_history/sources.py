@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import csv
+import datetime as dt
 import json
 import re
 from pathlib import Path
@@ -11,7 +12,9 @@ from .bridge import normalize_symbol
 
 _SCHEMA = re.compile(r"([a-z]{1,6})-\d{8}\.xsd")
 _COVER = re.compile(
-    r"defref_dei_TradingSymbol\b.*?<td class=\"text\">\s*([A-Za-z0-9.\-]{1,8})\s*<", re.S)
+    r"defref_dei_TradingSymbol\b(?:(?!</tr>).)*?<td class=\"text\">\s*([A-Za-z0-9.\-]{1,8})\s*<",
+    re.S,
+)
 
 
 def filing_symbols(index: dict) -> list[str]:
@@ -39,7 +42,11 @@ def load_current(data_dir: Path) -> dict[int, list[str]]:
 
 def load_hints(data_dir: Path) -> dict[int, dict]:
     path = data_dir / "cover_hints.json"
-    return {int(k): v for k, v in json.loads(path.read_text()).items()} if path.exists() else {}
+    return (
+        {int(k): v for k, v in json.loads(path.read_text()).items()}
+        if path.exists()
+        else {}
+    )
 
 
 def load_overrides(data_dir: Path) -> dict[int, str]:
@@ -47,5 +54,32 @@ def load_overrides(data_dir: Path) -> dict[int, str]:
     path = data_dir / "overrides.csv"
     if not path.exists():
         return {}
-    with path.open(newline="") as f:
-        return {int(r["cik"]): (r["ticker"] or "").strip() for r in csv.DictReader(f)}
+    with path.open(newline="", encoding="utf-8-sig") as f:
+        reader = csv.DictReader(f)
+        if not {"cik", "ticker"} <= set(reader.fieldnames or []):
+            raise ValueError(f"{path}: header must be cik,ticker")
+        return {int(r["cik"]): (r["ticker"] or "").strip() for r in reader}
+
+
+def parse_index(text: str) -> dict[str, str]:
+    """EDGAR full-index (CIK|Company|Form|Date Filed|Filename) -> {accession: filed date}."""
+    out = {}
+    for line in text.splitlines():
+        parts = line.split("|")
+        if len(parts) != 5 or not parts[0].isdigit():
+            continue
+        dt.date.fromisoformat(parts[3])
+        out[parts[4].rsplit("/", 1)[-1].removesuffix(".txt")] = parts[3]
+    return out
+
+
+def load_filed(data_dir: Path) -> dict[str, str]:
+    paths = sorted((data_dir / "index").glob("*.idx"))
+    if not paths:
+        raise FileNotFoundError(
+            f"{data_dir / 'index'} empty: run the fetch_frames script"
+        )
+    out: dict[str, str] = {}
+    for path in paths:
+        out.update(parse_index(path.read_text(encoding="latin-1")))
+    return out

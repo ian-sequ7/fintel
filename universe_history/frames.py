@@ -9,7 +9,9 @@ from pathlib import Path
 
 from . import config
 
-FRAME_URL = "https://data.sec.gov/api/xbrl/frames/dei/EntityPublicFloat/USD/{period}.json"
+FRAME_URL = (
+    "https://data.sec.gov/api/xbrl/frames/dei/EntityPublicFloat/USD/{period}.json"
+)
 _PERIOD = re.compile(r"CY(\d{4})Q[1-4]I")
 
 
@@ -27,12 +29,14 @@ class Filer:
     first_year: int | None = None  # first / last year with a listed-size float
     last_year: int | None = None
     accns: list[str] = field(default_factory=list)  # newest period first
+    facts: list[tuple[str, str, float]] = field(
+        default_factory=list
+    )  # (end, accn, float)
 
 
 def load_filers(frames_dir: Path) -> tuple[dict[int, Filer], int]:
     """Merge cached frames. Returns (filers by CIK, number of unit-error values dropped)."""
     filers: dict[int, Filer] = {}
-    seen: dict[int, list[tuple[str, str]]] = {}
     dropped = 0
     for path in sorted(frames_dir.glob("CY*.json")):
         m = _PERIOD.fullmatch(path.stem)
@@ -51,11 +55,16 @@ def load_filers(frames_dir: Path) -> tuple[dict[int, Filer], int]:
             f.floats[year] = max(val, f.floats.get(year, 0.0))
             f.first_year = min(year, f.first_year or year)
             f.last_year = max(year, f.last_year or year)
-            seen.setdefault(f.cik, []).append((row["end"], row["accn"]))
-    for cik, pairs in seen.items():
-        filers[cik].accns = list(dict.fromkeys(a for _, a in sorted(pairs, reverse=True)))
+            f.facts.append((row["end"], row["accn"], val))
+    for f in filers.values():
+        f.facts.sort()
+        f.accns = list(dict.fromkeys(a for _, a, _ in reversed(f.facts)))
     return filers, dropped
 
 
-def prefilter(filers: dict[int, Filer], threshold: float = config.FLOAT_THRESHOLD) -> list[Filer]:
-    return [f for f in filers.values() if any(v >= threshold for v in f.floats.values())]
+def prefilter(
+    filers: dict[int, Filer], threshold: float = config.FLOAT_THRESHOLD
+) -> list[Filer]:
+    return [
+        f for f in filers.values() if any(v >= threshold for v in f.floats.values())
+    ]

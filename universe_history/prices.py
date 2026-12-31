@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import datetime as dt
+import http.client
 import json
 import os
 import time
@@ -12,14 +13,21 @@ from pathlib import Path
 from typing import Callable
 
 from . import config
+from .files import write_atomic
 
-URL = ("https://api.tiingo.com/tiingo/daily/{symbol}/prices"
-       "?startDate={start}&endDate={end}&resampleFreq=daily")
+URL = (
+    "https://api.tiingo.com/tiingo/daily/{symbol}/prices"
+    "?startDate={start}&endDate={end}&resampleFreq=daily"
+)
 DATE_TOLERANCE = dt.timedelta(days=30)
 
 
 class RateLimited(Exception):
     pass
+
+
+class BadBody(Exception):
+    """A 200 response that is not a price list, such as a quota message."""
 
 
 class HttpFailure(Exception):
@@ -37,45 +45,69 @@ def _http_get(url: str, key: str) -> list[dict]:
     req = urllib.request.Request(url, headers={"Authorization": f"Token {key}"})
     try:
         with urllib.request.urlopen(req, timeout=40) as r:
-            return json.loads(r.read().decode("utf-8"))
+            body = r.read()
     except urllib.error.HTTPError as e:
         if e.code == 429:
             raise RateLimited from None
         raise HttpFailure(e.code) from None
+    try:
+        return json.loads(body.decode("utf-8"))
+    except ValueError:
+        raise BadBody from None
 
 
 def _write_json(path: Path, value) -> None:
-    path.parent.mkdir(parents=True, exist_ok=True)
-    tmp = path.with_suffix(".tmp")
-    tmp.write_text(json.dumps(value))
-    tmp.replace(path)
+    write_atomic(path, json.dumps(value))
 
 
-def _status(rows: list[dict], start: str, end: str) -> str:
-    """'mismatch' when the series does not cover the listing, e.g. a reused ticker."""
+Target = tuple[
+    str, str, str, int, int
+]  # symbol, start, end, first SEC year, last SEC year
+
+
+def _status(
+    rows: list[dict], start: str, end: str, first_year: int, last_year: int
+) -> str:
+    """'mismatch' when the series misses the listing or the filing span (a reused ticker)."""
     if not rows:
         return "empty"
     first, last = (dt.date.fromisoformat(rows[i]["date"][:10]) for i in (0, -1))
-    ok = (first <= dt.date.fromisoformat(start) + DATE_TOLERANCE
-          and last >= dt.date.fromisoformat(end) - DATE_TOLERANCE)
+    ok = (
+        first <= dt.date.fromisoformat(start) + DATE_TOLERANCE
+        and last >= dt.date.fromisoformat(end) - DATE_TOLERANCE
+        and first.year <= first_year
+        and last.year >= last_year
+    )
     return "ok" if ok else "mismatch"
 
 
-def targets(universe: dict, delisted_only: bool = False) -> list[tuple[str, str, str]]:
-    """(symbol, start, end), delisted companies first, then by largest float."""
-    entries = sorted((e for e in universe["entries"] if e["ticker"]),
-                     key=lambda e: (not e["delisted"], -max(e["floats"].values())))
-    return list(dict.fromkeys(
-        (e["ticker"], e["first_price_date"], e["last_price_date"])
-        for e in entries if e["delisted"] or not delisted_only))
+def targets(universe: dict, delisted_only: bool = False) -> list[Target]:
+    """Delisted companies first, then by largest float."""
+    entries = sorted(
+        (e for e in universe["entries"] if e["ticker"]),
+        key=lambda e: (not e["delisted"], -max(e["floats"].values())),
+    )
+    return list(
+        dict.fromkeys(
+            (
+                e["ticker"],
+                e["first_price_date"],
+                e["last_price_date"],
+                e["first_year"],
+                e["last_year"],
+            )
+            for e in entries
+            if e["delisted"] or not delisted_only
+        )
+    )
 
 
-def pending(data_dir: Path, wanted: list[tuple[str, str, str]]) -> list[tuple[str, str, str]]:
+def pending(data_dir: Path, wanted: list[Target]) -> list[Target]:
     return [t for t in wanted if not price_path(data_dir, t[0], t[1]).exists()]
 
 
 def fetch(
-    wanted: list[tuple[str, str, str]],
+    wanted: list[Target],
     key: str,
     data_dir: Path = config.DATA_DIR,
     max_symbols: int = config.MAX_SYMBOLS,
@@ -88,29 +120,48 @@ def fetch(
 ) -> dict:
     """Download what is not cached. The ledger makes the limits hold across restarts."""
     ledger_path = data_dir / "tiingo_ledger.json"
-    ledger = (json.loads(ledger_path.read_text()) if ledger_path.exists()
-              else {"months": {}, "requests": []})
+    ledger = (
+        json.loads(ledger_path.read_text())
+        if ledger_path.exists()
+        else {"months": {}, "requests": []}
+    )
+    max_symbols = min(max_symbols, config.PLAN_SYMBOLS)
     todo = pending(data_dir, wanted)
     fetched, failed, used = 0, [], set()
-    for symbol, start, end in todo:
+    for symbol, start, end, first_year, last_year in todo:
         month = dt.datetime.fromtimestamp(now(), dt.timezone.utc).strftime("%Y-%m")
         monthly = set(ledger["months"].get(month, []))
         if symbol not in used and (
-                len(used) >= max_symbols
-                or (symbol not in monthly and len(monthly) >= max_symbols)):
+            len(used) >= max_symbols
+            or (symbol not in monthly and len(monthly) >= max_symbols)
+        ):
             continue
         for window, limit in ((3600, per_hour), (86400, per_day)):
             recent = sorted(t for t in ledger["requests"] if t > now() - window)
             if len(recent) >= limit:
                 wait = recent[-limit] + window - now() + 1
-                log(f"Rate cap ({limit} per {window // 3600}h): sleeping {wait / 60:.0f} min")
+                log(
+                    f"Rate cap ({limit} per {window // 3600}h): sleeping {wait / 60:.0f} min"
+                )
                 sleep(wait)
+        before = {
+            "months": dict(ledger["months"]),
+            "requests": list(ledger["requests"]),
+        }
         used.add(symbol)
         ledger["months"][month] = sorted(monthly | {symbol})
-        ledger["requests"] = [t for t in ledger["requests"] if t > now() - 86400] + [now()]
+        ledger["requests"] = [t for t in ledger["requests"] if t > now() - 86400] + [
+            now()
+        ]
         _write_json(ledger_path, ledger)
         try:
             rows = http_get(URL.format(symbol=symbol, start=start, end=end), key)
+            if not isinstance(rows, list):
+                raise BadBody
+        except BadBody:
+            _write_json(ledger_path, before)
+            log(f"{symbol}: Tiingo sent no price list (quota message?): stopping")
+            break
         except RateLimited:
             log("Tiingo returned 429: stopping; rerun later to resume")
             break
@@ -123,12 +174,14 @@ def fetch(
                 log(f"{symbol}: HTTP {e.code}, will retry next run")
                 continue
             rows = []
-        except (urllib.error.URLError, TimeoutError, OSError, ValueError) as e:
+        except (OSError, ValueError, http.client.HTTPException) as e:
             failed.append(symbol)
             log(f"{symbol}: {type(e).__name__}, will retry next run")
             continue
-        status = _status(rows, start, end)
-        _write_json(price_path(data_dir, symbol, start), {"status": status, "rows": rows})
+        status = _status(rows, start, end, first_year, last_year)
+        _write_json(
+            price_path(data_dir, symbol, start), {"status": status, "rows": rows}
+        )
         fetched += 1
         log(f"{symbol} {start}..{end}: {status}, {len(rows)} rows")
     left = pending(data_dir, wanted)
