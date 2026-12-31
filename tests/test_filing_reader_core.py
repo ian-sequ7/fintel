@@ -271,7 +271,7 @@ def test_diff_excerpt_widens_in_the_full_section():
     assert verified[0]["quote"].startswith("We do not expect")
 
 
-@pytest.mark.parametrize("abbreviation", ["Intl.", "Dept.", "Mfg.", "Bros.", "Ave."])
+@pytest.mark.parametrize("abbreviation", ["Intl.", "Dept.", "Mfg.", "Bros.", "Ave.", "Assoc.", "Messrs.", "Indus."])
 @pytest.mark.parametrize("gap", [" ", "\n"])
 def test_short_abbreviations_keep_the_negation(abbreviation, gap):
     text = f"We do not expect Acme {abbreviation}{gap}Holdings to renew the supply agreement."

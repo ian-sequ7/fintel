@@ -55,6 +55,7 @@ tokens (and with them the price step at 100K) can differ slightly.
 - The filing sentence is the verified fact. The model's claim and item type are unchecked and can be
   wrong even under a true sentence.
 - Figures that appear only in tables, or sentences split in unusual ways, are dropped.
+- Sentence splitting is a heuristic. Short capitalized abbreviations (up to 4 letters) and a fixed list of longer ones (Assoc., Messrs., Indus., Intern.) do not end a sentence. Other long abbreviations can still split a sentence early.
 - Sections are found by their "Item" headings. A filing that does not use them shows a
   "section(s) not found" warning.
 - Risk-factor comparison is by paragraph, so a reworded paragraph appears as both added and removed.

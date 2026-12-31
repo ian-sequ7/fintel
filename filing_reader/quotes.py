@@ -19,7 +19,7 @@ _ENDS_SENTENCE = re.compile(r"[.!?][\"')\]]*$")
 _INLINE_END = re.compile(r"[.!?][\"')\]]*(?= [\"'(\[\u2022]?[A-Z0-9])")
 # Any capitalized token of up to four letters (Intl, Dept, Mfg, Bros, Ave, Inc, U.S) may be an
 # abbreviation; treating it as one only ever lengthens a sentence.
-_ABBREVIATION = re.compile(r"\b(?:[A-Z][A-Za-z]{0,3}|[a-z]|vs|etc|approx)$")
+_ABBREVIATION = re.compile(r"\b(?:[A-Z][A-Za-z]{0,3}|[a-z]|vs|etc|approx|Assoc|Messrs|Indus|Intern|Assn|Corp|Ltd|Natl)$")
 _MINOR_WORDS = {"a", "an", "and", "at", "by", "for", "from", "in", "of", "on", "or", "our", "the", "to", "with"}
 
 
