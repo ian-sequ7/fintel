@@ -14,7 +14,7 @@ from .prices import price_path
 @dataclass(frozen=True)
 class Entry:
     cik: int
-    name: str
+    name: str  # newest filed name: future information, for display only
     ticker: str | None  # None: no accepted match (a coverage gap, not a non-company)
     ticker_source: str | None
     match_confidence: float
@@ -44,7 +44,7 @@ def large_universe(
     """Companies that were large as known at `cutoff` (default: 31 December of year - 1).
 
     This is the universe for decisions made during `year`. Only floats filed on or before
-    the cutoff count. delisted, last_price_date and the ticker match itself use later
+    the cutoff count. name, delisted, last_price_date and the ticker match itself use later
     information: they locate price data and must never be inputs to a decision.
     """
     path = data_dir / "universe.json"

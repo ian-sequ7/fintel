@@ -20,13 +20,12 @@ sys.path.insert(0, str(project_root))
 
 from dotenv import load_dotenv  # noqa: E402
 
-load_dotenv(project_root / ".env")
-
 from adapters import sec_facts  # noqa: E402
 from universe_history import bridge, config, frames, sources  # noqa: E402
 from universe_history.files import write_atomic  # noqa: E402
 
 INDEX_URL = "https://www.sec.gov/Archives/edgar/full-index/{year}/QTR{quarter}/xbrl.idx"
+INDEX_SETTLE_DAYS = 5
 ARCHIVE = "https://www.sec.gov/Archives/edgar/data/{cik}/{accn}/{name}"
 
 
@@ -49,16 +48,24 @@ def _download_frames(frames_dir: Path, refresh: bool) -> list[str]:
     return failed
 
 
-def _download_index(index_dir: Path, today: dt.date) -> list[str]:
+def _index_complete(path: Path, year: int, quarter: int) -> bool:
+    """A cached index is final only if written after the quarter closed, with filings settled."""
+    if not path.exists():
+        return False
+    next_quarter = dt.date(year + quarter // 4, quarter % 4 * 3 + 1, 1)
+    settled = next_quarter - dt.timedelta(days=1) + dt.timedelta(days=INDEX_SETTLE_DAYS)
+    return dt.date.fromtimestamp(path.stat().st_mtime) > settled
+
+
+def _download_index(index_dir: Path, today: dt.date, refresh: bool) -> list[str]:
     """Quarterly filing indexes since the first float year. Returns the quarters that failed."""
     failed = []
     now = (today.year, (today.month - 1) // 3 + 1)
     for year in range(config.YEARS.start, today.year + 1):
         for quarter in range(1, 5):
             path = index_dir / f"{year}Q{quarter}.idx"
-            # The newest quarters are still growing, so they are downloaded again.
             if (year, quarter) > now or (
-                path.exists() and (year, quarter) < (now[0], now[1] - 1)
+                not refresh and _index_complete(path, year, quarter)
             ):
                 continue
             try:
@@ -91,13 +98,14 @@ def _hint(filer) -> dict:
 
 
 def main() -> int:
+    load_dotenv(project_root / ".env")
     refresh = "--refresh" in sys.argv
     sec_facts._contact()  # fail before any download if the contact is missing
     data_dir = config.DATA_DIR
     data_dir.mkdir(parents=True, exist_ok=True)
 
     bad_frames = _download_frames(data_dir / "frames", refresh)
-    bad_index = _download_index(data_dir / "index", dt.date.today())
+    bad_index = _download_index(data_dir / "index", dt.date.today(), refresh)
     tickers = data_dir / "company_tickers.json"
     if refresh or not tickers.exists():
         write_atomic(tickers, sec_facts.get_text(sec_facts.TICKERS_URL))

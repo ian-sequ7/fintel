@@ -15,8 +15,8 @@ company's newest public float that was filed on or before the cutoff (default 31
 of `year - 1`), no more than two years old, and at least the threshold. Filing dates come
 from EDGAR's quarterly filing index.
 
-`delisted`, `last_price_date`, `first_price_date` and the ticker match are built with later
-information. They locate price data and must never be inputs to a decision.
+`name` (the newest filed one), `delisted`, `last_price_date`, `first_price_date` and the ticker
+match are built with later information. They locate price data and must never be inputs to a decision.
 
 ## Run order
 
