@@ -8,6 +8,7 @@ import node from '@astrojs/node';
 // https://astro.build/config
 export default defineConfig({
   output: 'server',  // Enable SSR for query param support
+  compressHTML: true, // Astro 7 defaults to JSX whitespace rules, which drop spaces between inline elements
   adapter: node({
     mode: 'middleware'
   }),
