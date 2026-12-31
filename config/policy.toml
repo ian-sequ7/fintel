@@ -46,13 +46,11 @@ DELL = "2018-12-28"
 # "Is the growth real?" badges. CONTEXT ONLY: they never change verdict, reason or rank.
 # ACQUIRED (growth likely bought), any of:
 goodwill_growth = 0.25          # goodwill up more than this y/y
-assets_growth = 0.25            # total assets up more than this y/y ...
-assets_min_revenue_growth = 0.15  # ... while latest-quarter revenue growth is at least this
 acquisitions_to_revenue = 0.10  # TTM cash paid for businesses vs revenue of the year before
-# CYCLICAL-PEAK (growth likely a cycle spike), any of:
+# CYCLICAL-PEAK (growth likely a cycle spike): only for cyclical_industries, any of:
 margin_above_prior_max_pts = 5.0  # TTM operating margin above the best prior fiscal year by more than this
 margin_min_prior_years = 5
-surge_revenue_growth = 0.50     # latest-quarter revenue y/y at least this, in a cyclical industry:
+surge_revenue_growth = 0.50     # latest-quarter revenue y/y at least this
 # case-insensitive substrings of the industry name
 cyclical_industries = [
     "semiconductor", "steel", "metals", "mining", "aluminum", "copper", "gold", "silver",

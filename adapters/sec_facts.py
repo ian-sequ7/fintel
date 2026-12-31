@@ -622,8 +622,6 @@ class GrowthInputs:
     revenue_ttm_prior: float | None = None
     goodwill: float | None = None
     goodwill_prior: float | None = None
-    assets: float | None = None
-    assets_prior: float | None = None
     acquisitions_ttm: float | None = None  # None when the full 12 months cannot be established
     acquisitions_floor: float | None = None  # filed payments inside those 12 months (lower bound)
     opm_ttm: float | None = None
@@ -688,10 +686,8 @@ def growth_inputs(ticker: str, cik: int, facts: dict, today: dt.date | None = No
     assets = instants(gaap, ["Assets"])
     goodwill = instants(gaap, ["Goodwill"])
     g.prior_end = _year_earlier(list(assets), end)
-    g.assets = assets[end][0] if end in assets else None
     g.goodwill = goodwill[end][0] if end in goodwill else None
     if g.prior_end:
-        g.assets_prior = assets[g.prior_end][0]
         g.goodwill_prior = goodwill[g.prior_end][0] if g.prior_end in goodwill else None
 
     rev = quarterly(gaap, REVENUE_TAGS)

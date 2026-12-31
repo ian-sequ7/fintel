@@ -18,7 +18,7 @@ CFG = load_config()["context_flags"]
 def inputs(**kw):
     base = dict(
         quarter_end="2026-09-30", prior_end="2025-09-30", revenue_q=110.0, revenue_q_prior_year=100.0,
-        revenue_ttm_prior=1000.0, goodwill=100.0, goodwill_prior=100.0, assets=1000.0, assets_prior=1000.0,
+        revenue_ttm_prior=1000.0, goodwill=100.0, goodwill_prior=100.0,
         acquisitions_ttm=0.0, acquisitions_floor=0.0, opm_ttm=0.20, opm_prior_max=0.20,
         opm_prior_max_year="2024-12", opm_prior_years=8,
     )  # fmt: skip
@@ -38,27 +38,26 @@ def test_each_acquired_leg():
     for kw, leg in (
         ({"goodwill": 126.0}, "goodwill"),
         ({"goodwill_prior": 0.0}, "goodwill"),
-        ({"assets": 1300.0, "revenue_q": 116.0}, "assets"),
         ({"acquisitions_ttm": 101.0}, "acquisitions"),
         ({"acquisitions_ttm": None, "acquisitions_floor": 101.0}, "acquisitions"),
     ):
         flag = growth_flags(inputs(**kw), None, CFG)["acquired"]
         assert (flag["status"], legs(flag)) == ("FLAG", [leg]), kw
-    assert growth_flags(inputs(assets=1300.0), None, CFG)["acquired"]["status"] == "CLEAR"  # revenue +10% only
 
 
-def test_cyclical_legs_and_industry_list():
-    assert legs(growth_flags(inputs(opm_ttm=0.26), None, CFG)["cyclicalPeak"]) == ["margin"]
-    surge = inputs(revenue_q=150.0)
-    assert legs(growth_flags(surge, "Semiconductor Equipment & Materials", CFG)["cyclicalPeak"]) == ["revenue surge"]
-    assert growth_flags(surge, "Software - Application", CFG)["cyclicalPeak"]["status"] == "CLEAR"
+def test_cyclical_legs_apply_only_to_listed_industries():
+    both = inputs(opm_ttm=0.26, revenue_q=150.0)
+    assert legs(growth_flags(both, "Semiconductor Equipment & Materials", CFG)["cyclicalPeak"]) == [
+        "margin", "revenue surge",
+    ]  # fmt: skip
+    assert growth_flags(both, "Software - Application", CFG)["cyclicalPeak"] == {"status": "NA"}
 
 
 def test_missing_data_is_unknown_never_clear():
     assert growth_flags(inputs(goodwill=None), None, CFG)["acquired"]["status"] == "UNKNOWN"
     assert growth_flags(inputs(acquisitions_ttm=None), None, CFG)["acquired"]["status"] == "UNKNOWN"
-    assert growth_flags(inputs(opm_prior_years=4), None, CFG)["cyclicalPeak"]["status"] == "UNKNOWN"
-    assert growth_flags(inputs(revenue_q=200.0), None, CFG)["cyclicalPeak"]["status"] == "UNKNOWN"  # no industry
+    assert growth_flags(inputs(opm_prior_years=4), "Steel", CFG)["cyclicalPeak"]["status"] == "UNKNOWN"
+    assert growth_flags(inputs(opm_ttm=0.9), None, CFG)["cyclicalPeak"]["status"] == "UNKNOWN"  # no industry
     empty = growth_flags(sec_facts.GrowthInputs("UNVERIFIED: x"), "Steel", CFG)
     assert empty["acquired"]["status"] == empty["cyclicalPeak"]["status"] == "UNKNOWN"
 

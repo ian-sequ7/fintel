@@ -507,7 +507,7 @@ export interface PolicyRow {
 
 // Context only (IPS rule 12): never part of the verdict or the rank. Null = source failed.
 export interface GrowthFlag {
-  status: "FLAG" | "CLEAR" | "UNKNOWN";
+  status: "FLAG" | "CLEAR" | "UNKNOWN" | "NA"; // NA: rule does not apply
   legs?: { leg: string; detail: string; asOf: string | null }[];
 }
 

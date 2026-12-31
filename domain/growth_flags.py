@@ -3,7 +3,8 @@
 
 CONTEXT ONLY: ACQUIRED (growth likely bought) and CYCLICAL-PEAK (growth likely a cycle spike)
 are shown next to a row and never enter a verdict, reason or rank. A flag is FLAG when any leg
-fires, CLEAR when every leg could be evaluated and none fired, else UNKNOWN.
+fires, CLEAR when every leg could be evaluated and none fired, else UNKNOWN. CYCLICAL-PEAK is NA
+(not applicable) outside the configured cyclical industries.
 """
 
 from __future__ import annotations
@@ -14,7 +15,7 @@ if TYPE_CHECKING:
     from adapters.sec_facts import GrowthInputs
 
 SOURCE = "SEC XBRL"
-FLAG, CLEAR, UNKNOWN = "FLAG", "CLEAR", "UNKNOWN"
+FLAG, CLEAR, UNKNOWN, NOT_APPLICABLE = "FLAG", "CLEAR", "UNKNOWN", "NA"
 
 
 def _money(v: float) -> str:
@@ -48,21 +49,6 @@ def _goodwill_leg(g: GrowthInputs, cfg: dict):
     return "goodwill", hit, detail, g.quarter_end
 
 
-def _assets_leg(g: GrowthInputs, cfg: dict):
-    assets = _growth(g.assets, g.assets_prior)
-    revenue = _growth(g.revenue_q, g.revenue_q_prior_year)
-    hit, detail = None, ""
-    if assets is not None and assets <= cfg["assets_growth"]:
-        hit = False
-    elif assets is not None and revenue is not None:
-        hit = revenue >= cfg["assets_min_revenue_growth"]
-        detail = (
-            f"total assets {assets:+.0%}: {_money(g.assets_prior)} ({g.prior_end}) to "
-            f"{_money(g.assets)}, with revenue {revenue:+.0%}"
-        )
-    return "assets", hit, detail, g.quarter_end
-
-
 def _acquisitions_leg(g: GrowthInputs, cfg: dict):
     base = g.revenue_ttm_prior
     hit, detail = None, ""
@@ -92,23 +78,29 @@ def _margin_leg(g: GrowthInputs, cfg: dict):
     return "margin", hit, detail, g.quarter_end
 
 
-def _surge_leg(g: GrowthInputs, industry: str | None, cfg: dict):
+def _surge_leg(g: GrowthInputs, cfg: dict):
     revenue = _growth(g.revenue_q, g.revenue_q_prior_year)
     hit, detail = None, ""
-    if revenue is not None and revenue < cfg["surge_revenue_growth"]:
-        hit = False
-    elif revenue is not None and industry:
-        hit = any(name.lower() in industry.lower() for name in cfg["cyclical_industries"])
+    if revenue is not None:
+        hit = revenue >= cfg["surge_revenue_growth"]
         detail = f"revenue {revenue:+.0%} y/y in a cyclical industry"
     return "revenue surge", hit, detail, g.quarter_end
 
 
+def _cyclical(g: GrowthInputs, industry: str | None, cfg: dict) -> dict:
+    if not industry:
+        return {"status": UNKNOWN}
+    if not any(name.lower() in industry.lower() for name in cfg["cyclical_industries"]):
+        return {"status": NOT_APPLICABLE}
+    return _result([_margin_leg(g, cfg), _surge_leg(g, cfg)])
+
+
 def growth_flags(g: GrowthInputs, industry: str | None, cfg: dict) -> dict:
-    """`industry` only selects whether the surge leg applies; it is never part of the output.
+    """`industry` only selects whether CYCLICAL-PEAK applies; it is never part of the output.
     `cfg` is the [context_flags] table."""
     return {
         "source": SOURCE,
         "asOf": g.quarter_end,
-        "acquired": _result([leg(g, cfg) for leg in (_goodwill_leg, _assets_leg, _acquisitions_leg)]),
-        "cyclicalPeak": _result([_margin_leg(g, cfg), _surge_leg(g, industry, cfg)]),
+        "acquired": _result([leg(g, cfg) for leg in (_goodwill_leg, _acquisitions_leg)]),
+        "cyclicalPeak": _cyclical(g, industry, cfg),
     }
