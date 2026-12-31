@@ -6,6 +6,8 @@ import { PUBLIC_CHECK_CODES, RANK_LABELS, RANK_TIPS } from "../../data/policyLab
 import { DASH } from "../../data/stockView";
 import type { PolicyRow } from "../../data/types";
 import { _finFlag, _notScreenedReason, _rowAsOf } from "../../data/policyView";
+import { _unknownFlags } from "../../data/growthFlagsView";
+import GrowthBadges from "./GrowthBadges.astro";
 
 interface Props {
   row: PolicyRow | null;
@@ -65,6 +67,12 @@ const sources = [...new Set(checks.map((c) => c.source.split(/[,;(]/)[0].trim())
   ) : (
     <div class="space-y-2">
       <div class="text-xs text-text-secondary">{reason}</div>
+      {row.growthFlags && (
+        <div class="text-[11px] text-text-secondary" data-testid="growth-flags">
+          <GrowthBadges flags={row.growthFlags} />
+          {_unknownFlags(row.growthFlags).length > 0 && <span>Not evaluable from SEC data: {_unknownFlags(row.growthFlags).join(", ")}.</span>}
+        </div>
+      )}
       {_finFlag(row) && <div class="text-xs text-warning" data-testid="fin-flag">⚠ {_finFlag(row)}.</div>}
       <div class="overflow-x-auto">
         <table class="w-full text-[11px] tabular-nums">

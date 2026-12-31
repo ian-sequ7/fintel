@@ -9,6 +9,8 @@ import { getPolicyScreen } from "../data/report";
 import { RANK_LABELS } from "../data/policyLabels";
 import type { PolicyRow, PolicyCheck, PolicyContext } from "../data/types";
 import { _finFlag, _nearMisses } from "../data/policyView";
+import { _flagBadges } from "../data/growthFlagsView";
+import GrowthBadges from "../components/composed/GrowthBadges.astro";
 
 const screen = getPolicyScreen();
 const rows: PolicyRow[] = screen?.rows ?? [];
@@ -100,6 +102,7 @@ const GATE_NAME: Record<string, string> = { G1: "revenue growth", G2: "operating
           <li><b>G6</b> beat or met EPS estimates in ≥ 6 of the last 8 quarters</li>
           <li>Pass = D1-D3, G1, G2, G4, and at least 2 of G3/G5/G6. Personal checks (D4 overlap, D5 sector cap, G7 fit) run privately.</li>
           <li>Insider buys/sells and the rank are context for you. Insider columns count only open-market purchases (code P) and sales (code S) from SEC Form 4; they never change pass/fail or rank.</li>
+          <li>ACQUIRED (growth likely bought: goodwill, assets or acquisition spend jumped) and CYCLICAL-PEAK (operating margin far above the company's own history, or a revenue surge in a cyclical industry) are context only, from SEC filings; they never change pass/fail or rank. No badge does not mean the growth is organic: data may be missing.</li>
           <li>Labels: SEC = filed figures (verified source); live = fetched locally, never committed; COMPUTED = derived here.</li>
         </ul>
       </details>
@@ -166,7 +169,7 @@ const GATE_NAME: Record<string, string> = { G1: "revenue growth", G2: "operating
                         {g.id === "pass" && <td class="py-2 px-2 whitespace-nowrap" title={r.rank ? _rankTip(r) : ""}>{r.rank ? <>#{r.rank}</> : "—"}</td>}
                         {g.verdict !== "FAIL" && <td class="py-2 px-2 text-center text-text-secondary whitespace-nowrap" title={_ctxTip(r.context)}>{_buys(r.context)}</td>}
                         {g.verdict !== "FAIL" && <td class="py-2 px-2 text-center text-text-secondary" title={_ctxTip(r.context)}>{r.context?.insiderSellsS90d ?? "—"}</td>}
-                        <td class="py-2 pl-2 text-text-secondary">{r.stale && <span class="text-warning" title={`Kept from the refresh of ${r.staleSince ?? "earlier"}`}>stale · </span>}{_finFlag(r) && <span class="text-warning" title={_finFlag(r)}>financial · </span>}{r.verdict === "INCOMPLETE" ? (r.incompleteWhy ?? r.reason) : r.reason}</td>
+                        <td class="py-2 pl-2 text-text-secondary">{r.stale && <span class="text-warning" title={`Kept from the refresh of ${r.staleSince ?? "earlier"}`}>stale · </span>}{_finFlag(r) && <span class="text-warning" title={_finFlag(r)}>financial · </span>}{_flagBadges(r.growthFlags).length > 0 && <GrowthBadges flags={r.growthFlags} />}{r.verdict === "INCOMPLETE" ? (r.incompleteWhy ?? r.reason) : r.reason}</td>
                       </tr>
                     );
                   })}
