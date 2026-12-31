@@ -170,14 +170,14 @@ def extract(client, request: dict, max_cost: float) -> tuple[list[dict], dict]:
     return json.loads(text)["items"], usage
 
 
-def verify(items: list[dict], blocks: list[Block], filing_texts: dict[str, str]) -> tuple[list[dict], list[dict]]:
+def verify(items: list[dict], blocks: list[Block]) -> tuple[list[dict], list[dict]]:
     """Split into (verified, dropped).
 
-    A quote must be in the named excerpt and in its filing, cutting no word or number. The kept
-    quote is the whole sentence(s) from the filing; the model's shorter one is in "model_quote".
+    A quote must be in the named excerpt, cutting no word or number. It is widened to the whole
+    sentence(s) using only that excerpt's own section; if it sits in differing sentences there,
+    the item is dropped. The sentence is the fact; the model's claim and type stay unchecked.
     """
     by_id = {b.id: b for b in blocks}
-    documents = {source: quotes.Document.parse(t) for source, t in filing_texts.items()}
     verified, dropped = [], []
 
     def drop(item: dict, reason: str) -> None:
@@ -192,18 +192,28 @@ def verify(items: list[dict], blocks: list[Block], filing_texts: dict[str, str])
         if len(quote) < _MIN_QUOTE_CHARS:
             drop(item, "quote too short")
             continue
-        document = documents.get(block.source)
-        spans = list(document.find(quote)) if document else []
+        document = quotes.Document.parse(block.section_text or block.text)
+        spans = list(document.find(quote))
         if not spans or not quotes.contains(quotes.Document.parse(block.text).text, quote):
             drop(item, "quote not found verbatim")
             continue
-        sentence = next(filter(None, (document.sentences_around(*span) for span in spans)), None)
+        sentences = {document.sentences_around(*span) for span in spans}
+        if len(sentences) > 1:
+            drop(item, "quote appears in differing sentences")
+            continue
+        sentence = sentences.pop()
         if sentence is None:
             drop(item, "quote is not part of a complete sentence")
             continue
-        numbers = [n for n in item["numbers"] if quotes.contains(sentence, quotes.normalize(n))]
-        verified.append({**item, "quote": sentence, "model_quote": item["quote"], "numbers": numbers,
-                         "source": block.source, "status": "VERIFIED"})
+        verified.append({
+            "quote": sentence,
+            "section": block.id,
+            "source": block.source,
+            "numbers": [n for n in item["numbers"] if quotes.contains(sentence, quotes.normalize(n))],
+            "status": "VERIFIED",
+            "model_quote": item["quote"],
+            "unchecked_model_summary": {"claim": item["claim"], "type": item["type"]},
+        })
     return verified, dropped
 
 
@@ -221,8 +231,8 @@ def to_markdown(result: dict) -> str:
     lines = [
         f"# {result['ticker']} {f['form']} filed {f['filed']}",
         "",
-        "Context only: never an input to verdict, reason or rank. Quotes are whole sentences "
-        "checked against the filing text; the one-line claims are model-written and not checked.",
+        "Context only: never an input to verdict, reason or rank. The sentences are checked against "
+        "the filing text. Lines marked \"unchecked model summary\" are model-written and may be wrong.",
         "",
         f"Source: {f['url']}",
     ]
@@ -234,13 +244,14 @@ def to_markdown(result: dict) -> str:
         lines.append(f"Truncated to fit the token budget (read partially): {', '.join(result['truncated'])}")
     lines.append(f"Model: {result['model']}; estimated cost ${result['usage']['cost_usd']:.4f}; "
                  f"{len(result['dropped'])} item(s) dropped as unverifiable.")
-    for kind in ITEM_TYPES:
-        found = [i for i in result["items"] if i["type"] == kind]
-        if found:
-            lines += ["", f"## {kind.replace('_', ' ').capitalize()}", ""]
-            for i in found:
-                where = i["section"] + (" (prior filing)" if i["source"] == "prior" else "")
-                lines.append(f"- {_md(i['claim'])}\n  > {_md(i['quote'])}\n  ({where})")
+    for section in dict.fromkeys(i["section"] for i in result["items"]):
+        found = [i for i in result["items"] if i["section"] == section]
+        where = section + (" (prior filing)" if found[0]["source"] == "prior" else "")
+        lines += ["", f"## Filing sentences: {where}", ""]
+        for i in found:
+            note = i["unchecked_model_summary"]
+            lines.append(f"- {_md(i['quote'])}")
+            lines.append(f"  - *unchecked model summary ({note['type'].replace('_', ' ')}): {_md(note['claim'])}*")
     return "\n".join(lines) + "\n"
 
 

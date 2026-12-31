@@ -111,7 +111,7 @@ def _run(args: argparse.Namespace) -> int:
         items, usage = reader.extract(client, request, args.max_cost)
     except anthropic.APIError as e:
         raise ValueError(f"Claude API call failed: {type(e).__name__}: {e.message}") from None
-    verified, dropped = reader.verify(items, blocks, texts)
+    verified, dropped = reader.verify(items, blocks)
     result = {
         "ticker": args.ticker,
         "filing": {**asdict(filing), "url": filing.url},

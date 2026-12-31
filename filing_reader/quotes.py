@@ -17,10 +17,9 @@ _STRAIGHT_QUOTES = str.maketrans("\u2018\u2019\u201c\u201d", "''\"\"")
 _PAGE_FURNITURE = re.compile(r"\d{1,3}|table of contents|part [ivx]+|item \d{1,2}[a-c]?\.?", re.I)
 _ENDS_SENTENCE = re.compile(r"[.!?][\"')\]]*$")
 _INLINE_END = re.compile(r"[.!?][\"')\]]*(?= [\"'(\[\u2022]?[A-Z0-9])")
-_ABBREVIATION = re.compile(
-    r"(?:\b(?:[A-Za-z]|Inc|Corp|Co|Ltd|No|Nos|vs|approx|Mr|Ms|Mrs|Dr|St|Jr|Sr|etc|Fig|"
-    r"Jan|Feb|Mar|Apr|Jun|Jul|Aug|Sep|Sept|Oct|Nov|Dec))$"
-)
+# Any capitalized token of up to four letters (Intl, Dept, Mfg, Bros, Ave, Inc, U.S) may be an
+# abbreviation; treating it as one only ever lengthens a sentence.
+_ABBREVIATION = re.compile(r"\b(?:[A-Z][A-Za-z]{0,3}|[a-z]|vs|etc|approx)$")
 _MINOR_WORDS = {"a", "an", "and", "at", "by", "for", "from", "in", "of", "on", "or", "our", "the", "to", "with"}
 
 
@@ -29,8 +28,13 @@ def normalize(text: str) -> str:
     return " ".join(text.translate(_STRAIGHT_QUOTES).split())
 
 
+def _is_stop(line: str, i: int) -> bool:
+    """Whether the punctuation at line[i] ends a sentence rather than an abbreviation."""
+    return not (line[i] == "." and _ABBREVIATION.search(line, 0, i))
+
+
 def _is_heading(line: str) -> bool:
-    words = re.findall(r"[A-Za-z]+", line)
+    words = re.findall(r"[A-Za-z][A-Za-z']*", line)
     return len(line) <= _HEADING_MAX_CHARS and all(w[0].isupper() or w in _MINOR_WORDS for w in words)
 
 
@@ -46,11 +50,12 @@ class Document:
         starts, offset = [0], 0
         for n, line in enumerate(lines):
             for m in _INLINE_END.finditer(line):
-                if not (line[m.start()] == "." and _ABBREVIATION.search(line, 0, m.start())):
+                if _is_stop(line, m.start()):
                     starts.append(offset + m.end() + 1)
             offset += len(line) + 1
             following = lines[n + 1] if n + 1 < len(lines) else ""
-            if following and not following[0].islower() and (_ENDS_SENTENCE.search(line) or _is_heading(line)):
+            end = _ENDS_SENTENCE.search(line)
+            if following and not following[0].islower() and (_is_stop(line, end.start()) if end else _is_heading(line)):
                 starts.append(offset)
         return cls(" ".join(lines), starts)
 

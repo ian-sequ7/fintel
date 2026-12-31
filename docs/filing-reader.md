@@ -30,8 +30,9 @@ Options: `--form 10-K|10-Q`, `--model` (or `FINTEL_FILING_MODEL`), `--max-cost` 
    `--max-cost`.
 4. Drops every item whose quote is not found verbatim in the named section of the filing (only
    whitespace and curly quote marks are ignored), cuts a word or number, or is not part of a
-   complete sentence. A kept quote is widened to the whole sentence(s), so a negation cannot be
-   cut off. Figures not in that sentence are removed.
+   complete sentence. A kept quote is widened to the whole sentence(s) within its own section,
+   so a negation is not cut off; a quote found in differing sentences there is dropped. Figures
+   not in that sentence are removed.
 
 A newer 10-K/A or 10-Q/A is not read; it is reported as a warning and recorded in the output.
 
@@ -44,12 +45,15 @@ $0.01 per filing, under $0.02 worst case. Other priced models: `claude-sonnet-5-
 and `claude-opus-5-6` (about 40x). Prices are in `filing_reader/reader.py`; check them when
 changing models.
 
-A run never exceeds `--max-cost`: the call is made once, with no automatic retry, and is refused
-if `counted input tokens x input price x 1.25 (cache write) + 16000 x output price` is higher.
+`--max-cost` is bounded by an estimate, not a hard guarantee: the call is made once, with no
+automatic retry, and is refused if `counted input tokens x input price x 1.25 (cache write) +
+16000 x output price` is higher. The token count is SDK-reported before the call, and billed
+tokens (and with them the price step at 100K) can differ slightly.
 
 ## Limits
 
-- Quotes are verified; the one-line claim beside each quote is not.
+- The filing sentence is the verified fact. The model's claim and item type are unchecked and can be
+  wrong even under a true sentence.
 - Figures that appear only in tables, or sentences split in unusual ways, are dropped.
 - Sections are found by their "Item" headings. A filing that does not use them shows a
   "section(s) not found" warning.

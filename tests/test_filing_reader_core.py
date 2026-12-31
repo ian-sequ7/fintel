@@ -91,7 +91,7 @@ def test_verification_drops_fabricated_and_misattributed_quotes():
         _item("Revenue"),
         _item(RF_OLD, section="risk_factors_removed"),
     ]
-    verified, dropped = reader.verify(items, _blocks(), {"current": CURRENT, "prior": PRIOR})
+    verified, dropped = reader.verify(items, _blocks())
     assert [(i["quote"], i["source"]) for i in verified] == [(ACQ, "current"), (RF_OLD, "prior")]
     assert verified[0]["numbers"] == ["$1.2 billion"]
     assert verified[0]["model_quote"] == ACQ
@@ -161,7 +161,7 @@ def test_prices():
 
 def _verify(quote, text, numbers=()):
     block = sections.Block("mdna", "m", text)
-    return reader.verify([_item(quote, numbers=numbers)], [block], {"current": text})
+    return reader.verify([_item(quote, numbers=numbers)], [block])
 
 
 @pytest.mark.parametrize("fragment,text", [
@@ -223,9 +223,10 @@ def test_markdown_output_is_inert():
     result = {
         "ticker": "T", "filing": {"form": "10-Q", "filed": "2026-10-28", "url": "u"}, "prior": None,
         "newer_amendments": [], "truncated": [], "model": "m", "usage": {"cost_usd": 0}, "dropped": [],
-        "items": [{"type": "capex", "claim": hostile, "quote": hostile, "section": "mdna", "source": "current"}],
+        "items": [{"quote": hostile, "section": "mdna", "source": "current",
+                   "unchecked_model_summary": {"claim": hostile, "type": "capex"}}],
     }
-    body = reader.to_markdown(result).split("## Capex")[1]
+    body = reader.to_markdown(result).split("## Filing sentences: mdna")[1]
     # every markdown or HTML control character from the model is backslash-escaped
     assert not re.search(r"(?<!\\)[\[\]<>#!]", body.replace("\n  > ", " ").replace("&#", ""))
     assert "://" not in body and "www." not in body
@@ -236,3 +237,56 @@ def test_filing_text_cannot_close_an_excerpt():
     content = reader.build_request(reader.DEFAULT_MODEL, "h", [block])["messages"][0]["content"]
     assert content.count("<excerpt") == 1 and content.count("</excerpt") == 1
     assert "</ EXCERPT" not in content
+
+
+def test_widening_stays_in_the_cited_section():
+    other = "Investors should not assume demand for our chips to recover next year."
+    mine = "We expect demand for our chips to recover next year."
+    text = "\n".join([
+        "Item 1A. Risk Factors", other,
+        "Item 7. Management's Discussion", mine,
+        "Item 8. Financial Statements", "Nothing to add here.",
+    ])
+    blocks = sections.build_blocks(text, "10-K", None, None)
+    verified, _ = reader.verify([_item("demand for our chips to recover next year")], blocks)
+    assert [(i["quote"], i["section"]) for i in verified] == [(mine, "mdna")]
+
+
+def test_quote_in_differing_sentences_of_one_section_is_dropped():
+    text = "We expect demand to recover next year. Do not assume that demand to recover next year."
+    verified, dropped = _verify("demand to recover next year", text)
+    assert verified == [] and dropped[0]["reason"] == "quote appears in differing sentences"
+
+
+def test_same_sentence_repeated_is_kept():
+    text = "We expect demand to recover next year.\nWe expect demand to recover next year."
+    verified, _ = _verify("demand to recover next year", text)
+    assert len(verified) == 1
+
+
+def test_diff_excerpt_widens_in_the_full_section():
+    block = sections.Block("risk_factors_added", "r", "Revenue from this market will grow.",
+                           section_text="We do not expect\nRevenue from this market will grow.")
+    verified, _ = reader.verify([_item("Revenue from this market will grow", "risk_factors_added")], [block])
+    assert verified[0]["quote"].startswith("We do not expect")
+
+
+@pytest.mark.parametrize("abbreviation", ["Intl.", "Dept.", "Mfg.", "Bros.", "Ave."])
+@pytest.mark.parametrize("gap", [" ", "\n"])
+def test_short_abbreviations_keep_the_negation(abbreviation, gap):
+    text = f"We do not expect Acme {abbreviation}{gap}Holdings to renew the supply agreement."
+    verified, _ = _verify("Holdings to renew the supply agreement", text)
+    assert verified[0]["quote"].startswith("We do not expect")
+
+
+def test_model_claim_and_type_are_marked_unchecked():
+    verified, _ = reader.verify([_item(ACQ)], _blocks())
+    assert verified[0]["unchecked_model_summary"] == {"claim": "c", "type": "acquisition"}
+    assert "claim" not in verified[0] and "type" not in verified[0]
+    result = {
+        "ticker": "T", "filing": {"form": "10-Q", "filed": "2026-10-28", "url": "u"}, "prior": None,
+        "newer_amendments": [], "truncated": [], "model": "m", "usage": {"cost_usd": 0}, "dropped": [],
+        "items": verified,
+    }
+    md = reader.to_markdown(result)
+    assert f"- {ACQ}\n  - *unchecked model summary (acquisition): c*" in md

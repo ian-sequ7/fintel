@@ -4,7 +4,7 @@ from __future__ import annotations
 
 import re
 import warnings
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 
 from bs4 import BeautifulSoup, XMLParsedAsHTMLWarning
 
@@ -34,6 +34,8 @@ class Block:
     text: str
     source: str = "current"  # "current" or "prior": which filing the quotes must come from
     truncated: bool = False
+    # The whole contiguous section `text` was taken from; quotes are widened inside it.
+    section_text: str = ""
 
 
 def html_to_text(html: str) -> str:
@@ -121,18 +123,21 @@ def build_blocks(text: str, form: str, prior_text: str | None, prior_form: str |
             financials = items.get("15")
     blocks = []
     if mdna:
-        blocks.append(Block("mdna", "Management's discussion and analysis", mdna))
+        blocks.append(Block("mdna", "Management's discussion and analysis", mdna, section_text=mdna))
     if financials:
-        blocks.append(Block(_FINANCIALS, "Notes to the financial statements (selected)", select_notes(financials)))
+        title = "Notes to the financial statements (selected)"
+        blocks.append(Block(_FINANCIALS, title, select_notes(financials), section_text=financials))
     if risk and prior_text:
         prior_items = split_items(prior_text, prior_form or form)
         prior_risk = prior_items.get("II-1A" if (prior_form or form) == "10-Q" else "1A")
         if prior_risk:
             added, removed = _paragraph_diff(risk, prior_risk)
             if added:
-                blocks.append(Block("risk_factors_added", "Risk-factor paragraphs new or reworded in this filing", added))
+                title = "Risk-factor paragraphs new or reworded in this filing"
+                blocks.append(Block("risk_factors_added", title, added, section_text=risk))
             if removed:
-                blocks.append(Block("risk_factors_removed", "Risk-factor paragraphs in the prior filing only", removed, "prior"))
+                title = "Risk-factor paragraphs in the prior filing only"
+                blocks.append(Block("risk_factors_removed", title, removed, "prior", section_text=prior_risk))
     return blocks
 
 
@@ -149,6 +154,6 @@ def fit_budget(blocks: list[Block], max_tokens: int) -> list[Block]:
         limits[block.id] = min(len(block.text), remaining // (len(order) - n))
         remaining -= limits[block.id]
     return [
-        b if len(b.text) <= limits[b.id] else Block(b.id, b.title, b.text[: limits[b.id]], b.source, True)
+        b if len(b.text) <= limits[b.id] else replace(b, text=b.text[: limits[b.id]], truncated=True)
         for b in blocks
     ]
