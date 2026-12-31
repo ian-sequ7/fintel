@@ -47,14 +47,15 @@ def cli(tmp_path, monkeypatch):
 
 
 def test_latest_and_prior_same_form(fetched):
-    latest, prior = sec.latest_and_prior("TEST")
+    latest, prior, amended = sec.latest_and_prior("TEST")
+    assert amended == []
     assert (latest.document, prior.document) == ("q2.htm", "q1.htm")
     assert latest.url == "https://www.sec.gov/Archives/edgar/data/1/000000000126000003/q2.htm"
     assert sec.latest_and_prior("TEST", "10-K")[0].document == "k.htm"
 
 
 def test_document_cache(fetched, tmp_path):
-    latest, _ = sec.latest_and_prior("TEST")
+    latest, _, _ = sec.latest_and_prior("TEST")
     assert sec.fetch_document(latest, tmp_path) == sec.fetch_document(latest, tmp_path)
     assert len(fetched) == 1
 
@@ -91,3 +92,28 @@ def test_missing_key_is_reported(fetched, cli, capsys):
 def test_bad_ticker_rejected(cli):
     with pytest.raises(SystemExit):
         cli.main(["../x"])
+
+
+def test_newer_amendment_is_warned_and_recorded(fetched, cli, monkeypatch, capsys):
+    recent = {k: list(v) for k, v in SUBMISSIONS["filings"]["recent"].items()}
+    for key, value in zip(recent, ["0000000001-26-000005", "10-Q/A", "2026-11-15", "a.htm"]):
+        recent[key].insert(0, value)
+    monkeypatch.setattr(sec_facts, "_get_json", lambda url: {"filings": {"recent": recent}})
+    monkeypatch.setattr(cli, "_make_client", lambda key_env: FakeClient())
+    assert cli.main(["TEST"]) == 0
+    assert "WARNING: newer 10-Q/A filed 2026-11-15" in capsys.readouterr().out
+    saved = cli.OUTPUT_DIR / "TEST" / "0000000001-26-000003.json"
+    assert [a["form"] for a in json.loads(saved.read_text())["newer_amendments"]] == ["10-Q/A"]
+    assert "newer 10-Q/A" in saved.with_suffix(".md").read_text()
+    assert sec.latest_and_prior("TEST", "10-K")[2] == []
+
+
+@pytest.mark.parametrize("value", ["nan", "inf", "0", "-1"])
+def test_max_cost_must_be_finite_and_positive(cli, value):
+    with pytest.raises(SystemExit):
+        cli.main(["TEST", f"--max-cost={value}"])
+
+
+def test_client_does_not_retry(cli, monkeypatch):
+    monkeypatch.setenv("ANTHROPIC_API_KEY", "not-a-real-key")
+    assert cli._make_client(None).max_retries == 0

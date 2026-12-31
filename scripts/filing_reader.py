@@ -9,6 +9,7 @@ See docs/filing-reader.md. Outputs stay under data/local/filing_reader/ (gitigno
 
 import argparse
 import logging
+import math
 import os
 import re
 import sys
@@ -23,7 +24,14 @@ from filing_reader import reader, sections, sec  # noqa: E402
 
 OUTPUT_DIR = project_root / "data" / "local" / "filing_reader"
 KEY_ENV_VARS = ("FINTEL_ANTHROPIC_KEY", "ANTHROPIC_API_KEY")
-_TICKER = re.compile(r"^[A-Z][A-Z0-9.-]{0,9}$")
+_TICKER = re.compile(r"[A-Z][A-Z0-9.-]{0,9}")
+
+
+def _positive_usd(text: str) -> float:
+    value = float(text)
+    if not (math.isfinite(value) and value > 0):
+        raise argparse.ArgumentTypeError(f"must be a positive finite number: {text!r}")
+    return value
 
 
 def _parse_args(argv: list[str] | None) -> argparse.Namespace:
@@ -33,14 +41,14 @@ def _parse_args(argv: list[str] | None) -> argparse.Namespace:
     p.add_argument("--form", choices=sec.FORMS, help="read the latest of this form (default: newest of either)")
     p.add_argument("--model", default=os.environ.get("FINTEL_FILING_MODEL") or reader.DEFAULT_MODEL,
                    help="default: $FINTEL_FILING_MODEL or %(default)s")
-    p.add_argument("--max-cost", type=float, default=reader.DEFAULT_MAX_COST,
+    p.add_argument("--max-cost", type=_positive_usd, default=reader.DEFAULT_MAX_COST,
                    help="refuse the call if its worst-case USD cost exceeds this (default: %(default)s)")
     p.add_argument("--max-input-tokens", type=int, default=reader.DEFAULT_MAX_INPUT_TOKENS,
                    help="excerpt budget (default: %(default)s)")
     p.add_argument("--key-env", help=f"env var holding the API key (default: {' then '.join(KEY_ENV_VARS)})")
     p.add_argument("--force", action="store_true", help="call the API even if this filing was already read")
     args = p.parse_args(argv)
-    if not _TICKER.match(args.ticker):
+    if not _TICKER.fullmatch(args.ticker):
         p.error(f"not a ticker: {args.ticker!r}")
     return args
 
@@ -52,12 +60,15 @@ def _make_client(key_env: str | None):
         raise ValueError(f"no API key: set {' or '.join(names)}")
     import anthropic
 
-    return anthropic.Anthropic(api_key=key)
+    # No automatic retries: a retried request can be billed again, past --max-cost.
+    return anthropic.Anthropic(api_key=key, max_retries=0)
 
 
 def _run(args: argparse.Namespace) -> int:
     reader.price_for(args.model, 0)  # unknown model: fail before any request
-    filing, prior = sec.latest_and_prior(args.ticker, args.form)
+    filing, prior, amended = sec.latest_and_prior(args.ticker, args.form)
+    for a in amended:
+        print(f"WARNING: newer {a.form} filed {a.filed} is not read: {a.url}")
     out_dir = OUTPUT_DIR / args.ticker
     saved = out_dir / f"{filing.accession}.json"
     if saved.exists() and not args.force and not args.dry_run:
@@ -105,6 +116,7 @@ def _run(args: argparse.Namespace) -> int:
         "ticker": args.ticker,
         "filing": {**asdict(filing), "url": filing.url},
         "prior": {**asdict(prior), "url": prior.url} if prior else None,
+        "newer_amendments": [{**asdict(a), "url": a.url} for a in amended],
         "model": args.model,
         "truncated": [b.id for b in blocks if b.truncated],
         "usage": usage,

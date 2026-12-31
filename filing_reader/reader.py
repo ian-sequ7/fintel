@@ -4,9 +4,11 @@ from __future__ import annotations
 
 import json
 import logging
+import re
 from dataclasses import dataclass
 from pathlib import Path
 
+from filing_reader import quotes
 from filing_reader.sections import Block, estimate_tokens
 
 log = logging.getLogger("filing_reader")
@@ -52,8 +54,8 @@ Report only these item types:
 risk_factors_removed excerpts. Skip rewording that does not change the meaning.
 
 For every item:
-- quote: one contiguous passage copied character for character from a single excerpt, ideally one \
-or two sentences. Never join separate passages, never use an ellipsis, never fix punctuation. \
+- quote: one or two complete sentences of prose, copied character for character from a single \
+excerpt. Never quote a fragment, a heading or a table row. Never join separate passages, never use an ellipsis, never fix punctuation. \
 An item whose quote is not found verbatim is discarded.
 - section: the id of the excerpt the quote was copied from.
 - claim: one plain sentence saying what the quote shows. Add nothing the excerpt does not say.
@@ -83,9 +85,14 @@ def _schema(section_ids: list[str]) -> dict:
     }
 
 
+def _neutralize(text: str) -> str:
+    """Filing text must not be able to open or close an excerpt."""
+    return re.sub(r"<(?=\s*/?\s*excerpt)", "\u2039", text, flags=re.I)
+
+
 def build_request(model: str, header: str, blocks: list[Block]) -> dict:
     """Arguments shared by count_tokens and messages.create."""
-    excerpts = "\n\n".join(f'<excerpt id="{b.id}" title="{b.title}">\n{b.text}\n</excerpt>' for b in blocks)
+    excerpts = "\n\n".join(f'<excerpt id="{b.id}" title="{b.title}">\n{_neutralize(b.text)}\n</excerpt>' for b in blocks)
     return {
         "model": model,
         "system": [{"type": "text", "text": SYSTEM_PROMPT, "cache_control": {"type": "ephemeral"}}],
@@ -163,29 +170,50 @@ def extract(client, request: dict, max_cost: float) -> tuple[list[dict], dict]:
     return json.loads(text)["items"], usage
 
 
-def _normalize(text: str) -> str:
-    """Only whitespace and curly quote marks are forgiven; words and figures must match."""
-    return " ".join(text.translate(str.maketrans("\u2018\u2019\u201c\u201d", "''\"\"")).split())
-
-
 def verify(items: list[dict], blocks: list[Block], filing_texts: dict[str, str]) -> tuple[list[dict], list[dict]]:
-    """Split into (verified, dropped). A quote must be in the named excerpt and in its filing."""
+    """Split into (verified, dropped).
+
+    A quote must be in the named excerpt and in its filing, cutting no word or number. The kept
+    quote is the whole sentence(s) from the filing; the model's shorter one is in "model_quote".
+    """
     by_id = {b.id: b for b in blocks}
-    texts = {source: _normalize(t) for source, t in filing_texts.items()}
+    documents = {source: quotes.Document.parse(t) for source, t in filing_texts.items()}
     verified, dropped = [], []
+
+    def drop(item: dict, reason: str) -> None:
+        dropped.append({**item, "status": "DROPPED", "reason": reason})
+
     for item in items:
-        quote = _normalize(item["quote"])
+        quote = quotes.normalize(item["quote"])
         block = by_id.get(item["section"])
         if block is None:
-            dropped.append({**item, "status": "DROPPED", "reason": "unknown section"})
-        elif len(quote) < _MIN_QUOTE_CHARS:
-            dropped.append({**item, "status": "DROPPED", "reason": "quote too short"})
-        elif quote not in _normalize(block.text) or quote not in texts.get(block.source, ""):
-            dropped.append({**item, "status": "DROPPED", "reason": "quote not found verbatim"})
-        else:
-            numbers = [n for n in item["numbers"] if _normalize(n) in quote]
-            verified.append({**item, "numbers": numbers, "source": block.source, "status": "VERIFIED"})
+            drop(item, "unknown section")
+            continue
+        if len(quote) < _MIN_QUOTE_CHARS:
+            drop(item, "quote too short")
+            continue
+        document = documents.get(block.source)
+        spans = list(document.find(quote)) if document else []
+        if not spans or not quotes.contains(quotes.Document.parse(block.text).text, quote):
+            drop(item, "quote not found verbatim")
+            continue
+        sentence = next(filter(None, (document.sentences_around(*span) for span in spans)), None)
+        if sentence is None:
+            drop(item, "quote is not part of a complete sentence")
+            continue
+        numbers = [n for n in item["numbers"] if quotes.contains(sentence, quotes.normalize(n))]
+        verified.append({**item, "quote": sentence, "model_quote": item["quote"], "numbers": numbers,
+                         "source": block.source, "status": "VERIFIED"})
     return verified, dropped
+
+
+def _md(text: str) -> str:
+    """One inert line: model or filing text cannot add headings, links, images or HTML."""
+    text = " ".join(text.split()).replace("&", "&amp;")
+    text = re.sub(r"([\\`*_{}\[\]<>#!|~])", r"\\\1", text)
+    text = re.sub(r"^([-+=]|\d+(?=[.)]))", lambda m: f"\\{m[1]}" if not m[1].isdigit() else f"{m[1]}\\", text)
+    # Entities stop bare URLs and addresses from being auto-linked.
+    return text.replace("://", "&#58;//").replace("www.", "www&#46;").replace("@", "&#64;")
 
 
 def to_markdown(result: dict) -> str:
@@ -193,11 +221,13 @@ def to_markdown(result: dict) -> str:
     lines = [
         f"# {result['ticker']} {f['form']} filed {f['filed']}",
         "",
-        "Context only: never an input to verdict, reason or rank. Quotes are checked against the "
-        "filing text; the one-line claims are model-written and not checked.",
+        "Context only: never an input to verdict, reason or rank. Quotes are whole sentences "
+        "checked against the filing text; the one-line claims are model-written and not checked.",
         "",
         f"Source: {f['url']}",
     ]
+    for a in result["newer_amendments"]:
+        lines.append(f"WARNING: a newer {a['form']} filed {a['filed']} was not read: {a['url']}")
     if result["prior"]:
         lines.append(f"Risk factors compared with: {result['prior']['form']} filed {result['prior']['filed']}")
     if result["truncated"]:
@@ -210,7 +240,7 @@ def to_markdown(result: dict) -> str:
             lines += ["", f"## {kind.replace('_', ' ').capitalize()}", ""]
             for i in found:
                 where = i["section"] + (" (prior filing)" if i["source"] == "prior" else "")
-                lines.append(f"- {i['claim']}\n  > {i['quote']}\n  ({where})")
+                lines.append(f"- {_md(i['claim'])}\n  > {_md(i['quote'])}\n  ({where})")
     return "\n".join(lines) + "\n"
 
 

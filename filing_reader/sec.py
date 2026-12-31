@@ -15,6 +15,7 @@ from adapters import sec_facts
 SUBMISSIONS_URL = "https://data.sec.gov/submissions/CIK{cik:010d}.json"
 ARCHIVE_URL = "https://www.sec.gov/Archives/edgar/data/{cik}/{acc}/{name}"
 FORMS = ("10-Q", "10-K")
+AMENDMENTS = tuple(f"{f}/A" for f in FORMS)
 _ACCESSION = re.compile(r"^\d{10}-\d{2}-\d{6}$")
 
 
@@ -42,27 +43,33 @@ def _list_filings(cik: int, submissions: dict) -> list[Filing]:
     out = [
         Filing(cik, acc, form, filed, doc)
         for acc, form, filed, doc in rows
-        if form in FORMS and doc and _ACCESSION.match(acc)
+        if form in FORMS + AMENDMENTS and doc and _ACCESSION.fullmatch(acc)
     ]
     return sorted(out, key=lambda f: f.filed, reverse=True)
 
 
-def latest_and_prior(ticker: str, form: str | None = None) -> tuple[Filing, Filing | None]:
+def latest_and_prior(ticker: str, form: str | None = None) -> tuple[Filing, Filing | None, list[Filing]]:
     """Latest 10-Q/10-K (or the latest of `form`) and the one to compare risk factors against.
 
     The prior filing is the previous one of the same form, else the previous 10-Q/10-K.
+    Also returns amendments filed since the latest one; they are reported, not read.
     """
     cik = sec_facts.ticker_to_cik(ticker)
     if cik is None:
         raise sec_facts.SecError(f"no SEC CIK for ticker {ticker}")
-    filings = _list_filings(cik, sec_facts._get_json(SUBMISSIONS_URL.format(cik=cik)))
+    listed = _list_filings(cik, sec_facts._get_json(SUBMISSIONS_URL.format(cik=cik)))
+    filings = [f for f in listed if f.form in FORMS]
     wanted = [f for f in filings if form in (None, f.form)]
     if not wanted:
         raise sec_facts.SecError(f"no {form or '10-Q/10-K'} in recent filings for {ticker}")
     latest = wanted[0]
     older = filings[filings.index(latest) + 1 :]
     prior = next((f for f in older if f.form == latest.form), older[0] if older else None)
-    return latest, prior
+    amended = [
+        f for f in listed
+        if f.form in AMENDMENTS and f.filed >= latest.filed and form in (None, f.form.removesuffix("/A"))
+    ]
+    return latest, prior, amended
 
 
 def fetch_document(filing: Filing, cache_dir: Path) -> str:

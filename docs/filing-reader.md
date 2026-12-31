@@ -9,7 +9,7 @@ or CI code imports it.
 
 ## Setup
 
-- `pip install -r requirements.txt`
+- `pip install -r requirements-local.txt` (the data refresh job does not need the SDK)
 - `FINTEL_SEC_CONTACT` ("Name email@example.com"), required by SEC, in the environment or `.env`
 - `FINTEL_ANTHROPIC_KEY` or `ANTHROPIC_API_KEY` for real runs (`--key-env NAME` to use another)
 
@@ -19,7 +19,7 @@ or CI code imports it.
     .venv/bin/python scripts/filing_reader.py MSFT
 
 Options: `--form 10-K|10-Q`, `--model` (or `FINTEL_FILING_MODEL`), `--max-cost` (USD, default
-0.25), `--max-input-tokens` (default 80000), `--force` (re-read a filing already on disk).
+0.25, positive), `--max-input-tokens` (default 80000), `--force` (re-read a filing already on disk).
 
 ## What happens
 
@@ -29,7 +29,11 @@ Options: `--form 10-K|10-Q`, `--model` (or `FINTEL_FILING_MODEL`), `--max-cost` 
 3. Counts tokens, then refuses the call if the worst case (full output allowance) exceeds
    `--max-cost`.
 4. Drops every item whose quote is not found verbatim in the named section of the filing (only
-   whitespace and curly quote marks are ignored). Figures not in the quote are removed.
+   whitespace and curly quote marks are ignored), cuts a word or number, or is not part of a
+   complete sentence. A kept quote is widened to the whole sentence(s), so a negation cannot be
+   cut off. Figures not in that sentence are removed.
+
+A newer 10-K/A or 10-Q/A is not read; it is reported as a warning and recorded in the output.
 
 Output: `data/local/filing_reader/{TICKER}/{accession}.json` and `.md` (gitignored; do not commit).
 
@@ -40,9 +44,13 @@ $0.01 per filing, under $0.02 worst case. Other priced models: `claude-sonnet-5-
 and `claude-opus-5-6` (about 40x). Prices are in `filing_reader/reader.py`; check them when
 changing models.
 
+A run never exceeds `--max-cost`: the call is made once, with no automatic retry, and is refused
+if `counted input tokens x input price x 1.25 (cache write) + 16000 x output price` is higher.
+
 ## Limits
 
 - Quotes are verified; the one-line claim beside each quote is not.
+- Figures that appear only in tables, or sentences split in unusual ways, are dropped.
 - Sections are found by their "Item" headings. A filing that does not use them shows a
   "section(s) not found" warning.
 - Risk-factor comparison is by paragraph, so a reworded paragraph appears as both added and removed.
