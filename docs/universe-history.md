@@ -1,0 +1,77 @@
+# Point-in-time large-company universe
+
+A list of US companies that were large in past years, including ones that later delisted,
+mapped to Tiingo price tickers. Outputs stay in `data/local/universe_history/` (gitignored).
+
+```python
+from universe_history import large_universe, load_prices
+
+entries = large_universe(2015)   # large as known on 31 December 2014
+prices = load_prices(entries[0])  # [(date, adjClose)], empty until fetched
+```
+
+`large_universe(year, cutoff=None)` is the universe for decisions made during `year`: each
+company's newest public float that was filed on or before the cutoff (default 31 December
+of `year - 1`), no more than two years old, and at least the threshold. Filing dates come
+from EDGAR's quarterly filing index.
+
+`name` (the newest filed one), `delisted`, `last_price_date`, `first_price_date` and the ticker
+match are built with later information. They locate price data and must never be inputs to a decision.
+
+## Run order
+
+From the repo root. `.env` supplies `FINTEL_SEC_CONTACT` and `FINTEL_TIINGO_KEY`.
+
+| Step | Command | Time (estimate) | Quota |
+|---|---|---|---|
+| 1 | `.venv/bin/python scripts/universe_history_fetch_frames.py` | 5-15 min | SEC: 56 frames, about 60 filing indexes, 2-4 requests per unresolved filer |
+| 2 | `.venv/bin/python scripts/universe_history_build.py` | under 1 min | none |
+| 3 | Check `review.csv`, add decisions to `overrides.csv`, rerun step 2 | manual | none |
+| 4 | `.venv/bin/python scripts/universe_history_fetch_prices.py --dry-run` | seconds | none |
+| 5 | `.venv/bin/python scripts/universe_history_fetch_prices.py --delisted-only` | up to 9 h | 1 symbol per ticker |
+| 6 | the same without `--delisted-only`, once a month until none are left | up to 9 h per run | 400 symbols per month |
+
+Expect roughly 1,200 to 1,800 symbols in total. This is unverified: it assumes about 1,000
+US companies above a $5B float in a recent year, plus turnover across 14 years. Step 2
+prints the real count. Step 5 can use up the month's 400 symbols; step 6 then waits for the
+next calendar month. The fetcher stops at 400 unique symbols per run and
+per calendar month (the free plan allows 500, and the refresh CI shares the key;
+`--max-symbols` cannot exceed 500), at 45
+requests per hour and 900 per day. It records usage in `tiingo_ledger.json`, so restarts
+do not reset the limits. The ledger does not see CI usage.
+
+## How tickers are matched
+
+In order: `overrides.csv`; SEC `company_tickers.json` (current); `dei:TradingSymbol` on the
+last cover page; the ticker prefix of the last filing's XBRL schema file; and a guess from
+the company name. Every match must have a Tiingo date range covering the company's filing
+years, which rejects most reused tickers. Only the primary common-stock symbol is used.
+
+These go to review and need an override: a file-name prefix or a name guess; a bankruptcy
+`Q` symbol that is not on OTC or PINK; a listing running more than two years past the last
+SEC year for a company with no current ticker; a symbol with several fitting listings; and
+a listing claimed by two CIKs.
+
+`overrides.csv` has columns `cik,ticker`. A blank ticker rejects the company's match.
+
+A mistyped override (unknown CIK or symbol) stops the build.
+
+A series that does not cover both its listing dates and the company's filing years is marked
+`mismatch`, and `load_prices` returns nothing for it. `mismatch` and `empty` results are
+cached permanently. To retry one, delete `prices/<SYMBOL>_<start>.json` and rerun step 5 or 6.
+
+## Known biases
+
+- The frames API keeps the latest-filed value per period. An amended float carries the
+  amendment's filing date, so the company is hidden until then.
+- A float with no filing date in the index is hidden; step 2 prints how many.
+- Delisting returns are missing: a series ends at the last traded price, so losses in
+  bankruptcy are understated and merger payouts after the last trade are not counted.
+- Dead companies with several share classes get one ticker, and it may not be the main class.
+- Companies without an accepted match stay in the universe with `ticker=None`. Count them:
+  they are more likely to be dead than alive.
+- Only 10-K filers report public float, so foreign (20-F) companies are absent.
+- Float excludes insider holdings, so founder-controlled companies can miss the $5B cut.
+- XBRL starts around 2009-2011 and early years are thinner. Unit errors below $6T survive.
+- A company that changed CIK in a reorganization appears as two entries.
+- The date check cannot catch a reused ticker whose new holder also covers the years.
