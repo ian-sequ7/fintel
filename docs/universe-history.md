@@ -24,7 +24,7 @@ From the repo root. `.env` supplies `FINTEL_SEC_CONTACT` and `FINTEL_TIINGO_KEY`
 
 | Step | Command | Time (estimate) | Quota |
 |---|---|---|---|
-| 1 | `.venv/bin/python scripts/universe_history_fetch_frames.py` | 5-15 min | SEC: 56 frames, about 60 filing indexes, 2-4 requests per unresolved filer |
+| 1 | `.venv/bin/python scripts/universe_history_fetch_frames.py` | 5-15 min | SEC: 112 frames, about 60 filing indexes, 1 or more per large filer |
 | 2 | `.venv/bin/python scripts/universe_history_build.py` | under 1 min | none |
 | 3 | Check `review.csv`, add decisions to `overrides.csv`, rerun step 2 | manual | none |
 | 4 | `.venv/bin/python scripts/universe_history_fetch_prices.py --dry-run` | seconds | none |
@@ -60,6 +60,29 @@ A series that does not cover both its listing dates and the company's filing yea
 `mismatch`, and `load_prices` returns nothing for it. `mismatch` and `empty` results are
 cached permanently. To retry one, delete `prices/<SYMBOL>_<start>.json` and rerun step 5 or 6.
 
+Dated SEC evidence, from each unresolved filer's submissions JSON, also accepts:
+
+- a file-name prefix whose listing ends within 10 days of a Form 25;
+- a name match, only if the symbol is the name's initials or starts its first word, ending
+  within 10 days of a Form 25;
+- partial coverage: SEC's current ticker, still listed, whose history starts within 200 days
+  of a name change or exchange registration. Prices start there; earlier years have none.
+
+A file-name prefix that another filer's files also carry stays in review.
+
+## Filing errors and funds
+
+Many floats are filed 1,000 times too large. Years are checked oldest first. A value within
+10 times a recent accepted float is taken as filed. Otherwise it is an error if it exceeds 50
+times total assets, or 100 times the filer's other floats and 5 times assets (assets from
+within 18 months of the float date). An error is divided by 1,000 (or 1,000,000) when that fits the
+neighbouring years and assets, and dropped when it does not. Earlier years are used first;
+where there are none, later years are, which leaks later information into the cleaning. Step 2
+prints how many checks did that. Smaller errors survive.
+
+Commodity and crypto trusts (SIC 6221) are excluded. Tracking-stock filers (a hand list in
+`config.py`) and listings whose symbol Tiingo now serves from a later listing stay in review.
+
 ## Known biases
 
 - The frames API keeps the latest-filed value per period. An amended float carries the
@@ -72,6 +95,6 @@ cached permanently. To retry one, delete `prices/<SYMBOL>_<start>.json` and reru
   they are more likely to be dead than alive.
 - Only 10-K filers report public float, so foreign (20-F) companies are absent.
 - Float excludes insider holdings, so founder-controlled companies can miss the $5B cut.
-- XBRL starts around 2009-2011 and early years are thinner. Unit errors below $6T survive.
+- XBRL starts around 2009-2011 and early years are thinner. Unit errors the asset check cannot see survive.
 - A company that changed CIK in a reorganization appears as two entries.
 - The date check cannot catch a reused ticker whose new holder also covers the years.

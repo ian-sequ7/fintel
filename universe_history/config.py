@@ -14,6 +14,7 @@ FLOAT_LISTED_MIN = 1e6  # smaller floats do not show the company was still liste
 ACCEPT_CONFIDENCE = 0.75
 # A listing this many years past the last SEC year, for a CIK with no current ticker, needs review.
 RUNS_PAST_YEARS = 2
+DELISTED_AFTER_DAYS = 30  # a listing this stale in Tiingo has ended
 # A float fact older than this at the cutoff no longer describes the company.
 FACT_MAX_AGE_DAYS = 730
 
@@ -21,3 +22,27 @@ PLAN_SYMBOLS = 500  # Tiingo free plan: unique symbols per month
 MAX_SYMBOLS = 400  # below the plan limit because CI shares the key
 MAX_PER_HOUR = 45
 MAX_PER_DAY = 900
+
+# Public float filed in the wrong units (usually 1,000 times too large).
+CONTINUITY = 10  # within this multiple of a recent accepted float: taken as filed
+NEIGHBOUR_MULTIPLE = 100  # this far above the filer's other floats is suspect ...
+NEIGHBOUR_ASSET_MULTIPLE = 5  # ... and an error if also this many times total assets
+ANY_ASSET_MULTIPLE = 50  # this far above total assets is an error on its own
+SCALE_FACTORS = (1e3, 1e6)  # filed in thousands or millions instead of dollars
+RESCALE_BAND = 30  # a rescaled value must be this close to the neighbours
+ASSET_WINDOW_DAYS = 550  # balance sheets this close to the float date
+
+# Filers whose float covers tracking stocks, so no one series is the company (hand list).
+TRACKING_STOCK_CIKS = {
+    1560385,  # Liberty Media
+    1355096,  # Liberty Interactive / Qurate / QVC Group
+    1570585,  # Liberty Global (LiLAC tracking shares 2015-2017)
+}
+
+DELISTING_DAYS = 10  # Form 25 filing date vs the listing's last price date
+RENAME_DAYS = (
+    200  # name change or exchange registration vs the listing's first price date
+)
+COMMODITY_FUND_SIC = (
+    "6221"  # gold, bitcoin and commodity trusts file 10-Ks; not companies
+)

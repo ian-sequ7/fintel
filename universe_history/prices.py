@@ -81,6 +81,14 @@ def _status(
     return "ok" if ok else "mismatch"
 
 
+def _span(entry: dict) -> tuple[int, int]:
+    """SEC years the series must cover; partial coverage starts at the listing."""
+    first = entry["first_year"]
+    if entry.get("partial_coverage"):
+        first = max(first, int(entry["first_price_date"][:4]))
+    return first, entry["last_year"]
+
+
 def targets(universe: dict, delisted_only: bool = False) -> list[Target]:
     """Delisted companies first, then by largest float."""
     entries = sorted(
@@ -89,13 +97,7 @@ def targets(universe: dict, delisted_only: bool = False) -> list[Target]:
     )
     return list(
         dict.fromkeys(
-            (
-                e["ticker"],
-                e["first_price_date"],
-                e["last_price_date"],
-                e["first_year"],
-                e["last_year"],
-            )
+            (e["ticker"], e["first_price_date"], e["last_price_date"], *_span(e))
             for e in entries
             if e["delisted"] or not delisted_only
         )

@@ -3,7 +3,7 @@ Download the inputs of the universe build (run by the owner; needs FINTEL_SEC_CO
 
     .venv/bin/python scripts/universe_history_fetch_frames.py
 
-SEC public-float frames, EDGAR filing indexes (filing dates), company_tickers.json, Tiingo's public ticker list (no key), and
+SEC public-float and total-assets frames, submissions of unresolved large filers, EDGAR filing indexes (filing dates), company_tickers.json, Tiingo's public ticker list (no key), and
 ticker hints from the last filing of large filers the current ticker file cannot resolve.
 Resumable: cached files are not downloaded again (--refresh re-downloads the lists).
 """
@@ -26,10 +26,11 @@ from universe_history.files import write_atomic  # noqa: E402
 
 INDEX_URL = "https://www.sec.gov/Archives/edgar/full-index/{year}/QTR{quarter}/xbrl.idx"
 INDEX_SETTLE_DAYS = 5
+SUBMISSIONS_URL = "https://data.sec.gov/submissions/{name}"
 ARCHIVE = "https://www.sec.gov/Archives/edgar/data/{cik}/{accn}/{name}"
 
 
-def _download_frames(frames_dir: Path, refresh: bool) -> list[str]:
+def _download_frames(frames_dir: Path, url: str, refresh: bool) -> list[str]:
     """Returns the periods that failed."""
     failed = []
     for period in frames.periods():
@@ -37,7 +38,7 @@ def _download_frames(frames_dir: Path, refresh: bool) -> list[str]:
         if path.exists() and not refresh:
             continue
         try:
-            text = sec_facts.get_text(frames.FRAME_URL.format(period=period))
+            text = sec_facts.get_text(url.format(period=period))
             count = len(json.loads(text)["data"])
         except (sec_facts.SecError, json.JSONDecodeError, KeyError) as e:
             print(f"  {period}: FAILED ({e})")
@@ -68,6 +69,8 @@ def _download_index(index_dir: Path, today: dt.date, refresh: bool) -> list[str]
                 not refresh and _index_complete(path, year, quarter)
             ):
                 continue
+            if (year, quarter) == now and today < dt.date(year, quarter * 3 - 2, 4):
+                continue  # SEC has not published the new quarter's index yet
             try:
                 text = sec_facts.get_text(INDEX_URL.format(year=year, quarter=quarter))
                 if not sources.parse_index(text):
@@ -97,6 +100,48 @@ def _hint(filer) -> dict:
     return hint
 
 
+def _evidence(cik: int, older_pages: bool) -> dict:
+    submissions = json.loads(
+        sec_facts.get_text(SUBMISSIONS_URL.format(name=f"CIK{cik:010d}.json"))
+    )
+    pages = submissions["filings"].get("files", []) if older_pages else []
+    older = [
+        json.loads(sec_facts.get_text(SUBMISSIONS_URL.format(name=p["name"])))
+        for p in pages
+    ]
+    return {**sources.evidence(submissions, older), "complete": older_pages}
+
+
+def _download_evidence(
+    data_dir: Path, need: list, unresolved: set[int], refresh: bool
+) -> int:
+    """Fund SIC codes for every large filer, plus full filing history for unresolved ones.
+
+    Returns the number of filers that failed.
+    """
+    todo = []
+    for f in need:
+        path = data_dir / "submissions" / f"{f.cik}.json"
+        partial = path.exists() and not json.loads(path.read_text()).get(
+            "complete", True
+        )
+        if refresh or not path.exists() or (partial and f.cik in unresolved):
+            todo.append(f)
+    print(f"Submissions to download: {len(todo)}")
+    failed = 0
+    for n, f in enumerate(todo, 1):
+        try:
+            found = _evidence(f.cik, f.cik in unresolved)
+        except (sec_facts.SecError, json.JSONDecodeError, KeyError) as e:
+            failed += 1
+            print(f"  CIK {f.cik}: {e}")
+            continue
+        write_atomic(data_dir / "submissions" / f"{f.cik}.json", json.dumps(found))
+        if n % 100 == 0:
+            print(f"  submissions {n}/{len(todo)}")
+    return failed
+
+
 def main() -> int:
     load_dotenv(project_root / ".env")
     refresh = "--refresh" in sys.argv
@@ -104,7 +149,8 @@ def main() -> int:
     data_dir = config.DATA_DIR
     data_dir.mkdir(parents=True, exist_ok=True)
 
-    bad_frames = _download_frames(data_dir / "frames", refresh)
+    bad_frames = _download_frames(data_dir / "frames", frames.FRAME_URL, refresh)
+    bad_assets = _download_frames(data_dir / "assets", frames.ASSETS_URL, refresh)
     bad_index = _download_index(data_dir / "index", dt.date.today(), refresh)
     tickers = data_dir / "company_tickers.json"
     if refresh or not tickers.exists():
@@ -121,16 +167,19 @@ def main() -> int:
             print(f"Tiingo ticker list download failed ({type(e).__name__}); rerun")
             return 1
 
-    filers, _ = frames.load_filers(data_dir / "frames")
+    filers, _ = frames.load_filers(
+        data_dir / "frames", frames.load_assets(data_dir / "assets")
+    )
     large = frames.prefilter(filers)
     listings = bridge.load_listings(supported)
     current = sources.load_current(data_dir)
     hints = sources.load_hints(data_dir)
-    need = []
+    unresolved = []
     for f in large:
         found = bridge.match(f, listings, current, {})
-        if f.cik not in hints and not (found and found[0].accepted):
-            need.append(f)
+        if not (found and found[0].accepted):
+            unresolved.append(f)
+    need = [f for f in unresolved if f.cik not in hints]
     print(
         f"Filers: {len(filers)}, large: {len(large)}, filing lookups needed: {len(need)}"
     )
@@ -151,11 +200,14 @@ def main() -> int:
     print(
         f"Ticker hints: {found}/{len(hints)} filers; failed lookups (rerun to retry): {failed}"
     )
+    failed += _download_evidence(data_dir, large, {f.cik for f in unresolved}, refresh)
+    if bad_assets:
+        print(f"FAILED asset frames: {bad_assets}. Rerun.")
     if bad_frames or bad_index:
         print(
             f"FAILED frames: {bad_frames or 'none'}; index quarters: {bad_index or 'none'}. Rerun."
         )
-    return 1 if bad_frames or bad_index or failed else 0
+    return 1 if bad_frames or bad_assets or bad_index or failed else 0
 
 
 if __name__ == "__main__":

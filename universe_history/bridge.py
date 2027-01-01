@@ -12,7 +12,7 @@ import datetime as dt
 import io
 import re
 import zipfile
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from difflib import SequenceMatcher
 from pathlib import Path
 
@@ -38,9 +38,25 @@ _NAME_NOISE = {
     "NEW",
     "TRUST",
 }
+_LEGAL_FORMS = {
+    "INC",
+    "CORP",
+    "CORPORATION",
+    "CO",
+    "COMPANY",
+    "LTD",
+    "PLC",
+    "LLC",
+    "LP",
+    "THE",
+    "DE",
+    "NEW",
+}
 # A file-name prefix alone is weak evidence, so filing_name stays below the accept line.
 SCORES = {"sec_current": 0.95, "cover_symbol": 0.9, "filing_name": 0.6}
 REVIEW = 0.5
+DATED = 0.85  # confirmed by a dated SEC event
+NAME_DATED = 0.8
 # Preferred, warrant, unit and right symbols: BAC-PK, XYZ-WS, or a Nasdaq fifth letter.
 _NOT_COMMON = re.compile(r".+-(P.*|W|WS|WT|U|UN|R|RT)|[A-Z]{4}[MNOPRUW]")
 
@@ -59,6 +75,7 @@ class Match:
     source: str
     confidence: float
     note: str = ""
+    partial: bool = False  # prices start after the first SEC year
 
     @property
     def accepted(self) -> bool:
@@ -98,6 +115,21 @@ def is_common(symbol: str) -> bool:
     return not _NOT_COMMON.fullmatch(normalize_symbol(symbol))
 
 
+def _abbreviates(symbol: str, name: str) -> bool:
+    """The symbol is the name's initials, its first word, or 4+ letters starting it."""
+    words = [
+        w
+        for w in re.sub(r"[^A-Z0-9 ]", " ", name.upper().replace("'", "")).split()
+        if w not in _LEGAL_FORMS
+    ]
+    if not words:
+        return False
+    initials = "".join(w[0] for w in words)
+    return symbol in (initials, words[0]) or (
+        len(symbol) >= 4 and words[0].startswith(symbol)
+    )
+
+
 def dates_fit(listing: Listing, filer: Filer) -> bool:
     """The listing covers the company's filing span; a reused ticker usually does not."""
     return (
@@ -120,13 +152,47 @@ def _primary(symbols: list[str]) -> list[str]:
     return [s for s in symbols if is_common(s)][:1]
 
 
+def _near(day: dt.date, events: list[str], days: int) -> bool:
+    return any(abs((day - dt.date.fromisoformat(e)).days) <= days for e in events)
+
+
+def _delisted_on_end(listing: Listing, events: dict) -> bool:
+    """A Form 25 filed by this company dates the listing's last price."""
+    return _near(listing.end, events.get("delistings", []), config.DELISTING_DAYS)
+
+
+def _live(listing: Listing, as_of: dt.date) -> bool:
+    return (as_of - listing.end).days <= config.DELISTED_AFTER_DAYS
+
+
+def _served_by_another(listing: Listing, listings) -> bool:
+    """Tiingo serves a symbol's newest listing; one overlapping this window replaces it."""
+    margin = dt.timedelta(days=config.DELISTED_AFTER_DAYS)
+    return any(
+        x.start <= listing.end and x.end > listing.end + margin
+        for x in listings[listing.symbol]
+    )
+
+
 def _from_source(
-    symbols: list[str], source: str, filer: Filer, listings, is_current: bool
+    symbols: list[str],
+    source: str,
+    filer: Filer,
+    listings,
+    is_current: bool,
+    events: dict,
+    as_of: dt.date,
 ) -> Match | None:
     for symbol in _primary(symbols):
         fits, q = _lookup(symbol, filer, listings)
         if not fits:
             continue
+        if (
+            source == "sec_current"
+        ):  # SEC says it trades today: an ended row is another's
+            fits = [x for x in fits if _live(x, as_of)] or fits
+        dated = [x for x in fits if _delisted_on_end(x, events)]
+        fits = dated or fits
         best = max(fits, key=lambda x: x.end)
         past = best.end.year - filer.last_year > config.RUNS_PAST_YEARS
         doubts = []
@@ -134,18 +200,46 @@ def _from_source(
             doubts.append(f"{len(fits)} listings of {best.symbol} fit the dates")
         if q and not (("OTC" in best.exchange or "PINK" in best.exchange) and not past):
             doubts.append("Q symbol is not a plausible bankruptcy listing")
-        if not is_current and past:
+        if not dated and not is_current and past:
             doubts.append("listing runs well past the last SEC year")
-        if source == "filing_name":
+        if not dated and source == "filing_name":
             doubts.append("file-name prefix only")
         if doubts:
             return Match(best, source, REVIEW, "; ".join(doubts))
-        score = SCORES[source] - (0.05 if q else 0.0)
-        return Match(best, source, score, "bankruptcy Q symbol" if q else "")
+        score = max(SCORES[source], DATED) if dated else SCORES[source]
+        notes = [
+            "Form 25 date matches the last price" if dated else "",
+            "bankruptcy Q symbol" if q else "",
+        ]
+        return Match(
+            best, source, score - (0.05 if q else 0.0), "; ".join(filter(None, notes))
+        )
     return None
 
 
-def name_guesses(filer: Filer, listings, limit: int = 3) -> list[Match]:
+def _renamed(
+    filer: Filer, listings, current: dict, events: dict, as_of: dt.date
+) -> Match | None:
+    """SEC's current ticker whose history starts at a documented rename or re-listing."""
+    for symbol in _primary(current.get(filer.cik, [])[:1]):
+        live = [
+            x for x in listings.get(normalize_symbol(symbol), []) if _live(x, as_of)
+        ]
+        if len(live) != 1:
+            return None
+        listing = live[0]
+        dates = events.get("renames", []) + events.get("registrations", [])
+        if (
+            listing.start.year > filer.first_year
+            and listing.end.year >= filer.last_year
+            and _near(listing.start, dates, config.RENAME_DAYS)
+        ):
+            note = f"partial coverage: prices start {listing.start} (documented rename or listing)"
+            return Match(listing, "sec_current", DATED, note, partial=True)
+    return None
+
+
+def name_guesses(filer: Filer, listings, limit: int | None = 3) -> list[Match]:
     """Symbols that look like an abbreviation of the name. Capped at 0.5: review only."""
     words = [
         w
@@ -178,11 +272,36 @@ def name_guesses(filer: Filer, listings, limit: int = 3) -> list[Match]:
 def match(
     filer: Filer,
     listings,
+    current,
+    hints,
+    overrides=None,
+    evidence=None,
+    as_of: dt.date | None = None,
+) -> list[Match]:
+    """Candidate matches, best first; empty if nothing fits."""
+    as_of = as_of or max(x.end for rows in listings.values() for x in rows)
+    found = _candidates(filer, listings, current, hints, overrides, evidence, as_of)
+    if not found or not found[0].accepted or found[0].source == "override":
+        return found
+    if filer.cik in config.TRACKING_STOCK_CIKS:
+        note = "tracking stock: questionable, the float covers several share groups"
+    elif _served_by_another(found[0].listing, listings):
+        note = "Tiingo serves a later listing of this symbol"
+    else:
+        return found
+    return [replace(found[0], confidence=REVIEW, note=note)]
+
+
+def _candidates(
+    filer: Filer,
+    listings,
     current: dict[int, list[str]],
     hints: dict[int, dict],
     overrides: dict[int, str] | None = None,
+    evidence: dict[int, dict] | None = None,
+    as_of: dt.date | None = None,
 ) -> list[Match]:
-    """Candidate matches, best first; empty if nothing fits."""
+    """Matches from each source in order, before the guards in match()."""
     if overrides and filer.cik in overrides:
         rows = listings.get(normalize_symbol(overrides[filer.cik]), [])
         if not overrides[filer.cik]:  # blank: the owner rejects every match
@@ -194,17 +313,39 @@ def match(
         best = max(rows, key=lambda x: (dates_fit(x, filer), x.end))
         return [Match(best, "override", 1.0, "owner override")]
     hint = hints.get(filer.cik, {})
+    events = (evidence or {}).get(filer.cik, {})
     weak = None
     for source, symbols in (
-        ("sec_current", current.get(filer.cik, [])),
+        # If SEC lists a preferred or note first, later symbols are not trusted as the stock.
+        ("sec_current", current.get(filer.cik, [])[:1]),
         ("cover_symbol", hint.get("cover_symbols", [])),
         ("filing_name", hint.get("filing_symbols", [])),
     ):
-        found = _from_source(symbols, source, filer, listings, filer.cik in current)
+        found = _from_source(
+            symbols, source, filer, listings, filer.cik in current, events, as_of
+        )
         if found and found.accepted:
             return [found]
         weak = weak or found
-    return [weak] if weak else name_guesses(filer, listings)
+    renamed = _renamed(filer, listings, current, events, as_of)
+    if renamed:
+        return [renamed]
+    if weak:
+        return [weak]
+    guesses = name_guesses(filer, listings, limit=None)
+    # A merger date alone also fits unrelated symbols, so the name must clearly abbreviate.
+    dated = [
+        g
+        for g in guesses
+        if _delisted_on_end(g.listing, events)
+        and _abbreviates(g.listing.symbol, filer.name)
+    ]
+    if len(dated) == 1 and filer.cik not in current:
+        note = "name resembles symbol and Form 25 date matches the last price"
+        return [
+            replace(dated[0], source="name_delisting", confidence=NAME_DATED, note=note)
+        ]
+    return guesses[:3]
 
 
 def rejected_symbols(filer: Filer, listings, current, hints) -> list[str]:

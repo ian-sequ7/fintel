@@ -83,3 +83,31 @@ def load_filed(data_dir: Path) -> dict[str, str]:
     for path in paths:
         out.update(parse_index(path.read_text(encoding="latin-1")))
     return out
+
+
+EVIDENCE_FORMS = {"delistings": ("25", "25-NSE"), "registrations": ("8-A12B", "8-A12G")}
+
+
+def evidence(submissions: dict, older: list[dict] = ()) -> dict:
+    """Dated events from a submissions JSON (plus its older filing pages)."""
+    out = {
+        "sic": submissions.get("sic") or "",
+        "renames": [
+            n["to"][:10] for n in submissions.get("formerNames", []) if n.get("to")
+        ],
+        "delistings": [],
+        "registrations": [],
+    }
+    for page in [submissions["filings"]["recent"], *older]:
+        for form, filed in zip(page["form"], page["filingDate"]):
+            for key, forms in EVIDENCE_FORMS.items():
+                if form in forms:
+                    out[key].append(filed)
+    return out
+
+
+def load_evidence(data_dir: Path) -> dict[int, dict]:
+    return {
+        int(p.stem): json.loads(p.read_text())
+        for p in (data_dir / "submissions").glob("*.json")
+    }
