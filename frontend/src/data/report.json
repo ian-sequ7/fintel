@@ -1,8 +1,8 @@
 {
-  "generatedAt": "2027-01-01T02:00:44.348033+00:00",
+  "generatedAt": "2027-01-01T21:42:27.311853+00:00",
   "version": "2.0.0",
   "policyScreen": {
-    "generatedAt": "2027-01-01T02:00:44+00:00",
+    "generatedAt": "2027-01-01T21:42:27+00:00",
     "rules": "IPS v0.8 rule 9: D1-D3 data checks, G1-G6 gates. D4, D5, G7 are personal and run locally only.",
     "thresholds": {
       "min_revenue_growth": 0.15,
@@ -496,9 +496,9 @@
       "secFailures": 0
     },
     "counts": {
-      "PASS": 40,
+      "PASS": 39,
       "INCOMPLETE": 51,
-      "FAIL": 385
+      "FAIL": 386
     },
     "rows": [
       {
@@ -1112,6 +1112,130 @@
         }
       },
       {
+        "ticker": "ADI",
+        "verdict": "PASS",
+        "reason": "passes D1-D3 and G1-G6; G4 checked on PEG only (vs its own 5-yr average not checked) (personal checks D4, D5, G7 run locally)",
+        "checks": [
+          {
+            "code": "D1",
+            "name": "Size >= $10B",
+            "result": "PASS",
+            "value": null,
+            "source": "live (local sidecar)",
+            "as_of": "2027-01-01"
+          },
+          {
+            "code": "D2",
+            "name": "10+ years of history",
+            "result": "PASS",
+            "value": null,
+            "source": "live (local sidecar)",
+            "as_of": "2027-01-01"
+          },
+          {
+            "code": "D3",
+            "name": "Worst 10y drop no worse than -60%",
+            "result": "PASS",
+            "value": null,
+            "source": "live (local sidecar)",
+            "as_of": "2027-01-01"
+          },
+          {
+            "code": "G1",
+            "name": "Revenue growth >= 15% y/y",
+            "result": "PASS",
+            "value": "+42.2% ($4.4B vs $3.1B)",
+            "source": "SEC XBRL, quarter ended 2026-10-31",
+            "as_of": "2026-10-31"
+          },
+          {
+            "code": "G2",
+            "name": "Positive operating income and FCF",
+            "result": "PASS",
+            "value": "operating income $1.9B (quarter); FCF $2.0B (quarter); TTM FCF $5.5B",
+            "source": "SEC XBRL, quarter ended 2026-10-31",
+            "as_of": "2026-10-31"
+          },
+          {
+            "code": "G3",
+            "name": "SBC < 10% of revenue or FCF - SBC >= 0",
+            "result": "PASS",
+            "value": "SBC 2.4% of revenue; FCF - SBC $5.1B",
+            "source": "SEC XBRL, quarter ended 2026-10-31 (TTM)",
+            "as_of": "2026-10-31"
+          },
+          {
+            "code": "G4",
+            "name": "PEG <= 1.5",
+            "result": "PASS",
+            "value": null,
+            "source": "live (local sidecar)",
+            "as_of": "2027-01-01",
+            "caveat": "PEG only: 'not far above its own 5-yr average' is not checked"
+          },
+          {
+            "code": "G5",
+            "name": "Net cash or modest debt",
+            "result": "PASS",
+            "value": "net debt $7.9B = 1.35x TTM operating income (D&A unavailable, stricter) (excl. leases)",
+            "source": "SEC XBRL, quarter ended 2026-10-31",
+            "as_of": "2026-10-31"
+          },
+          {
+            "code": "G6",
+            "name": "Beat/met EPS in >= 6 of last 8 quarters",
+            "result": "PASS",
+            "value": null,
+            "source": "live (local sidecar)",
+            "as_of": "2027-01-01"
+          }
+        ],
+        "notes": [
+          "revenue tag RevenueFromContractWithCustomerExcludingAssessedTax",
+          "capex tag PaymentsToAcquirePropertyPlantAndEquipment"
+        ],
+        "errors": [],
+        "rank": 5,
+        "rankMetrics": {
+          "rev_cagr_5y_%": 15.7,
+          "rev_decline_yrs": 3,
+          "opm_avg_%": 28.2,
+          "opm_min_%": 21.6,
+          "fcf_margin_avg_%": 33.5,
+          "fcf_conversion": 1.4,
+          "roic_proxy_%": 10.6,
+          "shares_chg_4y_%": -6.5
+        },
+        "rankSource": "SEC XBRL 10-K",
+        "rankNotes": [
+          "fiscal years 2018-11..2026-10 (9)"
+        ],
+        "context": {
+          "source": "SEC Form 4",
+          "asOf": "2027-01-01",
+          "insiderBuys90d": 1,
+          "insiderBuyValue90d": 5773.11,
+          "insiderSellsS90d": 87
+        },
+        "growthFlags": {
+          "source": "SEC XBRL",
+          "asOf": "2026-10-31",
+          "acquired": {
+            "status": "FLAG",
+            "legs": [
+              {
+                "leg": "acquisitions",
+                "detail": "paid $1.5B for businesses in the 12 months to 2026-10-31, 14% of the prior year's revenue $11.0B",
+                "asOf": "2026-10-31"
+              }
+            ]
+          },
+          "cyclicalPeak": {
+            "status": "CLEAR"
+          }
+        }
+      },
+      {
         "ticker": "FIX",
         "verdict": "PASS",
         "reason": "passes D1-D3 and G1-G6; G4 checked on PEG only (vs its own 5-yr average not checked) (personal checks D4, D5, G7 run locally)",
@@ -1195,7 +1319,7 @@
           "capex tag PaymentsToAcquirePropertyPlantAndEquipment"
         ],
         "errors": [],
-        "rank": 6,
+        "rank": 7,
         "rankMetrics": {
           "rev_cagr_5y_%": 26.1,
           "rev_decline_yrs": 0,
@@ -1222,6 +1346,135 @@
           "asOf": "2026-09-30",
           "acquired": {
             "status": "CLEAR"
+          },
+          "cyclicalPeak": {
+            "status": "NA"
+          }
+        }
+      },
+      {
+        "ticker": "APH",
+        "verdict": "PASS",
+        "reason": "passes D1-D3 and G1-G6; G4 checked on PEG only (vs its own 5-yr average not checked) (personal checks D4, D5, G7 run locally)",
+        "checks": [
+          {
+            "code": "D1",
+            "name": "Size >= $10B",
+            "result": "PASS",
+            "value": null,
+            "source": "live (local sidecar)",
+            "as_of": "2027-01-01"
+          },
+          {
+            "code": "D2",
+            "name": "10+ years of history",
+            "result": "PASS",
+            "value": null,
+            "source": "live (local sidecar)",
+            "as_of": "2027-01-01"
+          },
+          {
+            "code": "D3",
+            "name": "Worst 10y drop no worse than -60%",
+            "result": "PASS",
+            "value": null,
+            "source": "live (local sidecar)",
+            "as_of": "2027-01-01"
+          },
+          {
+            "code": "G1",
+            "name": "Revenue growth >= 15% y/y",
+            "result": "PASS",
+            "value": "+65.1% ($10.2B vs $6.2B)",
+            "source": "SEC XBRL, quarter ended 2026-09-30",
+            "as_of": "2026-09-30"
+          },
+          {
+            "code": "G2",
+            "name": "Positive operating income and FCF",
+            "result": "PASS",
+            "value": "operating income $3.0B (quarter); FCF $1.6B (quarter); TTM FCF $5.1B",
+            "source": "SEC XBRL, quarter ended 2026-09-30",
+            "as_of": "2026-09-30"
+          },
+          {
+            "code": "G3",
+            "name": "SBC < 10% of revenue or FCF - SBC >= 0",
+            "result": "PASS",
+            "value": "SBC 0.5% of revenue; FCF - SBC $5.0B",
+            "source": "SEC XBRL, quarter ended 2026-09-30 (TTM)",
+            "as_of": "2026-09-30"
+          },
+          {
+            "code": "G4",
+            "name": "PEG <= 1.5",
+            "result": "PASS",
+            "value": null,
+            "source": "live (local sidecar)",
+            "as_of": "2027-01-01",
+            "caveat": "PEG only: 'not far above its own 5-yr average' is not checked"
+          },
+          {
+            "code": "G5",
+            "name": "Net cash or modest debt",
+            "result": "PASS",
+            "value": "net debt $12.6B = 1.19x TTM EBITDA (incl. finance leases)",
+            "source": "SEC XBRL, quarter ended 2026-09-30",
+            "as_of": "2026-09-30"
+          },
+          {
+            "code": "G6",
+            "name": "Beat/met EPS in >= 6 of last 8 quarters",
+            "result": "PASS",
+            "value": null,
+            "source": "live (local sidecar)",
+            "as_of": "2027-01-01"
+          }
+        ],
+        "notes": [
+          "revenue tag RevenueFromContractWithCustomerExcludingAssessedTax",
+          "capex tag PaymentsToAcquirePropertyPlantAndEquipment"
+        ],
+        "errors": [],
+        "rank": 8,
+        "rankMetrics": {
+          "rev_cagr_5y_%": 21.8,
+          "rev_decline_yrs": 1,
+          "opm_avg_%": 20.7,
+          "opm_min_%": 19.1,
+          "fcf_margin_avg_%": 14.2,
+          "fcf_conversion": 0.97,
+          "roic_proxy_%": 27.3,
+          "shares_chg_4y_%": 2.1
+        },
+        "rankSource": "SEC XBRL 10-K",
+        "rankNotes": [
+          "fiscal years 2017-12..2025-12 (9)"
+        ],
+        "context": {
+          "source": "SEC Form 4",
+          "asOf": "2027-01-01",
+          "insiderBuys90d": 0,
+          "insiderBuyValue90d": 0.0,
+          "insiderSellsS90d": 8
+        },
+        "growthFlags": {
+          "source": "SEC XBRL",
+          "asOf": "2026-09-30",
+          "acquired": {
+            "status": "FLAG",
+            "legs": [
+              {
+                "leg": "goodwill",
+                "detail": "goodwill +79%: $9.9B (2025-09-30) to $17.7B",
+                "asOf": "2026-09-30"
+              },
+              {
+                "leg": "acquisitions",
+                "detail": "paid $12.1B for businesses in the 12 months to 2026-09-30, 58% of the prior year's revenue $21.0B",
+                "asOf": "2026-09-30"
+              }
+            ]
           },
           "cyclicalPeak": {
             "status": "NA"
@@ -1313,7 +1566,7 @@
           "marketable securities not captured at quarter end; net debt may be overstated"
         ],
         "errors": [],
-        "rank": 7,
+        "rank": 8,
         "rankMetrics": {
           "rev_cagr_5y_%": 7.7,
           "rev_decline_yrs": 3,
@@ -1362,259 +1615,6 @@
                 "asOf": "2026-09-30"
               }
             ]
-          }
-        }
-      },
-      {
-        "ticker": "ADI",
-        "verdict": "PASS",
-        "reason": "passes D1-D3 and G1-G6; G4 checked on PEG only (vs its own 5-yr average not checked) (personal checks D4, D5, G7 run locally)",
-        "checks": [
-          {
-            "code": "D1",
-            "name": "Size >= $10B",
-            "result": "PASS",
-            "value": null,
-            "source": "live (local sidecar)",
-            "as_of": "2027-01-01"
-          },
-          {
-            "code": "D2",
-            "name": "10+ years of history",
-            "result": "PASS",
-            "value": null,
-            "source": "live (local sidecar)",
-            "as_of": "2027-01-01"
-          },
-          {
-            "code": "D3",
-            "name": "Worst 10y drop no worse than -60%",
-            "result": "PASS",
-            "value": null,
-            "source": "live (local sidecar)",
-            "as_of": "2027-01-01"
-          },
-          {
-            "code": "G1",
-            "name": "Revenue growth >= 15% y/y",
-            "result": "PASS",
-            "value": "+42.2% ($4.4B vs $3.1B)",
-            "source": "SEC XBRL, quarter ended 2026-10-31",
-            "as_of": "2026-10-31"
-          },
-          {
-            "code": "G2",
-            "name": "Positive operating income and FCF",
-            "result": "PASS",
-            "value": "operating income $1.9B (quarter); FCF $2.0B (quarter); TTM FCF $5.5B",
-            "source": "SEC XBRL, quarter ended 2026-10-31",
-            "as_of": "2026-10-31"
-          },
-          {
-            "code": "G3",
-            "name": "SBC < 10% of revenue or FCF - SBC >= 0",
-            "result": "PASS",
-            "value": "SBC 2.4% of revenue; FCF - SBC $5.1B",
-            "source": "SEC XBRL, quarter ended 2026-10-31 (TTM)",
-            "as_of": "2026-10-31"
-          },
-          {
-            "code": "G4",
-            "name": "PEG <= 1.5",
-            "result": "PASS",
-            "value": null,
-            "source": "live (local sidecar)",
-            "as_of": "2027-01-01",
-            "caveat": "PEG only: 'not far above its own 5-yr average' is not checked"
-          },
-          {
-            "code": "G5",
-            "name": "Net cash or modest debt",
-            "result": "PASS",
-            "value": "net debt $7.9B = 1.35x TTM operating income (D&A unavailable, stricter) (excl. leases)",
-            "source": "SEC XBRL, quarter ended 2026-10-31",
-            "as_of": "2026-10-31"
-          },
-          {
-            "code": "G6",
-            "name": "Beat/met EPS in >= 6 of last 8 quarters",
-            "result": "PASS",
-            "value": null,
-            "source": "live (local sidecar)",
-            "as_of": "2027-01-01"
-          }
-        ],
-        "notes": [
-          "revenue tag RevenueFromContractWithCustomerExcludingAssessedTax",
-          "capex tag PaymentsToAcquirePropertyPlantAndEquipment"
-        ],
-        "errors": [],
-        "rank": 8,
-        "rankMetrics": {
-          "rev_cagr_5y_%": 15.7,
-          "rev_decline_yrs": 3,
-          "opm_avg_%": 28.2,
-          "opm_min_%": 21.6,
-          "fcf_margin_avg_%": 33.5,
-          "fcf_conversion": 1.4,
-          "roic_proxy_%": 10.6,
-          "shares_chg_4y_%": -6.5
-        },
-        "rankSource": "SEC XBRL 10-K",
-        "rankNotes": [
-          "fiscal years 2018-11..2026-10 (9)"
-        ],
-        "context": {
-          "source": "SEC Form 4",
-          "asOf": "2027-01-01",
-          "insiderBuys90d": 1,
-          "insiderBuyValue90d": 5773.11,
-          "insiderSellsS90d": 87
-        },
-        "growthFlags": {
-          "source": "SEC XBRL",
-          "asOf": "2026-10-31",
-          "acquired": {
-            "status": "FLAG",
-            "legs": [
-              {
-                "leg": "acquisitions",
-                "detail": "paid $1.5B for businesses in the 12 months to 2026-10-31, 14% of the prior year's revenue $11.0B",
-                "asOf": "2026-10-31"
-              }
-            ]
-          },
-          "cyclicalPeak": {
-            "status": "CLEAR"
-          }
-        }
-      },
-      {
-        "ticker": "APH",
-        "verdict": "PASS",
-        "reason": "passes D1-D3 and G1-G6; G4 checked on PEG only (vs its own 5-yr average not checked) (personal checks D4, D5, G7 run locally)",
-        "checks": [
-          {
-            "code": "D1",
-            "name": "Size >= $10B",
-            "result": "PASS",
-            "value": null,
-            "source": "live (local sidecar)",
-            "as_of": "2027-01-01"
-          },
-          {
-            "code": "D2",
-            "name": "10+ years of history",
-            "result": "PASS",
-            "value": null,
-            "source": "live (local sidecar)",
-            "as_of": "2027-01-01"
-          },
-          {
-            "code": "D3",
-            "name": "Worst 10y drop no worse than -60%",
-            "result": "PASS",
-            "value": null,
-            "source": "live (local sidecar)",
-            "as_of": "2027-01-01"
-          },
-          {
-            "code": "G1",
-            "name": "Revenue growth >= 15% y/y",
-            "result": "PASS",
-            "value": "+65.1% ($10.2B vs $6.2B)",
-            "source": "SEC XBRL, quarter ended 2026-09-30",
-            "as_of": "2026-09-30"
-          },
-          {
-            "code": "G2",
-            "name": "Positive operating income and FCF",
-            "result": "PASS",
-            "value": "operating income $3.0B (quarter); FCF $1.6B (quarter); TTM FCF $5.1B",
-            "source": "SEC XBRL, quarter ended 2026-09-30",
-            "as_of": "2026-09-30"
-          },
-          {
-            "code": "G3",
-            "name": "SBC < 10% of revenue or FCF - SBC >= 0",
-            "result": "PASS",
-            "value": "SBC 0.5% of revenue; FCF - SBC $5.0B",
-            "source": "SEC XBRL, quarter ended 2026-09-30 (TTM)",
-            "as_of": "2026-09-30"
-          },
-          {
-            "code": "G4",
-            "name": "PEG <= 1.5",
-            "result": "PASS",
-            "value": null,
-            "source": "live (local sidecar)",
-            "as_of": "2027-01-01",
-            "caveat": "PEG only: 'not far above its own 5-yr average' is not checked"
-          },
-          {
-            "code": "G5",
-            "name": "Net cash or modest debt",
-            "result": "PASS",
-            "value": "net debt $12.6B = 1.19x TTM EBITDA (incl. finance leases)",
-            "source": "SEC XBRL, quarter ended 2026-09-30",
-            "as_of": "2026-09-30"
-          },
-          {
-            "code": "G6",
-            "name": "Beat/met EPS in >= 6 of last 8 quarters",
-            "result": "PASS",
-            "value": null,
-            "source": "live (local sidecar)",
-            "as_of": "2027-01-01"
-          }
-        ],
-        "notes": [
-          "revenue tag RevenueFromContractWithCustomerExcludingAssessedTax",
-          "capex tag PaymentsToAcquirePropertyPlantAndEquipment"
-        ],
-        "errors": [],
-        "rank": 9,
-        "rankMetrics": {
-          "rev_cagr_5y_%": 21.8,
-          "rev_decline_yrs": 1,
-          "opm_avg_%": 20.7,
-          "opm_min_%": 19.1,
-          "fcf_margin_avg_%": 14.2,
-          "fcf_conversion": 0.97,
-          "roic_proxy_%": 27.3,
-          "shares_chg_4y_%": 2.1
-        },
-        "rankSource": "SEC XBRL 10-K",
-        "rankNotes": [
-          "fiscal years 2017-12..2025-12 (9)"
-        ],
-        "context": {
-          "source": "SEC Form 4",
-          "asOf": "2027-01-01",
-          "insiderBuys90d": 0,
-          "insiderBuyValue90d": 0.0,
-          "insiderSellsS90d": 8
-        },
-        "growthFlags": {
-          "source": "SEC XBRL",
-          "asOf": "2026-09-30",
-          "acquired": {
-            "status": "FLAG",
-            "legs": [
-              {
-                "leg": "goodwill",
-                "detail": "goodwill +79%: $9.9B (2025-09-30) to $17.7B",
-                "asOf": "2026-09-30"
-              },
-              {
-                "leg": "acquisitions",
-                "detail": "paid $12.1B for businesses in the 12 months to 2026-09-30, 58% of the prior year's revenue $21.0B",
-                "asOf": "2026-09-30"
-              }
-            ]
-          },
-          "cyclicalPeak": {
-            "status": "NA"
           }
         }
       },
@@ -2001,6 +2001,135 @@
         }
       },
       {
+        "ticker": "KDP",
+        "verdict": "PASS",
+        "reason": "passes D1-D3 and G1-G6; G4 checked on PEG only (vs its own 5-yr average not checked) (personal checks D4, D5, G7 run locally)",
+        "checks": [
+          {
+            "code": "D1",
+            "name": "Size >= $10B",
+            "result": "PASS",
+            "value": null,
+            "source": "live (local sidecar)",
+            "as_of": "2027-01-01"
+          },
+          {
+            "code": "D2",
+            "name": "10+ years of history",
+            "result": "PASS",
+            "value": null,
+            "source": "live (local sidecar)",
+            "as_of": "2027-01-01"
+          },
+          {
+            "code": "D3",
+            "name": "Worst 10y drop no worse than -60%",
+            "result": "PASS",
+            "value": null,
+            "source": "live (local sidecar)",
+            "as_of": "2027-01-01"
+          },
+          {
+            "code": "G1",
+            "name": "Revenue growth >= 15% y/y",
+            "result": "PASS",
+            "value": "+70.6% ($7.3B vs $4.3B)",
+            "source": "SEC XBRL, quarter ended 2026-09-30",
+            "as_of": "2026-09-30"
+          },
+          {
+            "code": "G2",
+            "name": "Positive operating income and FCF",
+            "result": "PASS",
+            "value": "operating income $1.3B (quarter); FCF $884M (quarter); TTM FCF $2.3B",
+            "source": "SEC XBRL, quarter ended 2026-09-30",
+            "as_of": "2026-09-30"
+          },
+          {
+            "code": "G3",
+            "name": "SBC < 10% of revenue or FCF - SBC >= 0",
+            "result": "PASS",
+            "value": "SBC 0.5% of revenue; FCF - SBC $2.2B",
+            "source": "SEC XBRL, quarter ended 2026-09-30 (TTM)",
+            "as_of": "2026-09-30"
+          },
+          {
+            "code": "G4",
+            "name": "PEG <= 1.5",
+            "result": "PASS",
+            "value": null,
+            "source": "live (local sidecar)",
+            "as_of": "2027-01-01",
+            "caveat": "PEG only: 'not far above its own 5-yr average' is not checked"
+          },
+          {
+            "code": "G5",
+            "name": "Net cash or modest debt",
+            "result": "FAIL",
+            "value": "net debt $27.6B = 7.66x TTM operating income (D&A unavailable, stricter) (excl. leases)",
+            "source": "SEC XBRL, quarter ended 2026-09-30",
+            "as_of": "2026-09-30"
+          },
+          {
+            "code": "G6",
+            "name": "Beat/met EPS in >= 6 of last 8 quarters",
+            "result": "PASS",
+            "value": null,
+            "source": "live (local sidecar)",
+            "as_of": "2027-01-01"
+          }
+        ],
+        "notes": [
+          "revenue tag RevenueFromContractWithCustomerExcludingAssessedTax",
+          "capex tag PaymentsToAcquirePropertyPlantAndEquipment"
+        ],
+        "errors": [],
+        "rank": 12,
+        "rankMetrics": {
+          "rev_cagr_5y_%": 7.4,
+          "rev_decline_yrs": 0,
+          "opm_avg_%": 20.2,
+          "opm_min_%": 16.6,
+          "fcf_margin_avg_%": 14.6,
+          "fcf_conversion": 1.14,
+          "roic_proxy_%": 7.3,
+          "shares_chg_4y_%": -4.6
+        },
+        "rankSource": "SEC XBRL 10-K",
+        "rankNotes": [
+          "fiscal years 2017-12..2025-12 (9)"
+        ],
+        "context": {
+          "source": "SEC Form 4",
+          "asOf": "2027-01-01",
+          "insiderBuys90d": 1,
+          "insiderBuyValue90d": 323300.0,
+          "insiderSellsS90d": 1
+        },
+        "growthFlags": {
+          "source": "SEC XBRL",
+          "asOf": "2026-09-30",
+          "acquired": {
+            "status": "FLAG",
+            "legs": [
+              {
+                "leg": "goodwill",
+                "detail": "goodwill +47%: $20.2B (2025-09-30) to $29.8B",
+                "asOf": "2026-09-30"
+              },
+              {
+                "leg": "acquisitions",
+                "detail": "paid $16.7B for businesses in the 12 months to 2026-09-30, 103% of the prior year's revenue $16.2B",
+                "asOf": "2026-09-30"
+              }
+            ]
+          },
+          "cyclicalPeak": {
+            "status": "NA"
+          }
+        }
+      },
+      {
         "ticker": "ANET",
         "verdict": "PASS",
         "reason": "passes D1-D3 and G1-G6; G4 checked on PEG only (vs its own 5-yr average not checked) (personal checks D4, D5, G7 run locally)",
@@ -2085,7 +2214,7 @@
           "latest debt facts are 0; debt assumed 0"
         ],
         "errors": [],
-        "rank": 12,
+        "rank": 14,
         "rankMetrics": {
           "rev_cagr_5y_%": 31.2,
           "rev_decline_yrs": 1,
@@ -2112,135 +2241,6 @@
           "asOf": "2026-09-30",
           "acquired": {
             "status": "CLEAR"
-          },
-          "cyclicalPeak": {
-            "status": "NA"
-          }
-        }
-      },
-      {
-        "ticker": "KDP",
-        "verdict": "PASS",
-        "reason": "passes D1-D3 and G1-G6; G4 checked on PEG only (vs its own 5-yr average not checked) (personal checks D4, D5, G7 run locally)",
-        "checks": [
-          {
-            "code": "D1",
-            "name": "Size >= $10B",
-            "result": "PASS",
-            "value": null,
-            "source": "live (local sidecar)",
-            "as_of": "2027-01-01"
-          },
-          {
-            "code": "D2",
-            "name": "10+ years of history",
-            "result": "PASS",
-            "value": null,
-            "source": "live (local sidecar)",
-            "as_of": "2027-01-01"
-          },
-          {
-            "code": "D3",
-            "name": "Worst 10y drop no worse than -60%",
-            "result": "PASS",
-            "value": null,
-            "source": "live (local sidecar)",
-            "as_of": "2027-01-01"
-          },
-          {
-            "code": "G1",
-            "name": "Revenue growth >= 15% y/y",
-            "result": "PASS",
-            "value": "+70.6% ($7.3B vs $4.3B)",
-            "source": "SEC XBRL, quarter ended 2026-09-30",
-            "as_of": "2026-09-30"
-          },
-          {
-            "code": "G2",
-            "name": "Positive operating income and FCF",
-            "result": "PASS",
-            "value": "operating income $1.3B (quarter); FCF $884M (quarter); TTM FCF $2.3B",
-            "source": "SEC XBRL, quarter ended 2026-09-30",
-            "as_of": "2026-09-30"
-          },
-          {
-            "code": "G3",
-            "name": "SBC < 10% of revenue or FCF - SBC >= 0",
-            "result": "PASS",
-            "value": "SBC 0.5% of revenue; FCF - SBC $2.2B",
-            "source": "SEC XBRL, quarter ended 2026-09-30 (TTM)",
-            "as_of": "2026-09-30"
-          },
-          {
-            "code": "G4",
-            "name": "PEG <= 1.5",
-            "result": "PASS",
-            "value": null,
-            "source": "live (local sidecar)",
-            "as_of": "2027-01-01",
-            "caveat": "PEG only: 'not far above its own 5-yr average' is not checked"
-          },
-          {
-            "code": "G5",
-            "name": "Net cash or modest debt",
-            "result": "FAIL",
-            "value": "net debt $27.6B = 7.66x TTM operating income (D&A unavailable, stricter) (excl. leases)",
-            "source": "SEC XBRL, quarter ended 2026-09-30",
-            "as_of": "2026-09-30"
-          },
-          {
-            "code": "G6",
-            "name": "Beat/met EPS in >= 6 of last 8 quarters",
-            "result": "PASS",
-            "value": null,
-            "source": "live (local sidecar)",
-            "as_of": "2027-01-01"
-          }
-        ],
-        "notes": [
-          "revenue tag RevenueFromContractWithCustomerExcludingAssessedTax",
-          "capex tag PaymentsToAcquirePropertyPlantAndEquipment"
-        ],
-        "errors": [],
-        "rank": 14,
-        "rankMetrics": {
-          "rev_cagr_5y_%": 7.4,
-          "rev_decline_yrs": 0,
-          "opm_avg_%": 20.2,
-          "opm_min_%": 16.6,
-          "fcf_margin_avg_%": 14.6,
-          "fcf_conversion": 1.14,
-          "roic_proxy_%": 7.3,
-          "shares_chg_4y_%": -4.6
-        },
-        "rankSource": "SEC XBRL 10-K",
-        "rankNotes": [
-          "fiscal years 2017-12..2025-12 (9)"
-        ],
-        "context": {
-          "source": "SEC Form 4",
-          "asOf": "2027-01-01",
-          "insiderBuys90d": 1,
-          "insiderBuyValue90d": 323300.0,
-          "insiderSellsS90d": 1
-        },
-        "growthFlags": {
-          "source": "SEC XBRL",
-          "asOf": "2026-09-30",
-          "acquired": {
-            "status": "FLAG",
-            "legs": [
-              {
-                "leg": "goodwill",
-                "detail": "goodwill +47%: $20.2B (2025-09-30) to $29.8B",
-                "asOf": "2026-09-30"
-              },
-              {
-                "leg": "acquisitions",
-                "detail": "paid $16.7B for businesses in the 12 months to 2026-09-30, 103% of the prior year's revenue $16.2B",
-                "asOf": "2026-09-30"
-              }
-            ]
           },
           "cyclicalPeak": {
             "status": "NA"
@@ -2365,123 +2365,6 @@
         }
       },
       {
-        "ticker": "NTAP",
-        "verdict": "PASS",
-        "reason": "passes D1-D3 and G1-G6; G4 checked on PEG only (vs its own 5-yr average not checked) (personal checks D4, D5, G7 run locally)",
-        "checks": [
-          {
-            "code": "D1",
-            "name": "Size >= $10B",
-            "result": "PASS",
-            "value": null,
-            "source": "live (local sidecar)",
-            "as_of": "2027-01-01"
-          },
-          {
-            "code": "D2",
-            "name": "10+ years of history",
-            "result": "PASS",
-            "value": null,
-            "source": "live (local sidecar)",
-            "as_of": "2027-01-01"
-          },
-          {
-            "code": "D3",
-            "name": "Worst 10y drop no worse than -60%",
-            "result": "PASS",
-            "value": null,
-            "source": "live (local sidecar)",
-            "as_of": "2027-01-01"
-          },
-          {
-            "code": "G1",
-            "name": "Revenue growth >= 15% y/y",
-            "result": "PASS",
-            "value": "+36.6% ($2.1B vs $1.5B)",
-            "source": "SEC XBRL, quarter ended 2026-10-30",
-            "as_of": "2026-10-30"
-          },
-          {
-            "code": "G2",
-            "name": "Positive operating income and FCF",
-            "result": "PASS",
-            "value": "operating income $577M (quarter); FCF $347M (quarter); TTM FCF $1.9B",
-            "source": "SEC XBRL, quarter ended 2026-10-30",
-            "as_of": "2026-10-30"
-          },
-          {
-            "code": "G3",
-            "name": "SBC < 10% of revenue or FCF - SBC >= 0",
-            "result": "UNKNOWN",
-            "value": "TTM SBC or revenue unavailable",
-            "source": "SEC XBRL, quarter ended 2026-10-30",
-            "as_of": "2026-10-30"
-          },
-          {
-            "code": "G4",
-            "name": "PEG <= 1.5",
-            "result": "PASS",
-            "value": null,
-            "source": "live (local sidecar)",
-            "as_of": "2027-01-01",
-            "caveat": "PEG only: 'not far above its own 5-yr average' is not checked"
-          },
-          {
-            "code": "G5",
-            "name": "Net cash or modest debt",
-            "result": "PASS",
-            "value": "net cash $908M (excl. leases)",
-            "source": "SEC XBRL, quarter ended 2026-10-30",
-            "as_of": "2026-10-30"
-          },
-          {
-            "code": "G6",
-            "name": "Beat/met EPS in >= 6 of last 8 quarters",
-            "result": "PASS",
-            "value": null,
-            "source": "live (local sidecar)",
-            "as_of": "2027-01-01"
-          }
-        ],
-        "notes": [
-          "revenue tag Revenues",
-          "capex tag PaymentsToAcquirePropertyPlantAndEquipment"
-        ],
-        "errors": [],
-        "rank": 16,
-        "rankMetrics": {
-          "rev_cagr_5y_%": 1.7,
-          "rev_decline_yrs": 2,
-          "opm_avg_%": 20.0,
-          "opm_min_%": 16.0,
-          "fcf_margin_avg_%": 20.9,
-          "fcf_conversion": 1.32,
-          "roic_proxy_%": 34.5,
-          "shares_chg_4y_%": -12.2
-        },
-        "rankSource": "SEC XBRL 10-K",
-        "rankNotes": [
-          "fiscal years 2018-04..2026-04 (9)"
-        ],
-        "context": {
-          "source": "SEC Form 4",
-          "asOf": "2027-01-01",
-          "insiderBuys90d": 0,
-          "insiderBuyValue90d": 0.0,
-          "insiderSellsS90d": 7
-        },
-        "growthFlags": {
-          "source": "SEC XBRL",
-          "asOf": "2026-10-30",
-          "acquired": {
-            "status": "UNKNOWN"
-          },
-          "cyclicalPeak": {
-            "status": "NA"
-          }
-        }
-      },
-      {
         "ticker": "TT",
         "verdict": "PASS",
         "reason": "passes D1-D3 and G1-G6; G4 checked on PEG only (vs its own 5-yr average not checked) (personal checks D4, D5, G7 run locally)",
@@ -2565,7 +2448,7 @@
           "capex tag PaymentsToAcquirePropertyPlantAndEquipment"
         ],
         "errors": [],
-        "rank": 17,
+        "rank": 16,
         "rankMetrics": {
           "rev_cagr_5y_%": 11.4,
           "rev_decline_yrs": 2,
@@ -2599,7 +2482,7 @@
         }
       },
       {
-        "ticker": "AMAT",
+        "ticker": "NTAP",
         "verdict": "PASS",
         "reason": "passes D1-D3 and G1-G6; G4 checked on PEG only (vs its own 5-yr average not checked) (personal checks D4, D5, G7 run locally)",
         "checks": [
@@ -2631,25 +2514,25 @@
             "code": "G1",
             "name": "Revenue growth >= 15% y/y",
             "result": "PASS",
-            "value": "+53.1% ($10.4B vs $6.8B)",
-            "source": "SEC XBRL, quarter ended 2026-10-25",
-            "as_of": "2026-10-25"
+            "value": "+36.6% ($2.1B vs $1.5B)",
+            "source": "SEC XBRL, quarter ended 2026-10-30",
+            "as_of": "2026-10-30"
           },
           {
             "code": "G2",
             "name": "Positive operating income and FCF",
             "result": "PASS",
-            "value": "operating income $3.7B (quarter); FCF $2.6B (quarter); TTM FCF $6.2B",
-            "source": "SEC XBRL, quarter ended 2026-10-25",
-            "as_of": "2026-10-25"
+            "value": "operating income $577M (quarter); FCF $347M (quarter); TTM FCF $1.9B",
+            "source": "SEC XBRL, quarter ended 2026-10-30",
+            "as_of": "2026-10-30"
           },
           {
             "code": "G3",
             "name": "SBC < 10% of revenue or FCF - SBC >= 0",
-            "result": "PASS",
-            "value": "SBC 2.1% of revenue; FCF - SBC $5.5B",
-            "source": "SEC XBRL, quarter ended 2026-10-25 (TTM)",
-            "as_of": "2026-10-25"
+            "result": "UNKNOWN",
+            "value": "TTM SBC or revenue unavailable",
+            "source": "SEC XBRL, quarter ended 2026-10-30",
+            "as_of": "2026-10-30"
           },
           {
             "code": "G4",
@@ -2664,9 +2547,9 @@
             "code": "G5",
             "name": "Net cash or modest debt",
             "result": "PASS",
-            "value": "net cash $1.6B (excl. leases)",
-            "source": "SEC XBRL, quarter ended 2026-10-25",
-            "as_of": "2026-10-25"
+            "value": "net cash $908M (excl. leases)",
+            "source": "SEC XBRL, quarter ended 2026-10-30",
+            "as_of": "2026-10-30"
           },
           {
             "code": "G6",
@@ -2678,47 +2561,40 @@
           }
         ],
         "notes": [
-          "revenue tag RevenueFromContractWithCustomerExcludingAssessedTax",
+          "revenue tag Revenues",
           "capex tag PaymentsToAcquirePropertyPlantAndEquipment"
         ],
         "errors": [],
-        "rank": 18,
+        "rank": 17,
         "rankMetrics": {
-          "rev_cagr_5y_%": 8.4,
-          "rev_decline_yrs": 1,
-          "opm_avg_%": 28.3,
-          "opm_min_%": 22.9,
-          "fcf_margin_avg_%": 21.2,
-          "fcf_conversion": 0.86,
-          "roic_proxy_%": 27.9,
-          "shares_chg_4y_%": -8.9
+          "rev_cagr_5y_%": 1.7,
+          "rev_decline_yrs": 2,
+          "opm_avg_%": 20.0,
+          "opm_min_%": 16.0,
+          "fcf_margin_avg_%": 20.9,
+          "fcf_conversion": 1.32,
+          "roic_proxy_%": 34.5,
+          "shares_chg_4y_%": -12.2
         },
         "rankSource": "SEC XBRL 10-K",
         "rankNotes": [
-          "fiscal years 2018-10..2026-10 (9)"
+          "fiscal years 2018-04..2026-04 (9)"
         ],
         "context": {
           "source": "SEC Form 4",
           "asOf": "2027-01-01",
           "insiderBuys90d": 0,
           "insiderBuyValue90d": 0.0,
-          "insiderSellsS90d": 0
+          "insiderSellsS90d": 7
         },
         "growthFlags": {
           "source": "SEC XBRL",
-          "asOf": "2026-10-25",
+          "asOf": "2026-10-30",
           "acquired": {
-            "status": "CLEAR"
+            "status": "UNKNOWN"
           },
           "cyclicalPeak": {
-            "status": "FLAG",
-            "legs": [
-              {
-                "leg": "revenue surge",
-                "detail": "revenue +53% y/y in a cyclical industry",
-                "asOf": "2026-10-25"
-              }
-            ]
+            "status": "NA"
           }
         }
       },
@@ -2807,7 +2683,7 @@
           "no debt reported since 2023-03-31; debt assumed 0"
         ],
         "errors": [],
-        "rank": 19,
+        "rank": 18,
         "rankMetrics": {
           "rev_cagr_5y_%": 22.3,
           "rev_decline_yrs": 0,
@@ -2931,7 +2807,7 @@
           "capex tag PaymentsToAcquirePropertyPlantAndEquipment"
         ],
         "errors": [],
-        "rank": 20,
+        "rank": 19,
         "rankMetrics": {
           "rev_cagr_5y_%": 36.9,
           "rev_decline_yrs": 3,
@@ -3177,7 +3053,7 @@
           "capex tag PaymentsToAcquirePropertyPlantAndEquipment"
         ],
         "errors": [],
-        "rank": 22,
+        "rank": 21,
         "rankMetrics": {
           "rev_cagr_5y_%": 4.1,
           "rev_decline_yrs": 3,
@@ -3295,7 +3171,7 @@
           "no debt reported since 2013-09-30; debt assumed 0"
         ],
         "errors": [],
-        "rank": 23,
+        "rank": 22,
         "rankMetrics": {
           "rev_cagr_5y_%": 27.0,
           "rev_decline_yrs": 0,
@@ -3419,7 +3295,7 @@
           "capex tag PaymentsToAcquireProductiveAssets"
         ],
         "errors": [],
-        "rank": 24,
+        "rank": 23,
         "rankMetrics": {
           "rev_cagr_5y_%": 11.7,
           "rev_decline_yrs": 3,
@@ -3444,6 +3320,125 @@
         "growthFlags": {
           "source": "SEC XBRL",
           "asOf": "2026-09-26",
+          "acquired": {
+            "status": "CLEAR"
+          },
+          "cyclicalPeak": {
+            "status": "NA"
+          }
+        }
+      },
+      {
+        "ticker": "CAT",
+        "verdict": "PASS",
+        "reason": "passes D1-D3 and G1-G6; G4 checked on PEG only (vs its own 5-yr average not checked) (personal checks D4, D5, G7 run locally)",
+        "checks": [
+          {
+            "code": "D1",
+            "name": "Size >= $10B",
+            "result": "PASS",
+            "value": null,
+            "source": "live (local sidecar)",
+            "as_of": "2027-01-01"
+          },
+          {
+            "code": "D2",
+            "name": "10+ years of history",
+            "result": "PASS",
+            "value": null,
+            "source": "live (local sidecar)",
+            "as_of": "2027-01-01"
+          },
+          {
+            "code": "D3",
+            "name": "Worst 10y drop no worse than -60%",
+            "result": "PASS",
+            "value": null,
+            "source": "live (local sidecar)",
+            "as_of": "2027-01-01"
+          },
+          {
+            "code": "G1",
+            "name": "Revenue growth >= 15% y/y",
+            "result": "PASS",
+            "value": "+17.3% ($20.7B vs $17.6B)",
+            "source": "SEC XBRL, quarter ended 2026-09-30",
+            "as_of": "2026-09-30"
+          },
+          {
+            "code": "G2",
+            "name": "Positive operating income and FCF",
+            "result": "PASS",
+            "value": "operating income $4.2B (quarter); FCF $3.7B (quarter); TTM FCF $11.3B",
+            "source": "SEC XBRL, quarter ended 2026-09-30",
+            "as_of": "2026-09-30"
+          },
+          {
+            "code": "G3",
+            "name": "SBC < 10% of revenue or FCF - SBC >= 0",
+            "result": "PASS",
+            "value": "SBC 0.3% of revenue; FCF - SBC $11.0B",
+            "source": "SEC XBRL, quarter ended 2026-09-30 (TTM)",
+            "as_of": "2026-09-30"
+          },
+          {
+            "code": "G4",
+            "name": "PEG <= 1.5",
+            "result": "PASS",
+            "value": null,
+            "source": "live (local sidecar)",
+            "as_of": "2027-01-01",
+            "caveat": "PEG only: 'not far above its own 5-yr average' is not checked"
+          },
+          {
+            "code": "G5",
+            "name": "Net cash or modest debt",
+            "result": "UNKNOWN",
+            "value": "cash or debt unavailable",
+            "source": "SEC XBRL, quarter ended 2026-09-30",
+            "as_of": "2026-09-30"
+          },
+          {
+            "code": "G6",
+            "name": "Beat/met EPS in >= 6 of last 8 quarters",
+            "result": "PASS",
+            "value": null,
+            "source": "live (local sidecar)",
+            "as_of": "2027-01-01"
+          }
+        ],
+        "notes": [
+          "revenue tag Revenues",
+          "capex tag PaymentsToAcquirePropertyPlantAndEquipment",
+          "marketable securities not captured at quarter end; net debt may be overstated",
+          "debt unknown at quarter end"
+        ],
+        "errors": [],
+        "rank": 24,
+        "rankMetrics": {
+          "rev_cagr_5y_%": 10.1,
+          "rev_decline_yrs": 3,
+          "opm_avg_%": 14.9,
+          "opm_min_%": 9.8,
+          "fcf_margin_avg_%": 12.5,
+          "fcf_conversion": 1.08,
+          "roic_proxy_%": 16.9,
+          "shares_chg_4y_%": -13.9
+        },
+        "rankSource": "SEC XBRL 10-K",
+        "rankNotes": [
+          "fiscal years 2017-12..2025-12 (9)"
+        ],
+        "context": {
+          "source": "SEC Form 4",
+          "asOf": "2027-01-01",
+          "insiderBuys90d": 2,
+          "insiderBuyValue90d": 829025.0,
+          "insiderSellsS90d": 0
+        },
+        "growthFlags": {
+          "source": "SEC XBRL",
+          "asOf": "2026-09-30",
           "acquired": {
             "status": "CLEAR"
           },
@@ -3570,125 +3565,6 @@
         }
       },
       {
-        "ticker": "CAT",
-        "verdict": "PASS",
-        "reason": "passes D1-D3 and G1-G6; G4 checked on PEG only (vs its own 5-yr average not checked) (personal checks D4, D5, G7 run locally)",
-        "checks": [
-          {
-            "code": "D1",
-            "name": "Size >= $10B",
-            "result": "PASS",
-            "value": null,
-            "source": "live (local sidecar)",
-            "as_of": "2027-01-01"
-          },
-          {
-            "code": "D2",
-            "name": "10+ years of history",
-            "result": "PASS",
-            "value": null,
-            "source": "live (local sidecar)",
-            "as_of": "2027-01-01"
-          },
-          {
-            "code": "D3",
-            "name": "Worst 10y drop no worse than -60%",
-            "result": "PASS",
-            "value": null,
-            "source": "live (local sidecar)",
-            "as_of": "2027-01-01"
-          },
-          {
-            "code": "G1",
-            "name": "Revenue growth >= 15% y/y",
-            "result": "PASS",
-            "value": "+17.3% ($20.7B vs $17.6B)",
-            "source": "SEC XBRL, quarter ended 2026-09-30",
-            "as_of": "2026-09-30"
-          },
-          {
-            "code": "G2",
-            "name": "Positive operating income and FCF",
-            "result": "PASS",
-            "value": "operating income $4.2B (quarter); FCF $3.7B (quarter); TTM FCF $11.3B",
-            "source": "SEC XBRL, quarter ended 2026-09-30",
-            "as_of": "2026-09-30"
-          },
-          {
-            "code": "G3",
-            "name": "SBC < 10% of revenue or FCF - SBC >= 0",
-            "result": "PASS",
-            "value": "SBC 0.3% of revenue; FCF - SBC $11.0B",
-            "source": "SEC XBRL, quarter ended 2026-09-30 (TTM)",
-            "as_of": "2026-09-30"
-          },
-          {
-            "code": "G4",
-            "name": "PEG <= 1.5",
-            "result": "PASS",
-            "value": null,
-            "source": "live (local sidecar)",
-            "as_of": "2027-01-01",
-            "caveat": "PEG only: 'not far above its own 5-yr average' is not checked"
-          },
-          {
-            "code": "G5",
-            "name": "Net cash or modest debt",
-            "result": "UNKNOWN",
-            "value": "cash or debt unavailable",
-            "source": "SEC XBRL, quarter ended 2026-09-30",
-            "as_of": "2026-09-30"
-          },
-          {
-            "code": "G6",
-            "name": "Beat/met EPS in >= 6 of last 8 quarters",
-            "result": "PASS",
-            "value": null,
-            "source": "live (local sidecar)",
-            "as_of": "2027-01-01"
-          }
-        ],
-        "notes": [
-          "revenue tag Revenues",
-          "capex tag PaymentsToAcquirePropertyPlantAndEquipment",
-          "marketable securities not captured at quarter end; net debt may be overstated",
-          "debt unknown at quarter end"
-        ],
-        "errors": [],
-        "rank": 26,
-        "rankMetrics": {
-          "rev_cagr_5y_%": 10.1,
-          "rev_decline_yrs": 3,
-          "opm_avg_%": 14.9,
-          "opm_min_%": 9.8,
-          "fcf_margin_avg_%": 12.5,
-          "fcf_conversion": 1.08,
-          "roic_proxy_%": 16.9,
-          "shares_chg_4y_%": -13.9
-        },
-        "rankSource": "SEC XBRL 10-K",
-        "rankNotes": [
-          "fiscal years 2017-12..2025-12 (9)"
-        ],
-        "context": {
-          "source": "SEC Form 4",
-          "asOf": "2027-01-01",
-          "insiderBuys90d": 2,
-          "insiderBuyValue90d": 829025.0,
-          "insiderSellsS90d": 0
-        },
-        "growthFlags": {
-          "source": "SEC XBRL",
-          "asOf": "2026-09-30",
-          "acquired": {
-            "status": "CLEAR"
-          },
-          "cyclicalPeak": {
-            "status": "NA"
-          }
-        }
-      },
-      {
         "ticker": "KEYS",
         "verdict": "PASS",
         "reason": "passes D1-D3 and G1-G6; G4 checked on PEG only (vs its own 5-yr average not checked) (personal checks D4, D5, G7 run locally)",
@@ -3772,7 +3648,7 @@
           "capex tag PaymentsToAcquirePropertyPlantAndEquipment"
         ],
         "errors": [],
-        "rank": 27,
+        "rank": 26,
         "rankMetrics": {
           "rev_cagr_5y_%": 7.7,
           "rev_decline_yrs": 2,
@@ -3890,7 +3766,7 @@
           "debt from LongTermNotesPayable + NotesPayableCurrent"
         ],
         "errors": [],
-        "rank": 28,
+        "rank": 27,
         "rankMetrics": {
           "rev_cagr_5y_%": 5.6,
           "rev_decline_yrs": 3,
@@ -4015,7 +3891,7 @@
           "marketable securities not captured at quarter end; net debt may be overstated"
         ],
         "errors": [],
-        "rank": 29,
+        "rank": 28,
         "rankMetrics": {
           "rev_cagr_5y_%": 7.3,
           "rev_decline_yrs": 4,
@@ -4134,7 +4010,7 @@
           "no debt reported since 2019-09-30; debt assumed 0"
         ],
         "errors": [],
-        "rank": 30,
+        "rank": 29,
         "rankMetrics": {
           "rev_cagr_5y_%": 8.7,
           "rev_decline_yrs": 3,
@@ -4252,7 +4128,7 @@
           "capex tag PaymentsToAcquirePropertyPlantAndEquipment"
         ],
         "errors": [],
-        "rank": 31,
+        "rank": 30,
         "rankMetrics": {
           "rev_cagr_5y_%": 4.2,
           "rev_decline_yrs": 1,
@@ -4378,7 +4254,7 @@
           "marketable securities not captured at quarter end; net debt may be overstated"
         ],
         "errors": [],
-        "rank": 32,
+        "rank": 31,
         "rankMetrics": {
           "rev_cagr_5y_%": 9.7,
           "rev_decline_yrs": 1,
@@ -4509,7 +4385,7 @@
           "no debt reported since 2013-12-31; debt assumed 0"
         ],
         "errors": [],
-        "rank": 33,
+        "rank": 32,
         "rankMetrics": {
           "rev_cagr_5y_%": 0.4,
           "rev_decline_yrs": 3,
@@ -4640,7 +4516,7 @@
           "capex tag PaymentsToAcquirePropertyPlantAndEquipment"
         ],
         "errors": [],
-        "rank": 34,
+        "rank": 33,
         "rankMetrics": {
           "rev_cagr_5y_%": 2.7,
           "rev_decline_yrs": 3,
@@ -4757,7 +4633,7 @@
           "capex tag PaymentsToAcquirePropertyPlantAndEquipment"
         ],
         "errors": [],
-        "rank": 35,
+        "rank": 34,
         "rankMetrics": {
           "rev_cagr_5y_%": 0.0,
           "rev_decline_yrs": 3,
@@ -4874,7 +4750,7 @@
           "capex tag PaymentsToAcquirePropertyPlantAndEquipment"
         ],
         "errors": [],
-        "rank": 36,
+        "rank": 35,
         "rankMetrics": {
           "rev_cagr_5y_%": 2.3,
           "rev_decline_yrs": 1,
@@ -4992,7 +4868,7 @@
           "marketable securities not captured at quarter end; net debt may be overstated"
         ],
         "errors": [],
-        "rank": 37,
+        "rank": 36,
         "rankMetrics": {
           "rev_cagr_5y_%": 4.5,
           "rev_decline_yrs": 3,
@@ -5110,7 +4986,7 @@
           "marketable securities not captured at quarter end; net debt may be overstated"
         ],
         "errors": [],
-        "rank": 38,
+        "rank": 37,
         "rankMetrics": {
           "rev_cagr_5y_%": 11.0,
           "rev_decline_yrs": 2,
@@ -5228,7 +5104,7 @@
           "capex tag PaymentsToAcquirePropertyPlantAndEquipment"
         ],
         "errors": [],
-        "rank": 39,
+        "rank": 38,
         "rankMetrics": {
           "rev_cagr_5y_%": 10.0,
           "rev_decline_yrs": 4,
@@ -5346,7 +5222,7 @@
           "capex tag PaymentsToAcquirePropertyPlantAndEquipment"
         ],
         "errors": [],
-        "rank": 40,
+        "rank": 39,
         "rankMetrics": {
           "rev_cagr_5y_%": 11.4,
           "rev_decline_yrs": 2,
@@ -8647,7 +8523,7 @@
           {
             "code": "G6",
             "name": "Beat/met EPS in >= 6 of last 8 quarters",
-            "result": "FAIL",
+            "result": "PASS",
             "value": null,
             "source": "live (local sidecar)",
             "as_of": "2027-01-01"
@@ -11110,7 +10986,7 @@
           {
             "code": "G6",
             "name": "Beat/met EPS in >= 6 of last 8 quarters",
-            "result": "FAIL",
+            "result": "PASS",
             "value": null,
             "source": "live (local sidecar)",
             "as_of": "2027-01-01"
@@ -12671,6 +12547,108 @@
           },
           "cyclicalPeak": {
             "status": "NA"
+          }
+        }
+      },
+      {
+        "ticker": "AMAT",
+        "verdict": "FAIL",
+        "reason": "fails data check D3",
+        "checks": [
+          {
+            "code": "D1",
+            "name": "Size >= $10B",
+            "result": "PASS",
+            "value": null,
+            "source": "live (local sidecar)",
+            "as_of": "2027-01-01"
+          },
+          {
+            "code": "D2",
+            "name": "10+ years of history",
+            "result": "PASS",
+            "value": null,
+            "source": "live (local sidecar)",
+            "as_of": "2027-01-01"
+          },
+          {
+            "code": "D3",
+            "name": "Worst 10y drop no worse than -60%",
+            "result": "FAIL",
+            "value": null,
+            "source": "live (local sidecar)",
+            "as_of": "2027-01-01"
+          },
+          {
+            "code": "G1",
+            "name": "Revenue growth >= 15% y/y",
+            "result": "PASS",
+            "value": "+53.1% ($10.4B vs $6.8B)",
+            "source": "SEC XBRL, quarter ended 2026-10-25",
+            "as_of": "2026-10-25"
+          },
+          {
+            "code": "G2",
+            "name": "Positive operating income and FCF",
+            "result": "PASS",
+            "value": "operating income $3.7B (quarter); FCF $2.6B (quarter); TTM FCF $6.2B",
+            "source": "SEC XBRL, quarter ended 2026-10-25",
+            "as_of": "2026-10-25"
+          },
+          {
+            "code": "G3",
+            "name": "SBC < 10% of revenue or FCF - SBC >= 0",
+            "result": "PASS",
+            "value": "SBC 2.1% of revenue; FCF - SBC $5.5B",
+            "source": "SEC XBRL, quarter ended 2026-10-25 (TTM)",
+            "as_of": "2026-10-25"
+          },
+          {
+            "code": "G4",
+            "name": "PEG <= 1.5",
+            "result": "PASS",
+            "value": null,
+            "source": "live (local sidecar)",
+            "as_of": "2027-01-01",
+            "caveat": "PEG only: 'not far above its own 5-yr average' is not checked"
+          },
+          {
+            "code": "G5",
+            "name": "Net cash or modest debt",
+            "result": "PASS",
+            "value": "net cash $1.6B (excl. leases)",
+            "source": "SEC XBRL, quarter ended 2026-10-25",
+            "as_of": "2026-10-25"
+          },
+          {
+            "code": "G6",
+            "name": "Beat/met EPS in >= 6 of last 8 quarters",
+            "result": "PASS",
+            "value": null,
+            "source": "live (local sidecar)",
+            "as_of": "2027-01-01"
+          }
+        ],
+        "notes": [
+          "revenue tag RevenueFromContractWithCustomerExcludingAssessedTax",
+          "capex tag PaymentsToAcquirePropertyPlantAndEquipment"
+        ],
+        "errors": [],
+        "growthFlags": {
+          "source": "SEC XBRL",
+          "asOf": "2026-10-25",
+          "acquired": {
+            "status": "CLEAR"
+          },
+          "cyclicalPeak": {
+            "status": "FLAG",
+            "legs": [
+              {
+                "leg": "revenue surge",
+                "detail": "revenue +53% y/y in a cyclical industry",
+                "asOf": "2026-10-25"
+              }
+            ]
           }
         }
       },
@@ -23656,98 +23634,6 @@
         }
       },
       {
-        "ticker": "JBS",
-        "verdict": "FAIL",
-        "reason": "fails data check D2",
-        "checks": [
-          {
-            "code": "D1",
-            "name": "Size >= $10B",
-            "result": "PASS",
-            "value": null,
-            "source": "live (local sidecar)",
-            "as_of": "2027-01-01"
-          },
-          {
-            "code": "D2",
-            "name": "10+ years of history",
-            "result": "FAIL",
-            "value": null,
-            "source": "live (local sidecar)",
-            "as_of": "2027-01-01"
-          },
-          {
-            "code": "D3",
-            "name": "Worst 10y drop no worse than -60%",
-            "result": "PASS",
-            "value": null,
-            "source": "live (local sidecar)",
-            "as_of": "2027-01-01"
-          },
-          {
-            "code": "G1",
-            "name": "Revenue growth >= 15% y/y",
-            "result": "UNKNOWN",
-            "value": "latest quarter or prior-year quarter unavailable",
-            "source": "UNVERIFIED: no us-gaap facts (foreign filer?)",
-            "as_of": null
-          },
-          {
-            "code": "G2",
-            "name": "Positive operating income and FCF",
-            "result": "UNKNOWN",
-            "value": "operating income unavailable",
-            "source": "UNVERIFIED: no us-gaap facts (foreign filer?)",
-            "as_of": null
-          },
-          {
-            "code": "G3",
-            "name": "SBC < 10% of revenue or FCF - SBC >= 0",
-            "result": "UNKNOWN",
-            "value": "TTM SBC or revenue unavailable",
-            "source": "UNVERIFIED: no us-gaap facts (foreign filer?)",
-            "as_of": null
-          },
-          {
-            "code": "G4",
-            "name": "PEG <= 1.5",
-            "result": "PASS",
-            "value": null,
-            "source": "live (local sidecar)",
-            "as_of": "2027-01-01",
-            "caveat": "PEG only: 'not far above its own 5-yr average' is not checked"
-          },
-          {
-            "code": "G5",
-            "name": "Net cash or modest debt",
-            "result": "UNKNOWN",
-            "value": "cash or debt unavailable",
-            "source": "UNVERIFIED: no us-gaap facts (foreign filer?)",
-            "as_of": null
-          },
-          {
-            "code": "G6",
-            "name": "Beat/met EPS in >= 6 of last 8 quarters",
-            "result": "FAIL",
-            "value": null,
-            "source": "live (local sidecar)",
-            "as_of": "2027-01-01"
-          }
-        ],
-        "notes": [],
-        "errors": [],
-        "growthFlags": {
-          "source": "SEC XBRL",
-          "asOf": null,
-          "acquired": {
-            "status": "UNKNOWN"
-          },
-          "cyclicalPeak": {
-            "status": "NA"
-          }
-        }
-      },
-      {
         "ticker": "WAT",
         "verdict": "FAIL",
         "reason": "fails required gate G4",
@@ -31785,98 +31671,6 @@
         }
       },
       {
-        "ticker": "KOF",
-        "verdict": "FAIL",
-        "reason": "fails required gate G4",
-        "checks": [
-          {
-            "code": "D1",
-            "name": "Size >= $10B",
-            "result": "PASS",
-            "value": null,
-            "source": "live (local sidecar)",
-            "as_of": "2027-01-01"
-          },
-          {
-            "code": "D2",
-            "name": "10+ years of history",
-            "result": "PASS",
-            "value": null,
-            "source": "live (local sidecar)",
-            "as_of": "2027-01-01"
-          },
-          {
-            "code": "D3",
-            "name": "Worst 10y drop no worse than -60%",
-            "result": "PASS",
-            "value": null,
-            "source": "live (local sidecar)",
-            "as_of": "2027-01-01"
-          },
-          {
-            "code": "G1",
-            "name": "Revenue growth >= 15% y/y",
-            "result": "UNKNOWN",
-            "value": "latest quarter or prior-year quarter unavailable",
-            "source": "UNVERIFIED: no recognized quarterly revenue tag (foreign filer, bank, or unusual tag)",
-            "as_of": null
-          },
-          {
-            "code": "G2",
-            "name": "Positive operating income and FCF",
-            "result": "UNKNOWN",
-            "value": "operating income unavailable",
-            "source": "UNVERIFIED: no recognized quarterly revenue tag (foreign filer, bank, or unusual tag)",
-            "as_of": null
-          },
-          {
-            "code": "G3",
-            "name": "SBC < 10% of revenue or FCF - SBC >= 0",
-            "result": "UNKNOWN",
-            "value": "TTM SBC or revenue unavailable",
-            "source": "UNVERIFIED: no recognized quarterly revenue tag (foreign filer, bank, or unusual tag)",
-            "as_of": null
-          },
-          {
-            "code": "G4",
-            "name": "PEG <= 1.5",
-            "result": "FAIL",
-            "value": null,
-            "source": "live (local sidecar)",
-            "as_of": "2027-01-01",
-            "caveat": "PEG only: 'not far above its own 5-yr average' is not checked"
-          },
-          {
-            "code": "G5",
-            "name": "Net cash or modest debt",
-            "result": "UNKNOWN",
-            "value": "cash or debt unavailable",
-            "source": "UNVERIFIED: no recognized quarterly revenue tag (foreign filer, bank, or unusual tag)",
-            "as_of": null
-          },
-          {
-            "code": "G6",
-            "name": "Beat/met EPS in >= 6 of last 8 quarters",
-            "result": "FAIL",
-            "value": null,
-            "source": "live (local sidecar)",
-            "as_of": "2027-01-01"
-          }
-        ],
-        "notes": [],
-        "errors": [],
-        "growthFlags": {
-          "source": "SEC XBRL",
-          "asOf": null,
-          "acquired": {
-            "status": "UNKNOWN"
-          },
-          "cyclicalPeak": {
-            "status": "NA"
-          }
-        }
-      },
-      {
         "ticker": "CDW",
         "verdict": "FAIL",
         "reason": "fails data check D3",
@@ -38398,6 +38192,98 @@
         }
       },
       {
+        "ticker": "JBS",
+        "verdict": "FAIL",
+        "reason": "fails data check D2",
+        "checks": [
+          {
+            "code": "D1",
+            "name": "Size >= $10B",
+            "result": "PASS",
+            "value": null,
+            "source": "live (local sidecar)",
+            "as_of": "2027-01-01"
+          },
+          {
+            "code": "D2",
+            "name": "10+ years of history",
+            "result": "FAIL",
+            "value": null,
+            "source": "live (local sidecar)",
+            "as_of": "2027-01-01"
+          },
+          {
+            "code": "D3",
+            "name": "Worst 10y drop no worse than -60%",
+            "result": "PASS",
+            "value": null,
+            "source": "live (local sidecar)",
+            "as_of": "2027-01-01"
+          },
+          {
+            "code": "G1",
+            "name": "Revenue growth >= 15% y/y",
+            "result": "UNKNOWN",
+            "value": "latest quarter or prior-year quarter unavailable",
+            "source": "UNVERIFIED: no us-gaap facts (foreign filer?)",
+            "as_of": null
+          },
+          {
+            "code": "G2",
+            "name": "Positive operating income and FCF",
+            "result": "UNKNOWN",
+            "value": "operating income unavailable",
+            "source": "UNVERIFIED: no us-gaap facts (foreign filer?)",
+            "as_of": null
+          },
+          {
+            "code": "G3",
+            "name": "SBC < 10% of revenue or FCF - SBC >= 0",
+            "result": "UNKNOWN",
+            "value": "TTM SBC or revenue unavailable",
+            "source": "UNVERIFIED: no us-gaap facts (foreign filer?)",
+            "as_of": null
+          },
+          {
+            "code": "G4",
+            "name": "PEG <= 1.5",
+            "result": "PASS",
+            "value": null,
+            "source": "live (local sidecar)",
+            "as_of": "2027-01-01",
+            "caveat": "PEG only: 'not far above its own 5-yr average' is not checked"
+          },
+          {
+            "code": "G5",
+            "name": "Net cash or modest debt",
+            "result": "UNKNOWN",
+            "value": "cash or debt unavailable",
+            "source": "UNVERIFIED: no us-gaap facts (foreign filer?)",
+            "as_of": null
+          },
+          {
+            "code": "G6",
+            "name": "Beat/met EPS in >= 6 of last 8 quarters",
+            "result": "FAIL",
+            "value": null,
+            "source": "live (local sidecar)",
+            "as_of": "2027-01-01"
+          }
+        ],
+        "notes": [],
+        "errors": [],
+        "growthFlags": {
+          "source": "SEC XBRL",
+          "asOf": null,
+          "acquired": {
+            "status": "UNKNOWN"
+          },
+          "cyclicalPeak": {
+            "status": "NA"
+          }
+        }
+      },
+      {
         "ticker": "ZBRA",
         "verdict": "FAIL",
         "reason": "fails data check D3",
@@ -44545,7 +44431,7 @@
           {
             "code": "G6",
             "name": "Beat/met EPS in >= 6 of last 8 quarters",
-            "result": "UNKNOWN",
+            "result": "PASS",
             "value": null,
             "source": "live (local sidecar)",
             "as_of": "2027-01-01"
@@ -45822,98 +45708,6 @@
           },
           "cyclicalPeak": {
             "status": "NA"
-          }
-        }
-      },
-      {
-        "ticker": "TX",
-        "verdict": "FAIL",
-        "reason": "fails data check D3",
-        "checks": [
-          {
-            "code": "D1",
-            "name": "Size >= $10B",
-            "result": "PASS",
-            "value": null,
-            "source": "live (local sidecar)",
-            "as_of": "2027-01-01"
-          },
-          {
-            "code": "D2",
-            "name": "10+ years of history",
-            "result": "PASS",
-            "value": null,
-            "source": "live (local sidecar)",
-            "as_of": "2027-01-01"
-          },
-          {
-            "code": "D3",
-            "name": "Worst 10y drop no worse than -60%",
-            "result": "FAIL",
-            "value": null,
-            "source": "live (local sidecar)",
-            "as_of": "2027-01-01"
-          },
-          {
-            "code": "G1",
-            "name": "Revenue growth >= 15% y/y",
-            "result": "UNKNOWN",
-            "value": "latest quarter or prior-year quarter unavailable",
-            "source": "UNVERIFIED: no us-gaap facts (foreign filer?)",
-            "as_of": null
-          },
-          {
-            "code": "G2",
-            "name": "Positive operating income and FCF",
-            "result": "UNKNOWN",
-            "value": "operating income unavailable",
-            "source": "UNVERIFIED: no us-gaap facts (foreign filer?)",
-            "as_of": null
-          },
-          {
-            "code": "G3",
-            "name": "SBC < 10% of revenue or FCF - SBC >= 0",
-            "result": "UNKNOWN",
-            "value": "TTM SBC or revenue unavailable",
-            "source": "UNVERIFIED: no us-gaap facts (foreign filer?)",
-            "as_of": null
-          },
-          {
-            "code": "G4",
-            "name": "PEG <= 1.5",
-            "result": "PASS",
-            "value": null,
-            "source": "live (local sidecar)",
-            "as_of": "2027-01-01",
-            "caveat": "PEG only: 'not far above its own 5-yr average' is not checked"
-          },
-          {
-            "code": "G5",
-            "name": "Net cash or modest debt",
-            "result": "UNKNOWN",
-            "value": "cash or debt unavailable",
-            "source": "UNVERIFIED: no us-gaap facts (foreign filer?)",
-            "as_of": null
-          },
-          {
-            "code": "G6",
-            "name": "Beat/met EPS in >= 6 of last 8 quarters",
-            "result": "FAIL",
-            "value": null,
-            "source": "live (local sidecar)",
-            "as_of": "2027-01-01"
-          }
-        ],
-        "notes": [],
-        "errors": [],
-        "growthFlags": {
-          "source": "SEC XBRL",
-          "asOf": null,
-          "acquired": {
-            "status": "UNKNOWN"
-          },
-          "cyclicalPeak": {
-            "status": "UNKNOWN"
           }
         }
       },
@@ -47625,6 +47419,190 @@
           }
         },
         "marketDataFailed": true
+      },
+      {
+        "ticker": "KOF",
+        "verdict": "FAIL",
+        "reason": "fails required gate G4",
+        "checks": [
+          {
+            "code": "D1",
+            "name": "Size >= $10B",
+            "result": "UNKNOWN",
+            "value": null,
+            "source": "live (local sidecar)",
+            "as_of": "2027-01-01"
+          },
+          {
+            "code": "D2",
+            "name": "10+ years of history",
+            "result": "PASS",
+            "value": null,
+            "source": "live (local sidecar)",
+            "as_of": "2027-01-01"
+          },
+          {
+            "code": "D3",
+            "name": "Worst 10y drop no worse than -60%",
+            "result": "PASS",
+            "value": null,
+            "source": "live (local sidecar)",
+            "as_of": "2027-01-01"
+          },
+          {
+            "code": "G1",
+            "name": "Revenue growth >= 15% y/y",
+            "result": "UNKNOWN",
+            "value": "latest quarter or prior-year quarter unavailable",
+            "source": "UNVERIFIED: no recognized quarterly revenue tag (foreign filer, bank, or unusual tag)",
+            "as_of": null
+          },
+          {
+            "code": "G2",
+            "name": "Positive operating income and FCF",
+            "result": "UNKNOWN",
+            "value": "operating income unavailable",
+            "source": "UNVERIFIED: no recognized quarterly revenue tag (foreign filer, bank, or unusual tag)",
+            "as_of": null
+          },
+          {
+            "code": "G3",
+            "name": "SBC < 10% of revenue or FCF - SBC >= 0",
+            "result": "UNKNOWN",
+            "value": "TTM SBC or revenue unavailable",
+            "source": "UNVERIFIED: no recognized quarterly revenue tag (foreign filer, bank, or unusual tag)",
+            "as_of": null
+          },
+          {
+            "code": "G4",
+            "name": "PEG <= 1.5",
+            "result": "FAIL",
+            "value": null,
+            "source": "live (local sidecar)",
+            "as_of": "2027-01-01",
+            "caveat": "PEG only: 'not far above its own 5-yr average' is not checked"
+          },
+          {
+            "code": "G5",
+            "name": "Net cash or modest debt",
+            "result": "UNKNOWN",
+            "value": "cash or debt unavailable",
+            "source": "UNVERIFIED: no recognized quarterly revenue tag (foreign filer, bank, or unusual tag)",
+            "as_of": null
+          },
+          {
+            "code": "G6",
+            "name": "Beat/met EPS in >= 6 of last 8 quarters",
+            "result": "FAIL",
+            "value": null,
+            "source": "live (local sidecar)",
+            "as_of": "2027-01-01"
+          }
+        ],
+        "notes": [],
+        "errors": [],
+        "growthFlags": {
+          "source": "SEC XBRL",
+          "asOf": null,
+          "acquired": {
+            "status": "UNKNOWN"
+          },
+          "cyclicalPeak": {
+            "status": "NA"
+          }
+        }
+      },
+      {
+        "ticker": "TX",
+        "verdict": "FAIL",
+        "reason": "fails data check D3",
+        "checks": [
+          {
+            "code": "D1",
+            "name": "Size >= $10B",
+            "result": "UNKNOWN",
+            "value": null,
+            "source": "live (local sidecar)",
+            "as_of": "2027-01-01"
+          },
+          {
+            "code": "D2",
+            "name": "10+ years of history",
+            "result": "PASS",
+            "value": null,
+            "source": "live (local sidecar)",
+            "as_of": "2027-01-01"
+          },
+          {
+            "code": "D3",
+            "name": "Worst 10y drop no worse than -60%",
+            "result": "FAIL",
+            "value": null,
+            "source": "live (local sidecar)",
+            "as_of": "2027-01-01"
+          },
+          {
+            "code": "G1",
+            "name": "Revenue growth >= 15% y/y",
+            "result": "UNKNOWN",
+            "value": "latest quarter or prior-year quarter unavailable",
+            "source": "UNVERIFIED: no us-gaap facts (foreign filer?)",
+            "as_of": null
+          },
+          {
+            "code": "G2",
+            "name": "Positive operating income and FCF",
+            "result": "UNKNOWN",
+            "value": "operating income unavailable",
+            "source": "UNVERIFIED: no us-gaap facts (foreign filer?)",
+            "as_of": null
+          },
+          {
+            "code": "G3",
+            "name": "SBC < 10% of revenue or FCF - SBC >= 0",
+            "result": "UNKNOWN",
+            "value": "TTM SBC or revenue unavailable",
+            "source": "UNVERIFIED: no us-gaap facts (foreign filer?)",
+            "as_of": null
+          },
+          {
+            "code": "G4",
+            "name": "PEG <= 1.5",
+            "result": "PASS",
+            "value": null,
+            "source": "live (local sidecar)",
+            "as_of": "2027-01-01",
+            "caveat": "PEG only: 'not far above its own 5-yr average' is not checked"
+          },
+          {
+            "code": "G5",
+            "name": "Net cash or modest debt",
+            "result": "UNKNOWN",
+            "value": "cash or debt unavailable",
+            "source": "UNVERIFIED: no us-gaap facts (foreign filer?)",
+            "as_of": null
+          },
+          {
+            "code": "G6",
+            "name": "Beat/met EPS in >= 6 of last 8 quarters",
+            "result": "FAIL",
+            "value": null,
+            "source": "live (local sidecar)",
+            "as_of": "2027-01-01"
+          }
+        ],
+        "notes": [],
+        "errors": [],
+        "growthFlags": {
+          "source": "SEC XBRL",
+          "asOf": null,
+          "acquired": {
+            "status": "UNKNOWN"
+          },
+          "cyclicalPeak": {
+            "status": "UNKNOWN"
+          }
+        }
       }
     ]
   },
@@ -48180,7 +48158,7 @@
         "unit": "%",
         "value": 4.25,
         "display": "4.00\u20134.25",
-        "date": "2026-12-31",
+        "date": "2027-01-01",
         "change3m": 0.25,
         "change3mPct": null,
         "direction": "up",
@@ -48197,7 +48175,7 @@
         "sourceUrl": "https://fred.stlouisfed.org/series/DFEDTARU"
       }
     ],
-    "lastUpdated": "2027-01-01T02:00:44.348033+00:00",
+    "lastUpdated": "2027-01-01T21:42:27.311853+00:00",
     "ruleC": {
       "status": "OK",
       "rule_c_fired": false,
@@ -48237,7 +48215,7 @@
           "value": null,
           "threshold": "<= -20%",
           "fired": false,
-          "as_of": "2026-12-30",
+          "as_of": "2026-12-31",
           "note": "evaluated in the refresh; the % is shown live on the local site only"
         }
       ],
@@ -48265,11 +48243,11 @@
       "reason": "",
       "stale": [],
       "errors": [],
-      "generatedAt": "2027-01-01T01:44:24+00:00"
+      "generatedAt": "2027-01-01T21:25:12+00:00"
     }
   },
   "smartMoneyV2": {
-    "generatedAt": "2027-01-01T02:00:55.053620+00:00",
+    "generatedAt": "2027-01-01T21:42:37.266493+00:00",
     "latestPeriod": "2026-09-30",
     "coverage": {
       "mappedValuePct": 99.24,
