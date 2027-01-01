@@ -34,7 +34,7 @@ import numpy as np
 import pandas as pd
 
 from adapters import sec_facts as sf
-from backtest import delisting, factors, funds, overfit, prices, report, run
+from backtest import delisting, factors, funds, overfit, pins, prices, report, run
 from backtest.outcomes import BLOWUP, bootstrap_ci, forward_return, settled
 from domain.policy_screen import NA, PASS, UNKNOWN, load_config
 
@@ -54,13 +54,14 @@ PBO_SPLITS = (8, 10, 12, 14, 16)  # sensitivity table
 # fund rules added, SEC tag-coverage fix, three more fund rules. Add this run's count before the next.
 PRIOR_RUNS = (45, 65, 65, 71, 74)
 BLOCK = 3  # block bootstrap length in years
-# pre-registered delisting cases: (haircut on performance delistings, proceeds to cash)
+# pre-registered delisting cases: (performance haircut, proceeds to cash, haircut unclassified ones too)
 MAIN_CASE = "performance -30%, then VTI"
 DELISTING_CASES = {
-    MAIN_CASE: (delisting.PERFORMANCE_HAIRCUT, False),
-    "performance 0%, then VTI": (0.0, False),
-    "performance -100%": (1.0, False),
-    "performance -30%, then cash": (delisting.PERFORMANCE_HAIRCUT, True),
+    MAIN_CASE: (delisting.PERFORMANCE_HAIRCUT, False, False),
+    "performance 0%, then VTI": (0.0, False, False),
+    "performance -100%": (1.0, False, False),
+    "performance -30%, then cash": (delisting.PERFORMANCE_HAIRCUT, True, False),
+    "unclassified also -30%, then VTI": (delisting.PERFORMANCE_HAIRCUT, False, True),
 }
 
 LEGS = [r.score for r in factors.REGISTRY if r.score]
@@ -685,13 +686,18 @@ def load_panel(stage1: Path, facts_dir: Path) -> tuple[pd.DataFrame, dict, dict]
 
 
 def with_returns(
-    panel: pd.DataFrame, px: dict, gone: dict, haircut: float = delisting.PERFORMANCE_HAIRCUT, cash: bool = False
+    panel: pd.DataFrame,
+    px: dict,
+    gone: dict,
+    haircut: float = delisting.PERFORMANCE_HAIRCUT,
+    cash: bool = False,
+    unclassified_too: bool = False,
 ) -> tuple[pd.DataFrame, pd.DataFrame]:
     """(panel with 3y returns, price frame for the monthly series) under one delisting case.
     Returns are recomputed so that windows close on entry days and no dead name drops out."""
     adj = px["adj"]
     market = adj[run.BENCHMARK].dropna()
-    cut = {t: d.haircut(haircut) for t, d in gone.items()}
+    cut = {t: haircut if unclassified_too else d.haircut(haircut) for t, d in gone.items()}
     ret = [forward_return(adj[t], y, 3, market, cut.get(t, 0.0), cash) for t, y in zip(panel["ticker"], panel["year"])]
     vti = {y: forward_return(market, y, 3) for y in panel["year"].unique()}
     values = adj.copy()
@@ -702,11 +708,12 @@ def with_returns(
 
 def delisting_section(gone: dict, cases: dict[str, dict]) -> str:
     """Report text: how many series ended early and what each pre-registered case gives."""
-    head = "## Delisted names\n\n"
+    counts = report._table(["classification path", "names"], [list(kv) for kv in delisting.path_counts(gone).items()])
+    head = f"## Delisted names\n\n{counts}\n\nA name meeting several signals is counted under each.\n\n"
     if not gone:
         return head + (
             "No price series ended before the market's in this universe, so every pre-registered delisting case "
-            "(haircut 0%, 30%, 100%; proceeds to VTI or cash) gives the main result.\n"
+            f"({'; '.join(DELISTING_CASES)}) gives the main result.\n"
         )
     performance = sum(d.performance for d in gone.values())
     rows = []
@@ -748,6 +755,7 @@ def main(argv: list[str] | None = None) -> None:
     columns = ["ticker", "kind", "evidence", "last_date", "last_price"]
     rows = [(t, d.kind, d.evidence, d.last_date, d.last_price) for t, d in gone.items()]
     pd.DataFrame(rows, columns=columns).to_csv(out / "select_delistings.csv", index=False)
+    pins.write(out, a.facts_dir.expanduser())
     d = res["diag"]
     calls = "; ".join(f"{base} {m}: {v}" for (base, m), v in res["verdicts"].items())
     print(f"{d['trials']} configurations ({d['total_trials']} over all runs); PBO {d['pbo']:.2f}; "

@@ -1,9 +1,46 @@
 # Pre-registration: Stage 2 rule and cutoff selection (survivorship-free universe)
 
-Frozen 2027-01-01, before any Stage 2 return has been computed by this analysis.
+Written 2027-01-01, before any Stage 2 return has been computed by this analysis. The owner pushes and merges
+this before the Stage 2 run; **the merge commit's timestamp is the pre-registration date.**
 
-**Code:** git tree `8efe29396d0e0ee54185dc697653b49af21569fc` for `backtest/` (check with `git rev-parse HEAD:backtest`; identical to local commit ca6d6c4 before squashing). The code is the spec; where this
-text and the code differ, report it as a deviation.
+## What is pinned
+
+Git object hashes (trees for directories, blobs for files). The code is the spec; where this text and the
+code differ, report it as a deviation. Replace `<commit>` with the merge commit (or `HEAD`); each command must
+print the hash shown.
+
+| path | hash | verify with |
+|---|---|---|
+| `backtest/` | `805f8abb9c325742ebc8e97dc3d3db681b0c3b3d` | `git rev-parse <commit>:backtest` |
+| `universe_history/` | `d1df39910e7fc71b433e3892ac2d8eb04f691863` | `git rev-parse <commit>:universe_history` |
+| `config/policy.toml` | `9a325f764688d057f0c6573ac36d3994840e9ac0` | `git rev-parse <commit>:config/policy.toml` |
+| `config/universe.json` | `e572144c3291e69bce25abb96502ca6e8f4abd01` | `git rev-parse <commit>:config/universe.json` |
+| `domain/policy_screen.py` | `68287f66c343d2fad34985adeaece2b7a259c8f9` | `git rev-parse <commit>:domain/policy_screen.py` |
+| `adapters/sec_facts.py` | `a845a9b04272ae8c8b86d5c08f447fdf8914a96e` | `git rev-parse <commit>:adapters/sec_facts.py` |
+| `scripts/check_stage1_reproduction.py` | `8986ed5c4f59692728dd624bba52f86f34a99612` | `git rev-parse <commit>:scripts/check_stage1_reproduction.py` |
+| `docs/stage1_reproduction.sha256` | `1d361a375dd34922fe407de41636ce33a995fad3` | `git rev-parse <commit>:docs/stage1_reproduction.sha256` |
+
+Stage 1 was reproduced with Python 3.12.11, numpy 2.4.6, pandas 2.3.3.
+
+**Data** cannot be committed, so each run writes `input_manifest.json` into its output directory
+(`backtest/pins.py`): sha256 of `config/universe.json`, the three Yahoo price files, a manifest of the SEC
+companyfacts cache, `universe_history`'s `universe.json`, and a manifest of its price cache (one
+"sha256  file name" line per file, sorted, then hashed). Publish the Stage 2 manifest with the Stage 2 results.
+The Stage 2 caches do not exist yet, so their hashes are fixed at run time, not here.
+
+## Order of work for Stage 2
+
+1. Write the data plumbing (the list under "Stage 2 universe and data"). It will change `backtest/`, so the
+   pinned `backtest/` tree will no longer match.
+2. **Publish the plumbing diff as its own commit, pushed before any Stage 2 output is produced.** It may not
+   change a rule, cutoff, score, selection step, composite, baseline, verdict criterion or delisting treatment.
+3. On that commit, run `.venv/bin/python scripts/check_stage1_reproduction.py`. Given the Stage 1 universe and
+   inputs it must report every Stage 1 output byte-identical to `docs/stage1_reproduction.sha256`. Do not
+   use `--record`. A difference in outputs with identical inputs blocks Stage 2 until the code is fixed.
+4. Only then run Stage 2, from that commit, and report its hash.
+
+The check needs the Stage 1 caches as they were: keep `data/local/backtest/` and `data/cache/sec_facts/`
+unchanged, and put Stage 2 prices and companyfacts in separate directories (`--facts-dir`).
 
 **Rule for changes:** any change made after seeing Stage 2 results (rule, cutoff, score, selection,
 composite, baseline, verdict criterion, universe or data treatment) is a new trial. Report it as such,
@@ -128,10 +165,13 @@ A dead name never drops out of its cohort. A series is delisted when it ends mor
   (unadjusted, where available) price was below $1; it fell more than 50% over its last 60 trading days.
   The position ends at the last price x (1 - 30%).
 - **Merger or acquisition** otherwise. The position ends at the last price.
+- `select_report.md` counts names per classification path: Q suffix, OTC or PINK, last price < $1, fell over
+  50% in 60 days, and no signal (treated as merger). A name meeting several signals is counted under each.
 - Proceeds go into VTI for the rest of the window. Classification and evidence are written per name
   (`select_delistings.csv`, and `log.csv` for stage 1).
 - A name whose series ends between the year-end and the entry day enters at its last price.
-- **Pre-registered sensitivities** (performance haircut 0% and 100%; proceeds to cash at 0% instead of VTI)
+- **Pre-registered sensitivities** (performance haircut 0% and 100%; proceeds to cash at 0% instead of VTI;
+  all unclassified delistings treated as performance, -30%, which matters where symbol and exchange are missing)
   are reported next to the main case. The main result and the verdicts are the -30% / VTI case. They are not
   counted in N.
 
@@ -160,15 +200,24 @@ The -30% figure is Shumway's estimate for NYSE/AMEX; Shumway and Warther put Nas
 
 ## Stage 2 universe and data: fixed now, NOT yet implemented
 
-Universe: `universe_history.large_universe(year = t + 1)` for year-end t. The following data plumbing is
-still needed. It must be written before Stage 2 returns are looked at, and must not change any rule above.
+**Primary universe (one only):** `universe_history.large_universe(Y)` with its default cutoff (public float at
+least $5B, filed by 31 December of Y - 1), intersected with D1 (market cap at least $10B at year-end Y - 1)
+where the market cap can be computed. Where it cannot, the name is **kept**, D1 is UNKNOWN, and the number of
+such names is reported per year.
+
+**Years:** entries `large_universe(Y)` for Y = 2013 to 2025, that is year-ends t = Y - 1 = 2012 to 2024. 3y
+outcomes are used through t = 2022 only. Price series are truncated at 2026-12-31, even if the run happens
+later, so no further window can finish.
+
+Data plumbing still needed. It must be written before Stage 2 returns are looked at:
 
 1. The Q-suffix and OTC/PINK signals need each name's last symbol and exchange (`final_symbol`, `exchange` in
    the company mapping). `large_universe` does not return an exchange. Where they are missing, only the price
    signals and the ticker itself are used; report how many names that affects. Vendor delisting returns are
    missing, so bankruptcy losses may still be understated.
-2. Entries without a ticker or price series are excluded; report their count per year.
+2. **Names with no price series at all** (no ticker match, or nothing cached) cannot be held. Count and report
+   them per year. **A year whose missing-price names exceed 5% of its cohort is flagged** next to every result
+   that uses it: dead companies are the likeliest to be missing, so survivorship remains there.
 3. Market cap, dividends and the price-only MSCI momentum need unadjusted closes. Where they are not
    available, the dependent rule is UNKNOWN; report coverage per rule and year.
-4. The membership threshold is that module's public-float cut, not the $10B market-cap rule D1. Report both
-   counts and apply D1 where market cap can be computed.
+4. Report the count before and after the D1 intersection per year.

@@ -26,6 +26,10 @@ PERFORMANCE_HAIRCUT = 0.30  # Shumway (1997)
 MIN_PRICE = 1.0
 FALL_DAYS, FALL = 60, -0.50
 OFF_EXCHANGE = ("OTC", "PINK")
+# classification paths; a name can meet several performance signals
+Q_SUFFIX, OFF_MARKET, PENNY, COLLAPSE = "Q suffix", "OTC or PINK", "last price < $1", "fell over 50% in 60 days"
+UNCLASSIFIED = "no signal, treated as merger or acquisition"
+PATHS = (Q_SUFFIX, OFF_MARKET, PENNY, COLLAPSE, UNCLASSIFIED)
 
 
 @dataclass(frozen=True)
@@ -34,6 +38,7 @@ class Delisting:
     evidence: str
     last_date: str
     last_price: float
+    paths: tuple[str, ...] = (UNCLASSIFIED,)
 
     @property
     def kind(self) -> str:
@@ -52,18 +57,19 @@ def classify(
     close = adj if close is None or close.dropna().empty else close.dropna()
     last = float(close.iloc[-1])
     final = symbol or ticker
-    signs = []
+    signs: dict[str, str] = {}
     # a fifth-letter Q, or a Q the ticker did not have before (NDAQ is an ordinary ticker)
     if final.endswith("Q") and (len(final) == 5 or not ticker.endswith("Q")):
-        signs.append(f"symbol {final} carries a Q suffix")
+        signs[Q_SUFFIX] = f"symbol {final} carries a Q suffix"
     if exchange and exchange.upper().startswith(OFF_EXCHANGE):
-        signs.append(f"moved to {exchange}")
+        signs[OFF_MARKET] = f"moved to {exchange}"
     if last < MIN_PRICE:
-        signs.append(f"last price below ${MIN_PRICE:g}")
+        signs[PENNY] = f"last price below ${MIN_PRICE:g}"
     if len(adj) > FALL_DAYS and (fall := adj.iloc[-1] / adj.iloc[-1 - FALL_DAYS] - 1) < FALL:
-        signs.append(f"fell {-fall:.0%} over the last {FALL_DAYS} trading days")
-    evidence = "; ".join(signs) or "no performance signal (symbol, exchange, price, 60-day fall)"
-    return Delisting(bool(signs), evidence, adj.index[-1].date().isoformat(), last)
+        signs[COLLAPSE] = f"fell {-fall:.0%} over the last {FALL_DAYS} trading days"
+    evidence = "; ".join(signs.values()) or "no performance signal (symbol, exchange, price, 60-day fall)"
+    paths = tuple(signs) or (UNCLASSIFIED,)
+    return Delisting(bool(signs), evidence, adj.index[-1].date().isoformat(), last, paths)
 
 
 def find(px: dict[str, pd.DataFrame], market: str, companies: dict[str, dict]) -> dict[str, Delisting]:
@@ -76,3 +82,8 @@ def find(px: dict[str, pd.DataFrame], market: str, companies: dict[str, dict]) -
         close = px["close"][ticker] if ticker in px["close"] else None
         out[ticker] = classify(ticker, adj, close, company.get("final_symbol"), company.get("exchange"))
     return out
+
+
+def path_counts(gone: dict[str, Delisting]) -> dict[str, int]:
+    """Names per classification path, zeros included."""
+    return {path: sum(path in d.paths for d in gone.values()) for path in PATHS}

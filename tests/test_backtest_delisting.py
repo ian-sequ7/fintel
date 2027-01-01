@@ -92,3 +92,20 @@ def test_no_signal_is_a_merger_and_an_ordinary_q_ticker_is_not_bankrupt():
     for ticker in ("ABC", "NDAQ"):
         got = delisting.classify(ticker, _dead())
         assert not got.performance and got.haircut(1.0) == 0.0
+
+
+def test_paths_are_counted_and_unclassified_ones_can_take_the_haircut():
+    gone = {
+        "A": delisting.classify("ABCDQ", _dead(0.5)),
+        "B": delisting.classify("ABC", _dead(), exchange="OTC"),
+        "C": delisting.classify("ABC", _dead()),
+    }
+    assert delisting.path_counts(gone) == {
+        delisting.Q_SUFFIX: 1, delisting.OFF_MARKET: 1, delisting.PENNY: 1, delisting.COLLAPSE: 0,
+        delisting.UNCLASSIFIED: 1,
+    }  # fmt: skip
+    frame = pd.DataFrame({"C": _dead(), "VTI": MARKET})
+    panel = pd.DataFrame({"ticker": ["C"], "year": 2015})
+    case = select.DELISTING_CASES["unclassified also -30%, then VTI"]
+    got, _ = select.with_returns(panel, {"adj": frame}, {"C": gone["C"]}, *case)
+    assert got["ret_3y"].iloc[0] == pytest.approx(_expected(_dead(), 0.3))
