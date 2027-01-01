@@ -12,9 +12,8 @@ from pathlib import Path
 
 from . import bridge, config, sources
 from .files import write_atomic
-from .frames import load_filers, prefilter
+from .frames import load_assets, load_filers, prefilter
 
-DELISTED_AFTER_DAYS = 30
 REVIEW_COLUMNS = [
     "cik",
     "name",
@@ -33,12 +32,13 @@ REVIEW_COLUMNS = [
 def build(
     data_dir: Path = config.DATA_DIR, threshold: float = config.FLOAT_THRESHOLD
 ) -> dict:
-    filers, dropped = load_filers(data_dir / "frames")
+    filers, dropped = load_filers(data_dir / "frames", load_assets(data_dir / "assets"))
     listings = bridge.load_listings(data_dir / "supported_tickers.zip")
     current = sources.load_current(data_dir)
     hints = sources.load_hints(data_dir)
     overrides = sources.load_overrides(data_dir)
     filed = sources.load_filed(data_dir)
+    evidence = sources.load_evidence(data_dir)
     unknown = sorted(set(overrides) - set(filers))
     if unknown:
         raise ValueError(f"overrides.csv: unknown CIK {unknown}")
@@ -46,9 +46,13 @@ def build(
 
     records, review = [], []
     large = sorted(prefilter(filers, threshold), key=lambda x: -max(x.floats.values()))
+    funds = {c for c, e in evidence.items() if e["sic"] == config.COMMODITY_FUND_SIC}
+    large = [f for f in large if f.cik not in funds]
     matched = {
-        f.cik: bridge.match(f, listings, current, hints, overrides) for f in large
+        f.cik: bridge.match(f, listings, current, hints, overrides, evidence, as_of)
+        for f in large
     }
+    _demote_shared_prefix(matched, hints)
     _demote_shared(matched)
     for f in large:
         matches = matched[f.cik]
@@ -65,13 +69,14 @@ def build(
                 "first_price_date": listing.start.isoformat() if ok else None,
                 "last_price_date": listing.end.isoformat() if ok else None,
                 "delisted": (
-                    (as_of - listing.end).days > DELISTED_AFTER_DAYS
+                    (as_of - listing.end).days > config.DELISTED_AFTER_DAYS
                     if ok
                     else f.cik not in current
                 ),
                 "floats": {str(y): v for y, v in sorted(f.floats.items())},
                 "first_year": f.first_year,
                 "last_year": f.last_year,
+                "partial_coverage": ok and best.partial,
                 "facts": [
                     {"end": end, "filed": filed.get(accn), "val": v}
                     for end, accn, v in f.facts
@@ -116,6 +121,21 @@ def build(
     w.writerows(review)
     write_atomic(data_dir / "review.csv", buf.getvalue())
     return result
+
+
+def _demote_shared_prefix(
+    matched: dict[int, list[bridge.Match]], hints: dict[int, dict]
+) -> None:
+    """A combined parent and subsidiary filing names only one of them, usually the parent."""
+    carriers = Counter(
+        s for h in hints.values() for s in set(h.get("filing_symbols", []))
+    )
+    for cik, matches in matched.items():
+        best = matches[0] if matches else None
+        if best and best.accepted and best.source == "filing_name":
+            if any(carriers[s] > 1 for s in hints[cik]["filing_symbols"]):
+                note = "another filer's files carry the same prefix"
+                matched[cik] = [replace(best, confidence=bridge.REVIEW, note=note)]
 
 
 def _demote_shared(matched: dict[int, list[bridge.Match]]) -> None:
@@ -168,6 +188,8 @@ def summarize(result: dict) -> str:
     )
     by_source = Counter(e["ticker_source"] for e in entries if e["ticker"])
     lines.append(f"Accepted by source: {dict(by_source)}")
+    partial = sum(e["partial_coverage"] for e in entries)
+    lines.append(f"Accepted with partial price coverage: {partial}")
     symbols = {(e["ticker"], e["first_price_date"]) for e in entries if e["ticker"]}
     dead_symbols = {e["ticker"] for e in entries if e["ticker"] and e["delisted"]}
     lines.append(

@@ -297,3 +297,9 @@ def test_empty_symbol_cell_yields_nothing():
         '<tr><td>Security Exchange Name</td>\n<td class="text">NYSE<span></span></td></tr>'
     )
     assert sources.cover_symbols(page) == []
+
+
+def test_commodity_funds_are_not_companies(data_dir):
+    (data_dir / "submissions").mkdir()
+    (data_dir / "submissions" / f"{CELG}.json").write_text(json.dumps({"sic": "6221"}))
+    assert CELG not in _by_cik(data_dir)

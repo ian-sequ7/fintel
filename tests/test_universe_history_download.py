@@ -1,6 +1,7 @@
 """Fetch script: index cache staleness, failure reporting, atomic writes. No network."""
 
 import datetime as dt
+import json
 import os
 from pathlib import Path
 
@@ -81,3 +82,22 @@ def test_interrupted_write_leaves_no_cached_file(tmp_path, monkeypatch):
     with pytest.raises(KeyboardInterrupt):
         write_atomic(tmp_path / "cache.json", "[1, 2, 3]")
     assert not (tmp_path / "cache.json").exists()
+
+
+def test_submissions_are_cached_and_failures_counted(tmp_path, monkeypatch):
+    def get_text(url):
+        if "CIK0000000002" in url:
+            raise script.sec_facts.SecError("SEC 404")
+        page = '{"form": ["25"], "filingDate": ["2018-01-02"]}'
+        if url.endswith("older.json"):
+            return page
+        return (
+            '{"sic": "1", "filings": {"recent": %s, "files": [{"name": "older.json"}]}}'
+            % page
+        )
+
+    monkeypatch.setattr(script.sec_facts, "get_text", get_text)
+    need = [script.frames.Filer(1), script.frames.Filer(2)]
+    assert script._download_evidence(tmp_path, need, refresh=False) == 1
+    saved = json.loads((tmp_path / "submissions" / "1.json").read_text())
+    assert saved["delistings"] == ["2018-01-02", "2018-01-02"]
