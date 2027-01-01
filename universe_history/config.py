@@ -23,13 +23,21 @@ MAX_SYMBOLS = 400  # below the plan limit because CI shares the key
 MAX_PER_HOUR = 45
 MAX_PER_DAY = 900
 
-# Public float filed in the wrong units (often 1,000 times too large), judged against the
-# filer's own largest total assets.
-SCALE_GAP = (
-    100  # a jump this large between a filer's sorted floats marks the upper group
-)
-GAP_ASSET_MULTIPLE = 20  # upper-group value above this multiple of assets is an error
-ANY_ASSET_MULTIPLE = 50  # any value above this multiple of assets is an error
+# Public float filed in the wrong units (usually 1,000 times too large).
+CONTINUITY = 10  # within this multiple of a recent accepted float: taken as filed
+NEIGHBOUR_MULTIPLE = 100  # this far above the filer's other floats is suspect ...
+NEIGHBOUR_ASSET_MULTIPLE = 5  # ... and an error if also this many times total assets
+ANY_ASSET_MULTIPLE = 50  # this far above total assets is an error on its own
+SCALE_FACTORS = (1e3, 1e6)  # filed in thousands or millions instead of dollars
+RESCALE_BAND = 30  # a rescaled value must be this close to the neighbours
+ASSET_WINDOW_DAYS = 550  # balance sheets this close to the float date
+
+# Filers whose float covers tracking stocks, so no one series is the company (hand list).
+TRACKING_STOCK_CIKS = {
+    1560385,  # Liberty Media
+    1355096,  # Liberty Interactive / Qurate / QVC Group
+    1570585,  # Liberty Global (LiLAC tracking shares 2015-2017)
+}
 
 DELISTING_DAYS = 10  # Form 25 filing date vs the listing's last price date
 RENAME_DAYS = (

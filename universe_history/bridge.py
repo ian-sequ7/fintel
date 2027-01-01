@@ -161,6 +161,19 @@ def _delisted_on_end(listing: Listing, events: dict) -> bool:
     return _near(listing.end, events.get("delistings", []), config.DELISTING_DAYS)
 
 
+def _live(listing: Listing, as_of: dt.date) -> bool:
+    return (as_of - listing.end).days <= config.DELISTED_AFTER_DAYS
+
+
+def _served_by_another(listing: Listing, listings) -> bool:
+    """Tiingo serves a symbol's newest listing; one overlapping this window replaces it."""
+    margin = dt.timedelta(days=config.DELISTED_AFTER_DAYS)
+    return any(
+        x.start <= listing.end and x.end > listing.end + margin
+        for x in listings[listing.symbol]
+    )
+
+
 def _from_source(
     symbols: list[str],
     source: str,
@@ -168,11 +181,16 @@ def _from_source(
     listings,
     is_current: bool,
     events: dict,
+    as_of: dt.date,
 ) -> Match | None:
     for symbol in _primary(symbols):
         fits, q = _lookup(symbol, filer, listings)
         if not fits:
             continue
+        if (
+            source == "sec_current"
+        ):  # SEC says it trades today: an ended row is another's
+            fits = [x for x in fits if _live(x, as_of)] or fits
         dated = [x for x in fits if _delisted_on_end(x, events)]
         fits = dated or fits
         best = max(fits, key=lambda x: x.end)
@@ -205,9 +223,7 @@ def _renamed(
     """SEC's current ticker whose history starts at a documented rename or re-listing."""
     for symbol in _primary(current.get(filer.cik, [])[:1]):
         live = [
-            x
-            for x in listings.get(normalize_symbol(symbol), [])
-            if (as_of - x.end).days <= config.DELISTED_AFTER_DAYS
+            x for x in listings.get(normalize_symbol(symbol), []) if _live(x, as_of)
         ]
         if len(live) != 1:
             return None
@@ -256,13 +272,36 @@ def name_guesses(filer: Filer, listings, limit: int | None = 3) -> list[Match]:
 def match(
     filer: Filer,
     listings,
+    current,
+    hints,
+    overrides=None,
+    evidence=None,
+    as_of: dt.date | None = None,
+) -> list[Match]:
+    """Candidate matches, best first; empty if nothing fits."""
+    as_of = as_of or max(x.end for rows in listings.values() for x in rows)
+    found = _candidates(filer, listings, current, hints, overrides, evidence, as_of)
+    if not found or not found[0].accepted or found[0].source == "override":
+        return found
+    if filer.cik in config.TRACKING_STOCK_CIKS:
+        note = "tracking stock: questionable, the float covers several share groups"
+    elif _served_by_another(found[0].listing, listings):
+        note = "Tiingo serves a later listing of this symbol"
+    else:
+        return found
+    return [replace(found[0], confidence=REVIEW, note=note)]
+
+
+def _candidates(
+    filer: Filer,
+    listings,
     current: dict[int, list[str]],
     hints: dict[int, dict],
     overrides: dict[int, str] | None = None,
     evidence: dict[int, dict] | None = None,
     as_of: dt.date | None = None,
 ) -> list[Match]:
-    """Candidate matches, best first; empty if nothing fits."""
+    """Matches from each source in order, before the guards in match()."""
     if overrides and filer.cik in overrides:
         rows = listings.get(normalize_symbol(overrides[filer.cik]), [])
         if not overrides[filer.cik]:  # blank: the owner rejects every match
@@ -283,12 +322,11 @@ def match(
         ("filing_name", hint.get("filing_symbols", [])),
     ):
         found = _from_source(
-            symbols, source, filer, listings, filer.cik in current, events
+            symbols, source, filer, listings, filer.cik in current, events, as_of
         )
         if found and found.accepted:
             return [found]
         weak = weak or found
-    as_of = as_of or max(x.end for rows in listings.values() for x in rows)
     renamed = _renamed(filer, listings, current, events, as_of)
     if renamed:
         return [renamed]

@@ -98,6 +98,18 @@ def test_submissions_are_cached_and_failures_counted(tmp_path, monkeypatch):
 
     monkeypatch.setattr(script.sec_facts, "get_text", get_text)
     need = [script.frames.Filer(1), script.frames.Filer(2)]
-    assert script._download_evidence(tmp_path, need, refresh=False) == 1
+    assert script._download_evidence(tmp_path, need, {1, 2}, refresh=False) == 1
     saved = json.loads((tmp_path / "submissions" / "1.json").read_text())
     assert saved["delistings"] == ["2018-01-02", "2018-01-02"]
+    # a matched filer needs only its SIC; becoming unresolved fetches the older pages
+    script._download_evidence(tmp_path, [script.frames.Filer(3)], set(), refresh=False)
+    path = tmp_path / "submissions" / "3.json"
+    assert json.loads(path.read_text())["delistings"] == ["2018-01-02"]
+    script._download_evidence(tmp_path, [script.frames.Filer(3)], {3}, refresh=False)
+    assert len(json.loads(path.read_text())["delistings"]) == 2
+
+
+def test_unpublished_new_quarter_is_not_a_failure(tmp_path, fetched):
+    _cache(tmp_path, dt.date(2027, 1, 6))
+    assert script._download_index(tmp_path, dt.date(2027, 1, 1), refresh=False) == []
+    assert "2027/QTR1/xbrl.idx" not in fetched

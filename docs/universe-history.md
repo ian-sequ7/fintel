@@ -24,7 +24,7 @@ From the repo root. `.env` supplies `FINTEL_SEC_CONTACT` and `FINTEL_TIINGO_KEY`
 
 | Step | Command | Time (estimate) | Quota |
 |---|---|---|---|
-| 1 | `.venv/bin/python scripts/universe_history_fetch_frames.py` | 5-15 min | SEC: 112 frames, about 60 filing indexes, 3-6 requests per unresolved filer |
+| 1 | `.venv/bin/python scripts/universe_history_fetch_frames.py` | 5-15 min | SEC: 112 frames, about 60 filing indexes, 1 or more per large filer |
 | 2 | `.venv/bin/python scripts/universe_history_build.py` | under 1 min | none |
 | 3 | Check `review.csv`, add decisions to `overrides.csv`, rerun step 2 | manual | none |
 | 4 | `.venv/bin/python scripts/universe_history_fetch_prices.py --dry-run` | seconds | none |
@@ -72,10 +72,16 @@ A file-name prefix that another filer's files also carry stays in review.
 
 ## Filing errors and funds
 
-Many floats are filed 1,000 times too large. A value is dropped when it exceeds 50 times
-the filer's largest total assets, or 20 times when it also sits 100 times above the filer's
-other values. This uses assets from all years and is data cleaning, not a decision input.
-Smaller errors survive. Commodity and crypto trusts (SIC 6221) are excluded.
+Many floats are filed 1,000 times too large. Years are checked oldest first. A value within
+10 times a recent accepted float is taken as filed. Otherwise it is an error if it exceeds 50
+times total assets, or 100 times the filer's other floats and 5 times assets (assets from
+within 18 months of the float date). An error is divided by 1,000 (or 1,000,000) when that fits the
+neighbouring years and assets, and dropped when it does not. Earlier years are used first;
+where there are none, later years are, which leaks later information into the cleaning. Step 2
+prints how many checks did that. Smaller errors survive.
+
+Commodity and crypto trusts (SIC 6221) are excluded. Tracking-stock filers (a hand list in
+`config.py`) and listings whose symbol Tiingo now serves from a later listing stay in review.
 
 ## Known biases
 

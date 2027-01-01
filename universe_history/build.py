@@ -77,6 +77,8 @@ def build(
                 "first_year": f.first_year,
                 "last_year": f.last_year,
                 "partial_coverage": ok and best.partial,
+                "rescaled": [{"end": end, "as_filed": v} for end, v in f.rescaled],
+                "later_checked": f.later_checked,
                 "facts": [
                     {"end": end, "filed": filed.get(accn), "val": v}
                     for end, accn, v in f.facts
@@ -144,7 +146,9 @@ def _demote_shared(matched: dict[int, list[bridge.Match]]) -> None:
     for cik, matches in matched.items():
         if matches and matches[0].accepted:
             listing = matches[0].listing
-            claims.setdefault((listing.symbol, listing.start), []).append(cik)
+            claims.setdefault((listing.symbol, listing.start, listing.end), []).append(
+                cik
+            )
     for ciks in claims.values():
         if len(ciks) < 2:
             continue
@@ -188,6 +192,12 @@ def summarize(result: dict) -> str:
     )
     by_source = Counter(e["ticker_source"] for e in entries if e["ticker"])
     lines.append(f"Accepted by source: {dict(by_source)}")
+    rescaled = [e for e in entries if e["rescaled"]]
+    lines.append(
+        f"Floats rescaled: {sum(len(e['rescaled']) for e in rescaled)} "
+        f"at {len(rescaled)} candidates; unit checks that used later years: "
+        f"{sum(e['later_checked'] for e in entries)}"
+    )
     partial = sum(e["partial_coverage"] for e in entries)
     lines.append(f"Accepted with partial price coverage: {partial}")
     symbols = {(e["ticker"], e["first_price_date"]) for e in entries if e["ticker"]}

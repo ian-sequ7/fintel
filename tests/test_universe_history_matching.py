@@ -103,16 +103,84 @@ def _frames(tmp_path, values):
         (tmp_path / f"CY{year}Q2I.json").write_text(json.dumps({"data": [row]}))
 
 
-def test_values_a_thousand_times_too_large_are_dropped(tmp_path):
-    _frames(tmp_path, {2018: 1.8e9, 2019: 3.2e12, 2020: 3.6e12})
-    filers, dropped = frames.load_filers(tmp_path, {1: 1.4e9})
-    assert dropped == 2 and filers[1].floats == {2018: 1.8e9}
+def _sheets(values):
+    return {1: [(f"{year}-12-31", v) for year, v in values.items()]}
 
 
-def test_a_value_too_small_does_not_remove_the_real_ones(tmp_path):
-    _frames(tmp_path, {2018: 8.25e7, 2019: 6e10, 2020: 7e10})
-    filers, dropped = frames.load_filers(tmp_path, {1: 1.8e11})
-    assert dropped == 0 and filers[1].floats[2020] == 7e10
+def _load(tmp_path, floats, assets=None):
+    _frames(tmp_path, floats)
+    filers, dropped = frames.load_filers(tmp_path, _sheets(assets) if assets else None)
+    return filers.get(1), dropped
+
+
+def test_consecutive_thousandfold_errors_are_rescaled(tmp_path):
+    floats = {2017: 1.02e9, 2018: 1.78e9, 2019: 3.17e12, 2020: 3.65e12, 2021: 4.84e12}
+    filer, dropped = _load(tmp_path, floats, {2018: 1e9, 2019: 1.4e9, 2021: 1.6e9})
+    assert dropped == 0 and filer.later_checked == 0
+    assert [filer.floats[y] for y in (2019, 2020, 2021)] == [3.17e9, 3.65e9, 4.84e9]
+    assert filer.rescaled[0] == ("2019-06-30", 3.17e12)
+
+
+def test_bank_error_below_the_asset_multiple_is_caught_by_neighbours(tmp_path):
+    filer, _ = _load(tmp_path, {2018: 1e8, 2019: 8.7e10}, {2018: 2e9, 2019: 2.2e9})
+    assert filer.floats[2019] == 8.7e7
+
+
+def test_first_years_wrong_are_judged_by_later_years_and_counted(tmp_path):
+    filer, _ = _load(tmp_path, {2018: 8.7e10, 2019: 1e8, 2020: 1.1e8}, {2018: 2e9})
+    assert filer.floats[2018] == 8.7e7 and filer.later_checked == 1
+
+
+def test_error_with_no_consistent_scale_is_dropped(tmp_path):
+    filer, dropped = _load(tmp_path, {2018: 1e9, 2019: 5e17}, {2018: 2e9})
+    assert dropped == 1 and filer.floats == {2018: 1e9}
+
+
+def test_real_growth_and_small_errors_are_left_alone(tmp_path):
+    floats = {2018: 1e7, 2019: 6e10, 2020: 7e10}
+    filer, dropped = _load(tmp_path, floats, {2018: 1.8e10, 2019: 1.9e10})
+    assert dropped == 0 and not filer.rescaled and filer.floats[2019] == 6e10
+
+
+def test_unit_filter_without_asset_data(tmp_path):
+    filer, dropped = _load(tmp_path, {2018: 2e9, 2019: 2.2e12, 2020: 2.4e9})
+    assert dropped == 0 and filer.floats[2019] == 2.2e9
+    assert (
+        _load(tmp_path, {2018: 2e9, 2019: 2.2e10, 2020: 2.4e9})[0].floats[2019]
+        == 2.2e10
+    )
+
+
+def test_reused_symbol_uses_the_listing_the_form_25_dates():
+    listings = _listings(
+        _listing("MON", "2000-10-18", "2018-06-07"),
+        _listing("MON", "2000-01-03", "2022-09-30"),
+    )
+    filer, hint = _filer("MONSANTO CO", 2012, 2017), {"filing_symbols": ["MON"]}
+    # the newer holder's rows replace the older ones at Tiingo, so neither date helps
+    for delisted in ("2018-06-07", "2010-01-01"):
+        found = _match(filer, listings, hint=hint, events={"delistings": [delisted]})
+        assert not found[0].accepted
+    found = _match(filer, listings, hint=hint, events={"delistings": ["2018-06-07"]})
+    assert (
+        found[0].listing.end == dt.date(2018, 6, 7) and "later listing" in found[0].note
+    )
+
+
+def test_current_company_takes_the_live_listing_of_a_shared_symbol():
+    listings = _listings(
+        _listing("COHR", "1990-03-26", "2022-07-01"),
+        _listing("COHR", "1990-03-26", "2026-12-31"),
+    )
+    found = _match(_filer("COHERENT CORP.", 2012, 2025), listings, {1: ["COHR"]})
+    assert found[0].accepted and found[0].listing.end == AS_OF
+
+
+def test_tracking_stock_goes_to_review(monkeypatch):
+    monkeypatch.setattr(bridge.config, "TRACKING_STOCK_CIKS", {1})
+    listings = _listings(_listing("FWONA", "2013-01-02", "2026-12-31"))
+    found = _match(_filer("LIBERTY MEDIA CORP", 2013, 2025), listings, {1: ["FWONA"]})
+    assert not found[0].accepted and "tracking stock" in found[0].note
 
 
 def test_evidence_reads_recent_and_older_filing_pages():
@@ -139,3 +207,19 @@ def test_a_note_listed_after_a_preferred_is_not_the_stock():
         _filer("ATHENE HOLDING LTD", 2017, 2021), listings, current, events=events
     )
     assert not any(m.accepted for m in found)
+
+
+def test_millionfold_errors_and_growth_are_rescaled(tmp_path):
+    floats = {
+        2014: 3e7,
+        2015: 3e7,
+        2016: 9e7,
+        2018: 9.2e8,
+        2019: 1.2e9,
+        2020: 1.5e9,
+        2021: 2.8e12,
+        2022: 6.6e15,
+    }
+    filer, dropped = _load(tmp_path, floats, {2019: 1.2e9, 2021: 2e9})
+    assert dropped == 0
+    assert (filer.floats[2021], filer.floats[2022]) == (2.8e9, 6.6e9)
