@@ -279,15 +279,20 @@ def test_former_name_matches_only_within_its_span(tmp_path):
     index = _index(tmp_path, body)
     filer = _filer("NEW NAME CORP", filed="2018-02-20")
 
-    def former(start, end):
-        events = {"former_names": [{"name": "OLD NAME INC", "from": start, "to": end}]}
+    def former(start, end, **more):
+        events = {
+            "former_names": [{"name": "OLD NAME INC", "from": start, "to": end}],
+            **more,
+        }
         return _match(filer, index, events=events)
 
-    # still the filer's name at the delisting
-    found = former("2001-05-01", "2018-03-15")
+    # delisted under its old name: inside the span and matching its final Form 25
+    found = former("2001-05-01", "2018-03-15", delistings=["2018-03-02"])
     assert found[0].accepted and found[0].listing.symbol == "OLDN"
-    # renamed in January 2018, delisted six weeks later: the old name was given up
-    assert not any(m.accepted for m in former("2001-05-01", "2018-01-15"))
+    # renamed in January 2018, delisted six weeks later: review, not accepted
+    late = former("2001-05-01", "2018-01-15", delistings=["2018-03-02"])
+    assert late[0].listing.symbol == "OLDN" and not late[0].accepted
+    assert "not held" in late[0].note
     assert not any(
         m.accepted for m in former("2001-05-01", "2017-06-30")
     )  # 244 days before
