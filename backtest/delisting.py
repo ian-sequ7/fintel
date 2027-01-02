@@ -80,7 +80,8 @@ def find(px: dict[str, pd.DataFrame], market: str, companies: dict[str, dict]) -
         if ticker not in px["adj"] or (adj := px["adj"][ticker].dropna()).empty or not ended(adj, index):
             continue
         close = px["close"][ticker] if ticker in px["close"] else None
-        out[ticker] = classify(ticker, adj, close, company.get("final_symbol"), company.get("exchange"))
+        original = company.get("original_symbol", ticker)
+        out[ticker] = classify(original, adj, close, company.get("final_symbol"), company.get("exchange"))
     return out
 
 

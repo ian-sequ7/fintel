@@ -48,11 +48,15 @@ def inputs(
         **{f"prices/{name}": sha256(price_dir / name) for name in PRICE_FILES},
         "companyfacts manifest": manifest_sha256(facts_dir),
         "universe_history/universe.json": sha256(universe_dir / "universe.json"),
+        "universe_history/supported_tickers.zip": sha256(universe_dir / "supported_tickers.zip"),
         "universe_history price cache manifest": manifest_sha256(universe_dir / "prices"),
+        "universe_history/company_tickers.json": sha256(universe_dir / "company_tickers.json"),
+        "universe_history/cover_hints.json": sha256(universe_dir / "cover_hints.json"),
+        "universe_history submissions (SIC) manifest": manifest_sha256(universe_dir / "submissions"),
     }
 
 
-def write(out: Path, facts_dir: Path) -> None:
+def write(out: Path, facts_dir: Path, **dirs: Path) -> None:
     versions = {"python": platform.python_version(), "numpy": np.__version__, "pandas": pd.__version__}
-    text = json.dumps({"inputs": inputs(facts_dir), "versions": versions}, indent=2)
+    text = json.dumps({"inputs": inputs(facts_dir, **dirs), "versions": versions}, indent=2)
     (out / "input_manifest.json").write_text(text + "\n")

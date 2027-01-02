@@ -11,8 +11,8 @@ print the hash shown.
 
 | path | hash | verify with |
 |---|---|---|
-| `backtest/` | `805f8abb9c325742ebc8e97dc3d3db681b0c3b3d` | `git rev-parse <commit>:backtest` |
-| `universe_history/` | `d1df39910e7fc71b433e3892ac2d8eb04f691863` | `git rev-parse <commit>:universe_history` |
+| `backtest/` | `29265a48257f5a2041bd8d356d4d21057480a396` | `git rev-parse <commit>:backtest` |
+| `universe_history/` | `9c2be9fec429711ccb4f4ca85451d1e81b6e953a` | `git rev-parse <commit>:universe_history` |
 | `config/policy.toml` | `9a325f764688d057f0c6573ac36d3994840e9ac0` | `git rev-parse <commit>:config/policy.toml` |
 | `config/universe.json` | `e572144c3291e69bce25abb96502ca6e8f4abd01` | `git rev-parse <commit>:config/universe.json` |
 | `domain/policy_screen.py` | `68287f66c343d2fad34985adeaece2b7a259c8f9` | `git rev-parse <commit>:domain/policy_screen.py` |
@@ -24,9 +24,15 @@ Stage 1 was reproduced with Python 3.12.11, numpy 2.4.6, pandas 2.3.3.
 
 **Data** cannot be committed, so each run writes `input_manifest.json` into its output directory
 (`backtest/pins.py`): sha256 of `config/universe.json`, the three Yahoo price files, a manifest of the SEC
-companyfacts cache, `universe_history`'s `universe.json`, and a manifest of its price cache (one
-"sha256  file name" line per file, sorted, then hashed). Publish the Stage 2 manifest with the Stage 2 results.
+companyfacts cache, and from `universe_history`: `universe.json`, `supported_tickers.zip`,
+`company_tickers.json`, `cover_hints.json`, and manifests of its price cache and of its submissions (SIC) cache
+(one "sha256  file name" line per file, sorted, then hashed). Publish the Stage 2 manifest with the Stage 2 results.
 The Stage 2 caches do not exist yet, so their hashes are fixed at run time, not here.
+
+The `backtest/` hash is the tree with the Stage 2 plumbing and the deviations below. The `universe_history/`
+hash is corrected: the first version recorded the tree from before pull request #28 (cleaning of mis-scaled
+floats, more ticker matches), which was already on main when that version was merged, so it never matched.
+The other pins are unchanged.
 
 ## Order of work for Stage 2
 
@@ -198,7 +204,7 @@ The -30% figure is Shumway's estimate for NYSE/AMEX; Shumway and Warther put Nas
 - A series that ends for vendor reasons (an unmapped ticker change) with no performance signal is treated as
   a merger.
 
-## Stage 2 universe and data: fixed now, NOT yet implemented
+## Stage 2 universe and data: fixed before the plumbing was written
 
 **Primary universe (one only):** `universe_history.large_universe(Y)` with its default cutoff (public float at
 least $5B, filed by 31 December of Y - 1), intersected with D1 (market cap at least $10B at year-end Y - 1)
@@ -209,7 +215,7 @@ such names is reported per year.
 outcomes are used through t = 2022 only. Price series are truncated at 2026-12-31, even if the run happens
 later, so no further window can finish.
 
-Data plumbing still needed. It must be written before Stage 2 returns are looked at:
+Data plumbing, as specified before it was written (`backtest/stage2.py`; see the deviations below):
 
 1. The Q-suffix and OTC/PINK signals need each name's last symbol and exchange (`final_symbol`, `exchange` in
    the company mapping). `large_universe` does not return an exchange. Where they are missing, only the price
@@ -221,3 +227,35 @@ Data plumbing still needed. It must be written before Stage 2 returns are looked
 3. Market cap, dividends and the price-only MSCI momentum need unadjusted closes. Where they are not
    available, the dependent rule is UNKNOWN; report coverage per rule and year.
 4. Report the count before and after the D1 intersection per year.
+
+## Deviations made before any Stage 2 output existed
+
+Made on 2027-01-01, after review of the plumbing and before any Stage 2 panel, return or result was produced.
+Only universe metadata (names, delisting flags, SIC codes) was read to get the counts.
+
+**1. Banks and insurers are detected from SEC SIC codes.** The first version relied on today's sector labels,
+which exist only for companies still in today's universe, so most dead banks and insurers would have been
+scored as ordinary companies (debt, cash-flow and yield rules applied to them). Now, in Stage 2:
+
+- banks: SIC 6020-6036 (commercial banks and savings institutions, including 6021, 6022, 6035, 6036);
+- insurers: SIC 6311-6399 (insurance carriers);
+- source: U.S. Securities and Exchange Commission, Division of Corporation Finance, Standard Industrial
+  Classification (SIC) Code List (sec.gov);
+- credit agencies and other finance codes (61xx, 6099) and insurance agents and brokers (6411) are scored
+  normally, as `config/policy.toml` does for the live screen (only banks and insurance are N/A there);
+- where a company has no SIC code (4 of 1,357) the Stage 1 detection is used.
+
+Of the 1,357 companies in the pre-registered cohorts, 97 are banks or insurers by these ranges, 35 of which
+have today's finance label; 21 of the 357 that delisted are among the 97. Wider ranges (banks 6020-6199,
+insurers 6311-6411) would give 119, 24 delisted; they were not used, for the reason in the third bullet.
+
+**The SIC code is the latest one the SEC shows, not the one in force at each year-end.**
+
+**Pre-registered sensitivity:** today's-sector detection, as in Stage 1
+(`--bank-detection sector` on `backtest.run` and `backtest.select`, written to its own directory). Report it
+next to the main result; the verdicts come from the SIC run. It is not counted in N. Stage 1 is unchanged.
+
+**2. The 5% missing-data flag also counts the dead.** Its numerator is names with no price series plus names
+whose series ended before the year-end (they cannot be entered and have no outcome), per year-end, for years
+used in training as well as in testing. Series that start after the year-end, and gaps, are counted and
+reported apart.

@@ -262,10 +262,18 @@ def dividend_record(annual: pd.Series, year: int) -> tuple[float, float]:
 
 
 def sec_values(
-    ticker: str, cik: int, facts: dict, as_of: dt.date, splits: list, sector: str | None, cfg: dict, market_cap: float
+    ticker: str,
+    cik: int,
+    facts: dict,
+    as_of: dt.date,
+    splits: list,
+    sector: str | None,
+    cfg: dict,
+    market_cap: float,
+    sic: str | None = None,
 ) -> dict:
     pit = pit_facts(facts, as_of)
-    x, f, gaap = rules.screen_inputs(ticker, pit, cik, as_of, [], market_cap, sector)
+    x, f, gaap = rules.screen_inputs(ticker, pit, cik, as_of, [], market_cap, sector, sic)
     ok = f.source.startswith("SEC")
     growth = rules.ttm_revenue_growth(gaap, f.quarter_end) if ok else None
     cagr = rules.revenue_cagr_3y(gaap, as_of) if ok else None
@@ -316,7 +324,7 @@ def add_values(
             mom6, mom12 = funds.msci_momentum(raw, as_of)
             rows[i] = sec_values(
                 ticker, company["cik"], facts, as_of, past_splits, company.get("sector"), cfg,
-                float(panel.at[i, "market_cap"]),
+                float(panel.at[i, "market_cap"]), company.get("sic"),
             ) | {
                 "sector": company.get("sector"),
                 "mom7": mom7,

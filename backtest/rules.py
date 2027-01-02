@@ -23,6 +23,11 @@ G3_ALT_MAX_SHARE_CAGR = 0.01
 G4_ALT_MIN_YIELD = 0.04
 ANNUAL_MAX_AGE_DAYS = 550
 COST_TAGS = ["CostOfRevenue", "CostOfGoodsAndServicesSold", "CostOfGoodsSold"]
+# Stage 2 only (docs/preregistration.md). SEC Standard Industrial Classification code list:
+# 6020-6036 commercial banks and savings institutions, 6311-6399 insurance carriers. Credit agencies
+# (61xx) and insurance agents and brokers (6411) are scored normally, as config/policy.toml does.
+SIC_BANKS = range(6020, 6037)
+SIC_INSURERS = range(6311, 6400)
 
 
 def all_of(*statuses: str) -> str:
@@ -50,8 +55,16 @@ def _status(ok: bool | None) -> str:
     return UNKNOWN if ok is None else PASS if ok else FAIL
 
 
-def _financial_industry(gaap: dict, sector: str | None) -> str | None:
-    """Stand-in for Yahoo's industry (not point-in-time): bank/insurer by the tags it files."""
+def sic_industry(sic: str) -> str | None:
+    code = int(sic)
+    return "Banks" if code in SIC_BANKS else "Insurance" if code in SIC_INSURERS else None
+
+
+def _financial_industry(gaap: dict, sector: str | None, sic: str | None = None) -> str | None:
+    """Stand-in for Yahoo's industry (not point-in-time): the SEC SIC code where one is given,
+    else bank/insurer by the tags it files among today's finance sector."""
+    if sic:
+        return sic_industry(sic)
     if sector != "finance":
         return None
     if "Deposits" in gaap:
@@ -126,11 +139,12 @@ def screen_inputs(
     prices: list[tuple[dt.datetime, float]],
     market_cap: float,
     sector: str | None,
+    sic: str | None = None,
 ) -> tuple[ScreenInputs, sf.Fundamentals, dict]:
     """The live screen's inputs built from PIT data, plus the extraction and raw us-gaap tags."""
     gaap = pit.get("facts", {}).get("us-gaap", {})
     f = sf.extract(ticker, cik, pit, today=as_of)
-    industry = _financial_industry(gaap, sector)
+    industry = _financial_industry(gaap, sector, sic)
     x = ScreenInputs(
         ticker=ticker,
         industry=industry,
@@ -160,10 +174,11 @@ def evaluate(
     splits: list[tuple[str, float]],
     sector: str | None,
     cfg: dict,
+    sic: str | None = None,
 ) -> dict:
     """Statuses of every per-name rule plus the two ranking inputs. `pit`, `prices` and `splits`
     must contain nothing after `as_of`."""
-    x, f, gaap = screen_inputs(ticker, pit, cik, as_of, prices, market_cap, sector)
+    x, f, gaap = screen_inputs(ticker, pit, cik, as_of, prices, market_cap, sector, sic)
     industry = x.industry
     data = {c.code: c.result for c in data_checks(x, cfg)[0]}
     five = {**cfg, "data": {**cfg["data"], "min_history_years": MIN_HISTORY_5Y}}

@@ -3,7 +3,8 @@ Walk-forward selection of rules and cutoffs on the stage 1 panel, with overfitti
 
     .venv/bin/python -m backtest.select [--stage1 <stage 1 output dir>] [--out <dir>] [--facts-dir <dir>]
 
---stage1 defaults to data/local/backtest/stage1 (gitignored) and --out to the --stage1 directory.
+--stage1 (the directory with panel.csv) defaults to data/local/backtest/stage1 (gitignored) and --out
+to it. With --universe stage2 it defaults to data/local/backtest_stage2 (backtest.stage2).
 
 For each test year-end Y, the configuration is chosen using only year-ends up to Y - LAG, whose 3y
 outcomes have finished by the entry day of Y, then scored on Y. Configurations that fit something
@@ -34,7 +35,7 @@ import numpy as np
 import pandas as pd
 
 from adapters import sec_facts as sf
-from backtest import delisting, factors, funds, overfit, pins, prices, report, run
+from backtest import delisting, factors, funds, overfit, pins, prices, report, run, stage2
 from backtest.outcomes import BLOWUP, bootstrap_ci, forward_return, settled
 from domain.policy_screen import NA, PASS, UNKNOWN, load_config
 
@@ -448,16 +449,71 @@ def _pick_coverage(panel: pd.DataFrame, config: str, count: int) -> str:
     )
 
 
+def _flag_line(meta: dict) -> str:
+    if not meta.get("flagged"):
+        return ""
+    years = ", ".join(map(str, meta["flagged"]))
+    return (
+        f"\n\n**FLAG: at year-end(s) {years} more than 5% of names have no price series or died before the "
+        "year-end with no outcome.** Every result here that trains or tests on them keeps some survivorship bias."
+    )
+
+
+def _trained_on(meta: dict, year: int) -> str:
+    flagged = [y for y in meta.get("flagged", []) if y <= year - LAG]
+    text = f"{meta['first']}-{year - LAG}"
+    return f"{text} (flagged: {', '.join(map(str, flagged))})" if flagged else text
+
+
+def cohort_section(meta: dict) -> str:
+    """Stage 2 only: the pre-registered counts per year-end."""
+    counts = meta["cohorts"].copy()
+    counts["missing_rate"] = counts["missing_rate"].map("{:.1%}".format)
+    counts["flagged"] = counts["flagged"].map({True: "FLAG", False: ""})
+    table = report._table(list(counts.columns), counts.astype(object).values.tolist())
+    return (
+        "## Cohorts per year-end\n\n`entries` is large_universe before D1, `in_panel` after it. Names with no price "
+        "series, or whose series ended before the year-end, cannot be held; together they are `missing_rate`. "
+        "Series that start later are counted apart. `cap_unknown` names are kept with D1 UNKNOWN. `without_exchange` names can only "
+        f"be classified on delisting by symbol and price.\n\n{table}\n\nCoverage per rule and year is in "
+        "coverage_by_year.csv.\n"
+    )
+
+
+def _universe_section(meta: dict) -> str:
+    size = f"({meta['name_years']} name-years, {meta['first']}-{meta['last']})"
+    if "cohorts" in meta:
+        return f"## Universe\n\nRun on {meta['source']} {size}.\n{meta['universe_note']}"
+    return f"""## Universe and integration
+
+Run on {meta["source"]} via the stage 1 panel {size}.
+The universe enters only through the panel and `factors.add_values(panel, prices, companies, load_facts, cfg)`.
+To use `universe_history.large_universe(year=Y + 1)` (main, PR #27; cutoff 31 December Y): build the panel rows
+for its entries (cik, ticker) and take prices from its `load_prices`. Its cache returns adjusted closes only, so
+the dividend streak (needs the unadjusted close too) and delisting returns need work there. Not merged here."""
+
+
+def coverage_by_year(panel: pd.DataFrame) -> pd.DataFrame:
+    """UNKNOWN share per rule (first cutoff) and year-end."""
+    rows = [
+        (r.name, int(year), float(share))
+        for r in factors.REGISTRY
+        for year, share in unknown_by_year(panel, _key(r.name, r.cutoffs[0]))[1].items()
+    ]
+    return pd.DataFrame(rows, columns=["rule", "year", "unknown_share"])
+
+
 def render(res: dict, meta: dict) -> str:
     wf, table, diag, yearly = res["wf"], res["table"], res["diag"], res["yearly"]
     family = {c.name: c.family for c in res["configs"]}
     tested = wf.dropna(subset=["oos_score"])
     gates = yearly[(yearly["config"] == "current gate set") & yearly["year"].isin(tested["year"])]
     gate_years = "; ".join(f"{r.year}: {_pct(r.excess)} on {r.n} names" for r in gates.itertuples())
+    mark = {year: f"{year} *" for year in meta.get("flagged", [])}
     wins = report._table(
         ["year-end Y", "trained on", "pick", "IS score", "OOS score", "OOS excess", "OOS blowup", "names", "UNKNOWN that year", "fitted choices"],
         [
-            [r.year, f"{meta['first']}-{r.year - LAG}", r.winner, _pct(r.train_score), _pct(r.oos_score),
+            [mark.get(r.year, r.year), _trained_on(meta, r.year), r.winner, _pct(r.train_score), _pct(r.oos_score),
              _pct(r.oos_excess), _pct(r.oos_blowup), r.n, _unknown_at(res["panel"], r.winner, r.year), res["details"][r.winner, r.year] or "-"]
             for r in wf.itertuples()
         ],
@@ -541,9 +597,9 @@ def render(res: dict, meta: dict) -> str:
 
     return f"""# Rule and cutoff selection, walk-forward
 
-{report.BANNER}
+{meta.get("banner", report.BANNER)}
 
-Selection does not remove this bias: every configuration is drawn from the same survivors.
+{meta.get("bias_note", "Selection does not remove this bias: every configuration is drawn from the same survivors.")}
 
 ## Verdicts: does the walk-forward pick beat the baseline out of sample?
 
@@ -559,7 +615,7 @@ row leans against any stock rule.
 
 **Coverage of what was picked (a rule ranks only the names it can decide): {picked}.**
 
-This is about this survivor sample. It is not a reason to change a rule.
+{meta.get("caveat", "This is about this survivor sample. It is not a reason to change a rule.")}{_flag_line(meta)}
 
 ## Method
 
@@ -583,7 +639,7 @@ Year-ends after {int(tested["year"].max())} have no finished 3y window yet.
 
 ## Out of sample vs baselines (percentage points, same years, 90% CI, {BLOCK}-year block bootstrap)
 
-{oos}
+{oos}{_flag_line(meta)}
 
 The current gate set's row is an average of very uneven years, some on a handful of names (3y excess over
 VTI by test year-end): {gate_years}. Do not read that mean as its expected return.
@@ -642,13 +698,7 @@ which rules the best-performing hedge funds use: "what top funds use" is UNVERIF
 
 {trials}
 
-## Universe and integration
-
-Run on {meta["source"]} via the stage 1 panel ({meta["name_years"]} name-years, {meta["first"]}-{meta["last"]}).
-The universe enters only through the panel and `factors.add_values(panel, prices, companies, load_facts, cfg)`.
-To use `universe_history.large_universe(year=Y + 1)` (main, PR #27; cutoff 31 December Y): build the panel rows
-for its entries (cik, ticker) and take prices from its `load_prices`. Its cache returns adjusted closes only, so
-the dividend streak (needs the unadjusted close too) and delisting returns need work there. Not merged here.
+{_universe_section(meta)}
 
 ## Limits
 
@@ -667,7 +717,7 @@ the dividend streak (needs the unadjusted close too) and delisting returns need 
 - Dividend 100's two cutoffs (top 100 and the 200 member buffer) hold the same names in every year-end with a
   finished 3y window, because fewer than 100 names are eligible then. Both are counted as trials, which
   slightly lowers the DSR.
-- The stage 1 limits in report.md all apply.
+- {meta.get("limits_note", "The stage 1 limits in report.md all apply.")}
 - Robustness choices (ranks and winsorizing rather than fitted moments; no covariance is estimated) follow a
   prior course project, which found fixed 60/40 beat optimized portfolios out of sample; DeMiguel et al. (2009);
   Arnott, Harvey and Markowitz (2019), "A backtesting protocol in the era of machine learning".
@@ -730,15 +780,24 @@ def delisting_section(gone: dict, cases: dict[str, dict]) -> str:
 
 def main(argv: list[str] | None = None) -> None:
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    ap.add_argument("--stage1", type=Path, default=run.DEFAULT_OUT, help="directory holding stage 1's panel.csv")
+    ap.add_argument("--universe", choices=("stage1", "stage2"), default="stage1")
+    ap.add_argument("--stage1", type=Path, help="directory holding panel.csv (backtest.run's output)")
     ap.add_argument("--out", type=Path, help="default: the --stage1 directory")
-    ap.add_argument("--facts-dir", type=Path, default=sf.CACHE_DIR)
+    ap.add_argument("--facts-dir", type=Path)
+    ap.add_argument("--universe-data-dir", type=Path, help="stage2: universe_history's data directory")
+    ap.add_argument("--bank-detection", choices=("sic", "sector"), default="sic", help="stage2 only")
     a = ap.parse_args(argv)
-    stage1 = a.stage1.expanduser().resolve()
-    out = (a.out or a.stage1).expanduser().resolve()
+    second = a.universe == "stage2"
+    universe_dir = (a.universe_data_dir or stage2.UNIVERSE_DIR).expanduser()
+    stage1 = (a.stage1 or (stage2.default_out(a.bank_detection) if second else run.DEFAULT_OUT)).expanduser().resolve()
+    out = (a.out or stage1).expanduser().resolve()
+    facts_dir = (a.facts_dir or (stage2.FACTS_DIR if second else sf.CACHE_DIR)).expanduser()
     if out.is_relative_to(run.ROOT) and not out.is_relative_to(run.LOCAL):
         ap.error("inside the repository --out must be under data/local/: results contain vendor-derived data")
-    panel, px, gone = load_panel(stage1, a.facts_dir.expanduser())
+    if second:
+        panel, px, gone = stage2.load_panel(stage1, facts_dir, universe_dir, a.bank_detection)
+    else:
+        panel, px, gone = load_panel(stage1, facts_dir)
     cases = {MAIN_CASE: select(*with_returns(panel, px, gone))}
     if gone:
         for name, case in DELISTING_CASES.items():
@@ -747,15 +806,26 @@ def main(argv: list[str] | None = None) -> None:
     res = cases[MAIN_CASE]
     meta = {"source": "today's config/universe.json", "name_years": len(panel),
             "first": int(panel["year"].min()), "last": int(panel["year"].max())}  # fmt: skip
+    extra = ""
+    if second:
+        meta |= stage2.report_meta(stage1)
+        if a.bank_detection == "sector":
+            meta["banner"] += " SENSITIVITY RUN: banks and insurers detected from today's sector labels, not SIC."
+        extra = "\n" + cohort_section(meta)
     out.mkdir(parents=True, exist_ok=True)
-    (out / "select_report.md").write_text(render(res, meta) + "\n" + delisting_section(gone, cases))
+    (out / "select_report.md").write_text(render(res, meta) + "\n" + delisting_section(gone, cases) + extra)
     res["wf"].to_csv(out / "select_picks.csv", index=False)
     res["yearly"].to_csv(out / "select_yearly.csv", index=False)
     res["table"].to_csv(out / "select_oos.csv", index=False)
     columns = ["ticker", "kind", "evidence", "last_date", "last_price"]
     rows = [(t, d.kind, d.evidence, d.last_date, d.last_price) for t, d in gone.items()]
     pd.DataFrame(rows, columns=columns).to_csv(out / "select_delistings.csv", index=False)
-    pins.write(out, a.facts_dir.expanduser())
+    if second:
+        coverage_by_year(res["panel"]).to_csv(out / "coverage_by_year.csv", index=False)
+        meta["cohorts"].to_csv(out / "cohorts.csv", index=False)
+        pins.write(out, facts_dir, price_dir=stage2.vendor_dir(stage1), universe_dir=universe_dir)
+    else:
+        pins.write(out, facts_dir)
     d = res["diag"]
     calls = "; ".join(f"{base} {m}: {v}" for (base, m), v in res["verdicts"].items())
     print(f"{d['trials']} configurations ({d['total_trials']} over all runs); PBO {d['pbo']:.2f}; "
