@@ -140,9 +140,12 @@ def test_overlapping_former_name_spans(tmp_path):
         _former("ACME INC", "2001-01-01", "2018-01-31"),
         _former("ACME CORP", "2010-01-01", "2018-02-28"),
     ]
+    # delisted a month after both spans closed: the filer had its new name by then
+    assert not _accepted(_match(ACME, tmp_path, name="NEWCO", former=spans))
+    spans.append(_former("ACME INC", "2001-01-01", "2018-06-30"))
     assert _accepted(_match(ACME, tmp_path, name="NEWCO", former=spans)) == ["ACME"]
     two = ACME + "ACMB,Bravo Inc,NYSE,Stock,2000-01-03,2018-03-01,Delisted\n"
-    spans.append(_former("BRAVO INC", "2001-01-01", "2018-01-31"))
+    spans.append(_former("BRAVO INC", "2001-01-01", "2018-06-30"))  # both held
     assert not _accepted(_match(two, tmp_path, name="NEWCO", former=spans))
 
 
@@ -178,3 +181,52 @@ def test_history_start_applies_to_load_prices_and_yahoo_fetch(tmp_path, monkeypa
         log=lambda m: None,
     )
     assert asked == ["2018-12-28"]
+
+
+def _row(symbol, name, delisted):
+    return f"{symbol},{name},NYSE,Stock,2000-01-03,{delisted},Delisted\n"
+
+
+OLD = [_former("ACME INC", "2001-01-01", "2017-12-01")]
+
+
+def test_newcomer_reusing_the_old_name_inside_the_grace(tmp_path):
+    found = _match(
+        _row("ACME", "Acme Inc", "2018-02-19"), tmp_path, name="NEWCO", former=OLD
+    )
+    assert found and not _accepted(found) and "not held" in found[0].note
+
+
+def test_namesake_delisted_within_the_old_name_span(tmp_path):
+    found = _match(
+        _row("ACME", "Acme Inc", "2017-11-30"), tmp_path, name="NEWCO", former=OLD
+    )
+    assert found and not _accepted(found)
+
+
+def test_old_name_delisting_years_before_the_last_float(tmp_path):
+    old = [_former("ACME INC", "2001-01-01", "2015-01-01")]
+    body = _row("ACME", "Acme Inc", "2014-06-01")
+    found = _match(body, tmp_path, name="NEWCO", former=old, last_year=2018)
+    assert not _accepted(found)
+
+
+def test_only_the_final_form_25_anchors_a_match(tmp_path):
+    (tmp_path / "delisted_latest.csv").write_text(
+        HEADER + _row("ACME", "Acme Inc", "2018-03-01")
+    )
+    index = alphavantage.by_name(alphavantage.load_rows(tmp_path))
+    filer = frames.Filer(1, "ACME INC", first_year=2012, last_year=2017)
+    filer.filed_dates = ["2020-06-01"]
+    listings = {"ZZZ": [bridge.Listing("ZZZ", "NYSE", AS_OF, AS_OF)]}
+
+    def run(delistings):
+        events = {1: {"delistings": delistings}}
+        return _accepted(
+            bridge.match(filer, listings, {}, {}, None, events, AS_OF, index)
+        )
+
+    assert run(["2018-03-01"]) == ["ACME"]
+    assert (
+        run(["2018-03-01", "2020-05-01"]) == []
+    )  # an earlier Form 25 was for something else

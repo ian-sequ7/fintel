@@ -299,9 +299,10 @@ def _alpha_vantage(
     """A delisted symbol that Alpha Vantage files under the same company name."""
     if filer.cik in current or not index:
         return None
-    anchors = list(events.get("delistings", []))
+    # this filer's final Form 25 and last filing only: an earlier Form 25 delisted something else
+    anchors = sorted(events.get("delistings", []))[-1:]
     anchors += [f for f in filer.filed_dates if f][-1:]
-    found, exact = alphavantage.candidates(
+    found, name_doubt = alphavantage.candidates(
         filer.name, filer.first_year, anchors, index, events.get("former_names", [])
     )
     rows = [r for r in found if is_common(r.symbol)]
@@ -320,9 +321,7 @@ def _alpha_vantage(
         if len(fits) == 1
         else Listing(row.symbol, row.exchange, row.ipo, row.delisted)
     )
-    doubts = []
-    if not exact:
-        doubts.append("name only similar")
+    doubts = [name_doubt] if name_doubt else []
     if len(rows) > 1:
         doubts.append(f"{len(rows)} Alpha Vantage rows fit the name and dates")
     reused_today = any(

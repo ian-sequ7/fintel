@@ -86,12 +86,17 @@ if more than 5% of compared series disagree or fewer than 90% of the sample can 
 
 ## Alpha Vantage matches
 
-For companies with no ticker: the same name apart from the legal form, or a former SEC name
-whose date span (plus 90 days) covers the delisting; a delisting date within 90 days of a
-Form 25 or the last float filing; and an IPO date no later than the first SEC year. These go
-to review: a merely similar name (Holdings, Group); a symbol that any other row of any asset
-type also uses; two fitting rows; Tiingo dates that do not fit; a delisting before the last
-float; and a symbol that differs from the cover page's.
+For companies with no ticker, a row is accepted when:
+
+- it has the same name apart from the legal form, or a former SEC name the company still held
+  at its final delisting;
+- it delisted within 90 days of the company's final Form 25 or last float filing, in or after
+  the last float year; and
+- its IPO date is no later than the first SEC year.
+
+These go to review: a former name given up before the final delisting; a merely similar name
+(Holdings, Group); a symbol that any other row of any asset type also uses; two fitting rows;
+Tiingo dates that do not fit; and a symbol that differs from the cover page's.
 
 ## How tickers are matched
 

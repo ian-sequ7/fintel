@@ -113,12 +113,15 @@ def candidates(
     anchors: list[str],
     index: Index,
     former_names: list[dict] = (),
-) -> tuple[list[Row], bool]:
-    """(rows listed by the first SEC year and delisted near an anchor date, name is exact).
+) -> tuple[list[Row], str]:
+    """Rows listed by the first SEC year and delisted near one of this filer's final dates.
 
-    A former name counts only for a delisting within its own span. Without an exact or
-    former-name row, rows with a merely similar name are returned as not exact.
+    `anchors` are the filer's final Form 25 (if any) and last SEC filing, Form 25 first.
+    The second value says how the name matched: "" for the current name or a former name
+    the filer still held at its final delisting, else why the rows need review.
     """
+    if not anchors:
+        return [], ""
     days = [dt.date.fromisoformat(a) for a in anchors]
     grace = dt.timedelta(days=config.AV_DELIST_DAYS)
 
@@ -130,16 +133,21 @@ def candidates(
             and any(abs(r.delisted - d) <= grace for d in days)
         ]
 
-    named = list(index.exact.get(normalize_name(name), []))
+    held = list(index.exact.get(normalize_name(name), []))
+    other = []
     for former in former_names:
         start, end = _date(former["from"]), _date(former["to"])
-        if start and end:
-            rows = index.exact.get(normalize_name(former["name"]), [])
-            named += [r for r in rows if start <= r.delisted <= end + grace]
-    exact = dated(named)
-    if exact:
-        return exact, True
-    return dated(index.loose.get(normalize_name(name, _LOOSE), [])), False
+        if not (start and end):
+            continue
+        for row in index.exact.get(normalize_name(former["name"]), []):
+            if start <= row.delisted <= end + grace:
+                own = start <= days[0] <= end and row.delisted <= end
+                (held if own else other).append(row)
+    if dated(held):
+        return dated(held), ""
+    if dated(other):
+        return dated(other), "former name not held at the final delisting"
+    return dated(index.loose.get(normalize_name(name, _LOOSE), [])), "name only similar"
 
 
 def _http_get(params: dict) -> str:
