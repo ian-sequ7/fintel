@@ -36,6 +36,9 @@ class Filer:
         default_factory=list
     )  # (end, value as filed)
     later_checked: int = 0  # unit checks that had to look at later years
+    filed_dates: list[str | None] = field(
+        default_factory=list
+    )  # of the facts, set by build
     facts: list[tuple[str, str, float]] = field(
         default_factory=list
     )  # (end, accn, float)

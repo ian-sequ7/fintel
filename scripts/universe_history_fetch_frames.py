@@ -8,6 +8,7 @@ ticker hints from the last filing of large filers the current ticker file cannot
 Resumable: cached files are not downloaded again (--refresh re-downloads the lists).
 """
 
+import argparse
 import datetime as dt
 import http.client
 import json
@@ -122,10 +123,12 @@ def _download_evidence(
     todo = []
     for f in need:
         path = data_dir / "submissions" / f"{f.cik}.json"
-        partial = path.exists() and not json.loads(path.read_text()).get(
-            "complete", True
+        cached = json.loads(path.read_text()) if path.exists() else {}
+        # unresolved filers need the full history, and former names where they have any
+        outdated = not cached.get("complete", True) or (
+            bool(cached.get("renames")) and "former_names" not in cached
         )
-        if refresh or not path.exists() or (partial and f.cik in unresolved):
+        if refresh or not cached or (outdated and f.cik in unresolved):
             todo.append(f)
     print(f"Submissions to download: {len(todo)}")
     failed = 0
@@ -144,9 +147,17 @@ def _download_evidence(
 
 def main() -> int:
     load_dotenv(project_root / ".env")
-    refresh = "--refresh" in sys.argv
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--refresh", action="store_true")
+    parser.add_argument(
+        "--data-dir",
+        type=Path,
+        help="default: FINTEL_UNIVERSE_DATA_DIR, else data/local here",
+    )
+    args = parser.parse_args()
+    refresh = args.refresh
     sec_facts._contact()  # fail before any download if the contact is missing
-    data_dir = config.DATA_DIR
+    data_dir = args.data_dir or config.DATA_DIR
     data_dir.mkdir(parents=True, exist_ok=True)
 
     bad_frames = _download_frames(data_dir / "frames", frames.FRAME_URL, refresh)

@@ -22,9 +22,15 @@ def main() -> int:
     parser.add_argument(
         "--threshold-bn", type=float, default=config.FLOAT_THRESHOLD / 1e9
     )
+    parser.add_argument(
+        "--data-dir",
+        type=Path,
+        help="default: FINTEL_UNIVERSE_DATA_DIR, else data/local here",
+    )
     args = parser.parse_args()
-    print(build.summarize(build.build(threshold=args.threshold_bn * 1e9)))
-    print(f"Review file: {config.DATA_DIR / 'review.csv'}")
+    data_dir = args.data_dir or config.DATA_DIR
+    print(build.summarize(build.build(data_dir, threshold=args.threshold_bn * 1e9)))
+    print(f"Review file: {data_dir / 'review.csv'}")
     return 0
 
 

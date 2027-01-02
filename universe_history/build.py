@@ -10,7 +10,7 @@ from collections import Counter
 from dataclasses import replace
 from pathlib import Path
 
-from . import bridge, config, sources
+from . import alphavantage, bridge, config, reconcile, sources, yahoo
 from .files import write_atomic
 from .frames import load_assets, load_filers, prefilter
 
@@ -46,10 +46,13 @@ def build(
 
     records, review = [], []
     large = sorted(prefilter(filers, threshold), key=lambda x: -max(x.floats.values()))
+    av = alphavantage.by_name(alphavantage.load_rows(data_dir / "av"))
+    for f in large:
+        f.filed_dates = sorted(d for _, accn, _ in f.facts if (d := filed.get(accn)))
     funds = {c for c, e in evidence.items() if e["sic"] == config.COMMODITY_FUND_SIC}
     large = [f for f in large if f.cik not in funds]
     matched = {
-        f.cik: bridge.match(f, listings, current, hints, overrides, evidence, as_of)
+        f.cik: bridge.match(f, listings, current, hints, overrides, evidence, as_of, av)
         for f in large
     }
     _demote_shared_prefix(matched, hints)
@@ -77,6 +80,7 @@ def build(
                 "first_year": f.first_year,
                 "last_year": f.last_year,
                 "partial_coverage": ok and best.partial,
+                "price_source": None,  # set from what is fetched (reconcile)
                 "rescaled": [{"end": end, "as_filed": v} for end, v in f.rescaled],
                 "later_checked": f.later_checked,
                 "facts": [
@@ -109,7 +113,17 @@ def build(
                 )
             review.append(row)
 
+    warnings = []
+    if evidence and not any("former_names" in e for e in evidence.values()):
+        warnings.append(
+            "no cached submission has former_names: run scripts/universe_history_fetch_frames.py, "
+            "or renamed companies cannot match Alpha Vantage"
+        )
+    yahoo.prune(data_dir, records)
+    rejected = reconcile.apply(records, data_dir)
     result = {
+        "warnings": warnings,
+        "rejected_after_fetch": rejected,
         "built": dt.date.today().isoformat(),
         "tiingo_as_of": as_of.isoformat(),
         "threshold": threshold,
@@ -206,4 +220,9 @@ def summarize(result: dict) -> str:
         f"Symbols that will use Tiingo quota: {len(symbols)} "
         f"({len(dead_symbols)} delisted)"
     )
+    if result.get("rejected_after_fetch"):
+        lines.append(
+            f"Unmatched because every fetched series was rejected: {result['rejected_after_fetch']}"
+        )
+    lines += [f"WARNING: {w}" for w in result.get("warnings", [])]
     return "\n".join(lines)

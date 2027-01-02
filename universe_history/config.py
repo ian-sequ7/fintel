@@ -2,10 +2,16 @@
 
 from __future__ import annotations
 
+import os
+import tomllib
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
-DATA_DIR = ROOT / "data" / "local" / "universe_history"  # gitignored (data/local/)
+# Gitignored (data/local/). The Tiingo ledger lives here, so every checkout must use one directory.
+DATA_DIR = Path(
+    os.environ.get("FINTEL_UNIVERSE_DATA_DIR")
+    or ROOT / "data" / "local" / "universe_history"
+).expanduser()
 
 YEARS = range(2012, 2026)
 FLOAT_THRESHOLD = 5e9  # public float proxy for market cap >= $10B
@@ -46,3 +52,35 @@ RENAME_DAYS = (
 COMMODITY_FUND_SIC = (
     "6221"  # gold, bitcoin and commodity trusts file 10-Ks; not companies
 )
+
+# Alpha Vantage LISTING_STATUS (free tier, about 25 requests a day).
+AV_MAX_REQUESTS = 10
+AV_DELIST_DAYS = 90  # delisting date vs the Form 25 or last float filing date
+
+# Yahoo prices for companies that are still listed.
+YAHOO_START = "2000-01-01"
+YAHOO_PAUSE = 0.5  # seconds between symbols
+
+# Yahoo vs Tiingo cross-check, set before any comparison was run.
+CROSSCHECK_SAMPLE = 60
+CROSSCHECK_PRICE_TOLERANCE = 0.005  # a day agrees when the closes are within 0.5%
+CROSSCHECK_SERIES_MIN_SHARE = 0.98  # share of agreeing days for a series to agree
+CROSSCHECK_MIN_DAYS = 250
+CROSSCHECK_MAX_BAD_SERIES = 0.05  # share of compared series allowed to disagree
+CROSSCHECK_MIN_COMPARED = 0.9  # share of the sample that must be comparable
+CROSSCHECK_MAX_MISSING = 0.02  # share of the other source's days either may lack
+CROSSCHECK_RETURNS = {
+    252: 0.01,
+    756: 0.02,
+}  # window in trading days: total-return tolerance
+
+
+def history_start(symbol: str, end: str) -> str | None:
+    """policy.toml [history_start]: earlier vendor data under the symbol is another security.
+
+    Only for a series that reaches the date, so an older company that used the symbol keeps
+    its history.
+    """
+    policy = tomllib.loads((ROOT / "config" / "policy.toml").read_text())
+    start = policy.get("history_start", {}).get(symbol)
+    return start if start and start <= end else None

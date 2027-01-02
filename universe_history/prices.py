@@ -36,9 +36,17 @@ class HttpFailure(Exception):
         self.code = code
 
 
-def price_path(data_dir: Path, symbol: str, start: str) -> Path:
+def tiingo_path(data_dir: Path, symbol: str, start: str) -> Path:
     # The start date keeps two companies that used one ticker apart.
     return data_dir / "prices" / f"{symbol}_{start}.json"
+
+
+def price_path(data_dir: Path, symbol: str, start: str) -> Path:
+    """The series that is read: a usable Yahoo cache (living companies only), else Tiingo."""
+    yahoo = data_dir / "prices_yahoo" / f"{symbol}_{start}.json"
+    if yahoo.exists() and json.loads(yahoo.read_text())["status"] == "ok":
+        return yahoo
+    return tiingo_path(data_dir, symbol, start)
 
 
 def _http_get(url: str, key: str) -> list[dict]:
@@ -81,6 +89,15 @@ def _status(
     return "ok" if ok else "mismatch"
 
 
+def clipped(target: Target) -> tuple[str, int]:
+    """(first date to request, first SEC year the series must cover) for one target."""
+    symbol, start, end, first_year, _ = target
+    cut = config.history_start(symbol, end)
+    if cut and cut > start:
+        return cut, max(first_year, int(cut[:4]))
+    return start, first_year
+
+
 def _span(entry: dict) -> tuple[int, int]:
     """SEC years the series must cover; partial coverage starts at the listing."""
     first = entry["first_year"]
@@ -105,7 +122,7 @@ def targets(universe: dict, delisted_only: bool = False) -> list[Target]:
 
 
 def pending(data_dir: Path, wanted: list[Target]) -> list[Target]:
-    return [t for t in wanted if not price_path(data_dir, t[0], t[1]).exists()]
+    return [t for t in wanted if not tiingo_path(data_dir, t[0], t[1]).exists()]
 
 
 def fetch(
@@ -151,13 +168,14 @@ def fetch(
             "requests": list(ledger["requests"]),
         }
         used.add(symbol)
+        since, first_needed = clipped((symbol, start, end, first_year, last_year))
         ledger["months"][month] = sorted(monthly | {symbol})
         ledger["requests"] = [t for t in ledger["requests"] if t > now() - 86400] + [
             now()
         ]
         _write_json(ledger_path, ledger)
         try:
-            rows = http_get(URL.format(symbol=symbol, start=start, end=end), key)
+            rows = http_get(URL.format(symbol=symbol, start=since, end=end), key)
             if not isinstance(rows, list):
                 raise BadBody
         except BadBody:
@@ -180,9 +198,9 @@ def fetch(
             failed.append(symbol)
             log(f"{symbol}: {type(e).__name__}, will retry next run")
             continue
-        status = _status(rows, start, end, first_year, last_year)
+        status = _status(rows, since, end, first_needed, last_year)
         _write_json(
-            price_path(data_dir, symbol, start), {"status": status, "rows": rows}
+            tiingo_path(data_dir, symbol, start), {"status": status, "rows": rows}
         )
         fetched += 1
         log(f"{symbol} {start}..{end}: {status}, {len(rows)} rows")
