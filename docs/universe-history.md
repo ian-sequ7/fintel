@@ -40,6 +40,13 @@ per calendar month (the free plan allows 500, and the refresh CI shares the key;
 requests per hour and 900 per day. It records usage in `tiingo_ledger.json`, so restarts
 do not reset the limits. The ledger does not see CI usage.
 
+## Where to run
+
+Run every command from `~/Desktop/projs/fintel`. The Tiingo ledger and caches live in that
+checkout's `data/local/universe_history/`; another checkout would start its own ledger and
+overrun the quota. From elsewhere, pass `--data-dir` or export `FINTEL_UNIVERSE_DATA_DIR`
+in the shell (`.env` is read too late for it) to point at that same directory.
+
 ## Second pass: dead companies and living prices
 
 After the first delisted-only Tiingo download has finished. `.env` also supplies
@@ -60,19 +67,26 @@ table (all living companies from Tiingo) is no longer needed.
 ## Price sources
 
 `load_prices` reads delisted companies from Tiingo. Living companies are read from Yahoo
-(daily close and adjusted close from 2000, never before the entry's `first_price_date`),
-falling back to a Tiingo cache if there is no usable Yahoo series. `price_source(entry)` says
-which was used. The cross-check compares both on 60 living companies spread over size and
-decade of listing. A series disagrees if fewer than 98% of days are within 0.5% (as traded
-and split-adjusted) or a split date differs; the check fails if more than 5% of series
-disagree or fewer than half could be compared. It does not compare dividend adjustment.
+(from 2000, never before the entry's `first_price_date`), falling back to a Tiingo cache if
+there is no usable Yahoo series. `price_source(entry)` says which was used. `adjClose` is
+Yahoo's `Adj Close`, adjusted for splits and dividends like Tiingo's, so living and dead
+companies are both on a total-return basis. `config/policy.toml [history_start]` applies to
+both fetchers and to `load_prices`.
+
+The cross-check samples 60 living companies spread over size and decade of listing. A series
+agrees only if at least 98% of days are within 0.5% (as traded, split-adjusted and
+dividend-adjusted), at least 98% of 1-year and 3-year total returns are within 1% and 2%,
+neither source lacks more than 2% of the other's days, and split dates match. The check fails
+if more than 5% of compared series disagree or fewer than 90% of the sample can be compared.
 
 ## Alpha Vantage matches
 
-For companies with no ticker: the same normalized current name, or a former SEC name whose date
-span (plus 90 days) covers the delisting; a delisting date within 90 days of a
-Form 25 or the last float filing, and an IPO date no later than the first SEC year. A reused
-symbol, two fitting rows, or Tiingo dates that do not fit send it to review.
+For companies with no ticker: the same name apart from the legal form, or a former SEC name
+whose date span (plus 90 days) covers the delisting; a delisting date within 90 days of a
+Form 25 or the last float filing; and an IPO date no later than the first SEC year. These go
+to review: a merely similar name (Holdings, Group); a symbol that any other row of any asset
+type also uses; two fitting rows; Tiingo dates that do not fit; a delisting before the last
+float; and a symbol that differs from the cover page's.
 
 ## How tickers are matched
 

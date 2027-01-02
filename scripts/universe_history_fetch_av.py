@@ -32,14 +32,20 @@ def main() -> int:
         "--date", action="append", type=_date, help="list as of this day"
     )
     parser.add_argument("--refresh", action="store_true")
+    parser.add_argument(
+        "--data-dir",
+        type=Path,
+        help="default: FINTEL_UNIVERSE_DATA_DIR, else data/local here",
+    )
     args = parser.parse_args()
+    data_dir = args.data_dir or config.DATA_DIR
     load_dotenv(project_root / ".env")
     key = os.environ.get("FINTEL_ALPHAVANTAGE_KEY", "").strip()
     if not key:
         print("FINTEL_ALPHAVANTAGE_KEY not set")
         return 1
     failed = alphavantage.fetch(
-        [None, *(args.date or [])], key, config.DATA_DIR / "av", args.refresh
+        [None, *(args.date or [])], key, data_dir / "av", args.refresh
     )
     return 1 if failed else 0
 

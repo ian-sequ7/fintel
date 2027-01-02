@@ -63,12 +63,14 @@ def fetch(
 ) -> list[str]:
     """Download what is not cached. Returns the symbols that failed."""
     failed = []
-    for symbol, start, end, first_year, last_year in wanted:
+    for target in wanted:
+        symbol, start, end, _, last_year = target
         path = yahoo_path(data_dir, symbol, start)
         if path.exists() and not refresh:
             continue
         # `start` is the listing's first price date: nothing from before it is borrowed
-        since = max(start, config.YAHOO_START)
+        cut, first_year = prices.clipped(target)
+        since = max(cut, config.YAHOO_START)
         try:
             rows = to_rows(history(symbol, since), since)
         except Exception as e:  # yfinance raises many unrelated types

@@ -277,7 +277,7 @@ def match(
     overrides=None,
     evidence=None,
     as_of: dt.date | None = None,
-    av: dict | None = None,
+    av: alphavantage.Index | None = None,
 ) -> list[Match]:
     """Candidate matches, best first; empty if nothing fits."""
     as_of = as_of or max(x.end for rows in listings.values() for x in rows)
@@ -294,21 +294,17 @@ def match(
 
 
 def _alpha_vantage(
-    filer: Filer, listings, current: dict, events: dict, index: dict
+    filer: Filer, listings, current: dict, events: dict, hint: dict, index
 ) -> Match | None:
     """A delisted symbol that Alpha Vantage files under the same company name."""
     if filer.cik in current or not index:
         return None
     anchors = list(events.get("delistings", []))
-    filed = [f for f in filer.filed_dates if f]
-    anchors += filed[-1:]
-    rows = [
-        r
-        for r in alphavantage.candidates(
-            filer.name, filer.first_year, anchors, index, events.get("former_names", [])
-        )
-        if is_common(r.symbol)
-    ]
+    anchors += [f for f in filer.filed_dates if f][-1:]
+    found, exact = alphavantage.candidates(
+        filer.name, filer.first_year, anchors, index, events.get("former_names", [])
+    )
+    rows = [r for r in found if is_common(r.symbol)]
     if not rows:
         return None
     row = rows[0]
@@ -325,18 +321,25 @@ def _alpha_vantage(
         else Listing(row.symbol, row.exchange, row.ipo, row.delisted)
     )
     doubts = []
+    if not exact:
+        doubts.append("name only similar")
     if len(rows) > 1:
         doubts.append(f"{len(rows)} Alpha Vantage rows fit the name and dates")
-    same_symbol = {
-        r for group in index.values() for r in group if r.symbol == row.symbol
-    }
     reused_today = any(
         row.symbol == normalize_symbol(t) for ts in current.values() for t in ts
     )
-    if len(same_symbol) > 1 or len(tiingo) > 1 or reused_today:
+    if len(index.symbols[row.symbol]) > 1 or len(tiingo) > 1 or reused_today:
         doubts.append("reused symbol")
     if tiingo and len(fits) != 1:
         doubts.append("Tiingo's dates for the symbol do not fit")
+    if row.delisted.year < filer.last_year:
+        doubts.append("delisted before the last float")
+    cover = _primary(hint.get("cover_symbols", []))
+    if cover and row.symbol not in (
+        normalize_symbol(cover[0]),
+        normalize_symbol(cover[0]) + "Q",
+    ):
+        doubts.append(f"cover page names {normalize_symbol(cover[0])}")
     if doubts:
         return Match(listing, "av_delisted", REVIEW, "; ".join(doubts))
     return Match(
@@ -352,7 +355,7 @@ def _candidates(
     overrides: dict[int, str] | None = None,
     evidence: dict[int, dict] | None = None,
     as_of: dt.date | None = None,
-    av: dict | None = None,
+    av: alphavantage.Index | None = None,
 ) -> list[Match]:
     """Matches from each source in order, before the guards in match()."""
     if overrides and filer.cik in overrides:
@@ -383,7 +386,7 @@ def _candidates(
     renamed = _renamed(filer, listings, current, events, as_of)
     if renamed:
         return [renamed]
-    named = _alpha_vantage(filer, listings, current, events, av or {})
+    named = _alpha_vantage(filer, listings, current, events, hint, av)
     if named and (named.accepted or not weak):
         return [named]
     if weak:

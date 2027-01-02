@@ -89,6 +89,15 @@ def _status(
     return "ok" if ok else "mismatch"
 
 
+def clipped(target: Target) -> tuple[str, int]:
+    """(first date to request, first SEC year the series must cover) for one target."""
+    symbol, start, end, first_year, _ = target
+    cut = config.history_start(symbol, end)
+    if cut and cut > start:
+        return cut, max(first_year, int(cut[:4]))
+    return start, first_year
+
+
 def _span(entry: dict) -> tuple[int, int]:
     """SEC years the series must cover; partial coverage starts at the listing."""
     first = entry["first_year"]
@@ -159,13 +168,14 @@ def fetch(
             "requests": list(ledger["requests"]),
         }
         used.add(symbol)
+        since, first_needed = clipped((symbol, start, end, first_year, last_year))
         ledger["months"][month] = sorted(monthly | {symbol})
         ledger["requests"] = [t for t in ledger["requests"] if t > now() - 86400] + [
             now()
         ]
         _write_json(ledger_path, ledger)
         try:
-            rows = http_get(URL.format(symbol=symbol, start=start, end=end), key)
+            rows = http_get(URL.format(symbol=symbol, start=since, end=end), key)
             if not isinstance(rows, list):
                 raise BadBody
         except BadBody:
@@ -188,7 +198,7 @@ def fetch(
             failed.append(symbol)
             log(f"{symbol}: {type(e).__name__}, will retry next run")
             continue
-        status = _status(rows, start, end, first_year, last_year)
+        status = _status(rows, since, end, first_needed, last_year)
         _write_json(
             tiingo_path(data_dir, symbol, start), {"status": status, "rows": rows}
         )

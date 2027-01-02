@@ -27,18 +27,24 @@ def main() -> int:
     parser.add_argument(
         "--offline", action="store_true", help="compare cached series only"
     )
+    parser.add_argument(
+        "--data-dir",
+        type=Path,
+        help="default: FINTEL_UNIVERSE_DATA_DIR, else data/local here",
+    )
     args = parser.parse_args()
-    universe = json.loads((config.DATA_DIR / "universe.json").read_text())
+    data_dir = args.data_dir or config.DATA_DIR
+    universe = json.loads((data_dir / "universe.json").read_text())
     sampled = crosscheck.sample(universe, args.sample)
     if not args.offline:
         load_dotenv(project_root / ".env")
         log = lambda m: print(m, flush=True)  # noqa: E731
-        yahoo.fetch(sampled, log=log)
+        yahoo.fetch(sampled, data_dir, log=log)
         # delisted symbols first: they have no other source
         wanted = prices.targets(universe, delisted_only=True) + sampled
-        prices.fetch(wanted, prices.key_from_env(), log=log)
-    report = crosscheck.run(config.DATA_DIR, sampled)
-    write_atomic(config.DATA_DIR / "crosscheck.json", json.dumps(report, indent=1))
+        prices.fetch(wanted, prices.key_from_env(), data_dir, log=log)
+    report = crosscheck.run(data_dir, sampled)
+    write_atomic(data_dir / "crosscheck.json", json.dumps(report, indent=1))
     print(crosscheck.summarize(report))
     return 0 if report["passed"] else 1
 

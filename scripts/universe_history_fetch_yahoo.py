@@ -20,12 +20,18 @@ from universe_history import config, yahoo  # noqa: E402
 def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--refresh", action="store_true")
+    parser.add_argument(
+        "--data-dir",
+        type=Path,
+        help="default: FINTEL_UNIVERSE_DATA_DIR, else data/local here",
+    )
     args = parser.parse_args()
-    universe = json.loads((config.DATA_DIR / "universe.json").read_text())
+    data_dir = args.data_dir or config.DATA_DIR
+    universe = json.loads((data_dir / "universe.json").read_text())
     wanted = yahoo.living(universe)
     print(f"Living companies with a ticker: {len(wanted)}")
     failed = yahoo.fetch(
-        wanted, refresh=args.refresh, log=lambda m: print(m, flush=True)
+        wanted, data_dir, refresh=args.refresh, log=lambda m: print(m, flush=True)
     )
     print(f"Failed (rerun to retry): {len(failed)} {' '.join(failed)}")
     return 1 if failed else 0

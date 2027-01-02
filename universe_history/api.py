@@ -99,8 +99,9 @@ def load_prices(
     cached = json.loads(path.read_text())
     if cached["status"] != "ok":
         return []
+    cut = config.history_start(entry.ticker, entry.last_price_date.isoformat())
     return [
         (dt.date.fromisoformat(r["date"][:10]), float(r["adjClose"]))
         for r in cached["rows"]
-        if r.get("adjClose") is not None
+        if r.get("adjClose") is not None and (not cut or r["date"][:10] >= cut)
     ]

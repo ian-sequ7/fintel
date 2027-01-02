@@ -8,6 +8,7 @@ ticker hints from the last filing of large filers the current ticker file cannot
 Resumable: cached files are not downloaded again (--refresh re-downloads the lists).
 """
 
+import argparse
 import datetime as dt
 import http.client
 import json
@@ -146,9 +147,17 @@ def _download_evidence(
 
 def main() -> int:
     load_dotenv(project_root / ".env")
-    refresh = "--refresh" in sys.argv
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--refresh", action="store_true")
+    parser.add_argument(
+        "--data-dir",
+        type=Path,
+        help="default: FINTEL_UNIVERSE_DATA_DIR, else data/local here",
+    )
+    args = parser.parse_args()
+    refresh = args.refresh
     sec_facts._contact()  # fail before any download if the contact is missing
-    data_dir = config.DATA_DIR
+    data_dir = args.data_dir or config.DATA_DIR
     data_dir.mkdir(parents=True, exist_ok=True)
 
     bad_frames = _download_frames(data_dir / "frames", frames.FRAME_URL, refresh)

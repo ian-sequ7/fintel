@@ -32,15 +32,21 @@ def main() -> int:
         help="delisted companies first, then only the N cross-check names among living ones",
     )
     parser.add_argument("--dry-run", action="store_true", help="count only, no network")
+    parser.add_argument(
+        "--data-dir",
+        type=Path,
+        help="default: FINTEL_UNIVERSE_DATA_DIR, else data/local here",
+    )
     args = parser.parse_args()
+    data_dir = args.data_dir or config.DATA_DIR
     args.max_symbols = min(args.max_symbols, config.PLAN_SYMBOLS)
-    universe = json.loads((config.DATA_DIR / "universe.json").read_text())
+    universe = json.loads((data_dir / "universe.json").read_text())
     if args.living_sample:
         wanted = prices.targets(universe, delisted_only=True)
         wanted += crosscheck.sample(universe, args.living_sample)
     else:
         wanted = prices.targets(universe, args.delisted_only)
-    todo = prices.pending(config.DATA_DIR, wanted)
+    todo = prices.pending(data_dir, wanted)
     run = min(len(todo), args.max_symbols)
     print(
         f"Symbols: {len(wanted)} wanted, {len(wanted) - len(todo)} cached, {len(todo)} left; "
@@ -52,6 +58,7 @@ def main() -> int:
     prices.fetch(
         wanted,
         prices.key_from_env(),
+        data_dir=data_dir,
         max_symbols=args.max_symbols,
         log=lambda m: print(m, flush=True),
     )

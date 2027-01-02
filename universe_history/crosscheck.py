@@ -36,9 +36,8 @@ def _series(path: Path) -> list[dict] | None:
     return cached["rows"] if cached["status"] == "ok" else None
 
 
-def _split_adjusted(rows: dict[str, dict], days: list[str]) -> tuple[list, list, set]:
-    """(as-traded closes, closes adjusted for splits within `days`, split dates)."""
-    raw = [rows[d]["close"] for d in days]
+def _split_adjusted(rows: dict[str, dict], days: list[str]) -> tuple[list, set]:
+    """(closes adjusted for splits within `days`, split dates)."""
     adjusted, later, splits = [], 1.0, set()
     for d in reversed(days):
         adjusted.append(rows[d]["close"] / later)
@@ -46,7 +45,7 @@ def _split_adjusted(rows: dict[str, dict], days: list[str]) -> tuple[list, list,
         if factor != 1.0:
             splits.add(d)
             later *= factor
-    return raw, adjusted[::-1], splits
+    return adjusted[::-1], splits
 
 
 def _share(a: list[float], b: list[float]) -> float:
@@ -56,29 +55,71 @@ def _share(a: list[float], b: list[float]) -> float:
     return close / len(a)
 
 
+def _return_share(
+    a: list[float], b: list[float], window: int, tolerance: float
+) -> float | None:
+    """Share of rolling windows whose total returns agree; None if the series are too short."""
+    gaps = [
+        abs((a[i + window] / a[i]) / (b[i + window] / b[i]) - 1)
+        for i in range(len(a) - window)
+    ]
+    return sum(g <= tolerance for g in gaps) / len(gaps) if gaps else None
+
+
 def compare(yahoo_rows: list[dict], tiingo_rows: list[dict]) -> dict:
-    y = {r["date"][:10]: r for r in yahoo_rows}
-    t = {r["date"][:10]: r for r in tiingo_rows if r.get("close") is not None}
-    days = sorted(set(y) & set(t))
-    if len(days) < config.CROSSCHECK_MIN_DAYS:
-        return {
-            "days": len(days),
-            "raw_share": 0.0,
-            "adjusted_share": 0.0,
-            "split_mismatches": [],
-            "ok": False,
+    y, t = (
+        {
+            r["date"][:10]: r
+            for r in rows
+            if r.get("close") is not None and r.get("adjClose") is not None
         }
-    y_raw, y_adj, y_splits = _split_adjusted(y, days)
-    t_raw, t_adj, t_splits = _split_adjusted(t, days)
+        for rows in (yahoo_rows, tiingo_rows)
+    )
     result = {
-        "days": len(days),
-        "raw_share": _share(y_raw, t_raw),
-        "adjusted_share": _share(y_adj, t_adj),
-        "split_mismatches": sorted(y_splits ^ t_splits),
+        "days": 0,
+        "raw_share": 0.0,
+        "adjusted_share": 0.0,
+        "adj_share": 0.0,
+        "return_shares": {},
+        "missing_yahoo": 1.0,
+        "missing_tiingo": 1.0,
+        "split_mismatches": [],
+        "ok": False,
     }
+    if not y or not t:
+        return result
+    first, last = max(min(y), min(t)), min(max(y), max(t))
+    y_days, t_days = ({d for d in rows if first <= d <= last} for rows in (y, t))
+    days = sorted(y_days & t_days)
+    result["days"] = len(days)
+    if len(days) < config.CROSSCHECK_MIN_DAYS:
+        return result
+    y_split, y_splits = _split_adjusted(y, days)
+    t_split, t_splits = _split_adjusted(t, days)
+    y_adj, t_adj = ([rows[d]["adjClose"] for d in days] for rows in (y, t))
+    returns = {
+        str(w): _return_share(y_adj, t_adj, w, tol)
+        for w, tol in config.CROSSCHECK_RETURNS.items()
+    }
+    result.update(
+        raw_share=_share([y[d]["close"] for d in days], [t[d]["close"] for d in days]),
+        adjusted_share=_share(y_split, t_split),
+        adj_share=_share(y_adj, t_adj),
+        return_shares={w: s for w, s in returns.items() if s is not None},
+        missing_yahoo=len(t_days - y_days) / len(t_days),
+        missing_tiingo=len(y_days - t_days) / len(y_days),
+        split_mismatches=sorted(y_splits ^ t_splits),
+    )
+    shares = [
+        result["raw_share"],
+        result["adjusted_share"],
+        result["adj_share"],
+        *result["return_shares"].values(),
+    ]
     result["ok"] = (
-        min(result["raw_share"], result["adjusted_share"])
-        >= config.CROSSCHECK_SERIES_MIN_SHARE
+        min(shares) >= config.CROSSCHECK_SERIES_MIN_SHARE
+        and max(result["missing_yahoo"], result["missing_tiingo"])
+        <= config.CROSSCHECK_MAX_MISSING
         and not result["split_mismatches"]
     )
     return result
@@ -127,8 +168,10 @@ def summarize(report: dict) -> str:
     for symbol in report["disagree"]:
         r = results[symbol]
         lines.append(
-            f"  DISAGREE {symbol}: close {r['raw_share']:.1%}, adjusted {r['adjusted_share']:.1%}, "
-            f"split date mismatches {r['split_mismatches'][:5]}, days {r['days']}"
+            f"  DISAGREE {symbol}: close {r['raw_share']:.1%}, split-adjusted "
+            f"{r['adjusted_share']:.1%}, dividend-adjusted {r['adj_share']:.1%}, returns "
+            f"{r['return_shares']}, missing days Yahoo {r['missing_yahoo']:.1%} / Tiingo "
+            f"{r['missing_tiingo']:.1%}, split date mismatches {r['split_mismatches'][:5]}"
         )
     if report["missing"]:
         lines.append(f"Not comparable: {' '.join(report['missing'])}")
