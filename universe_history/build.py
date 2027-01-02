@@ -10,7 +10,7 @@ from collections import Counter
 from dataclasses import replace
 from pathlib import Path
 
-from . import alphavantage, bridge, config, sources, yahoo
+from . import alphavantage, bridge, config, reconcile, sources, yahoo
 from .files import write_atomic
 from .frames import load_assets, load_filers, prefilter
 
@@ -117,14 +117,23 @@ def build(
                 )
             review.append(row)
 
+    warnings = []
+    if evidence and not any("former_names" in e for e in evidence.values()):
+        warnings.append(
+            "no cached submission has former_names: run scripts/universe_history_fetch_frames.py, "
+            "or renamed companies cannot match Alpha Vantage"
+        )
+    yahoo.prune(data_dir, records)
+    rejected = reconcile.apply(records, data_dir)
     result = {
+        "warnings": warnings,
+        "rejected_after_fetch": rejected,
         "built": dt.date.today().isoformat(),
         "tiingo_as_of": as_of.isoformat(),
         "threshold": threshold,
         "unit_errors_dropped": dropped,
         "entries": records,
     }
-    yahoo.prune(data_dir, records)
     write_atomic(data_dir / "universe.json", json.dumps(result, indent=1))
     buf = io.StringIO()
     w = csv.DictWriter(buf, REVIEW_COLUMNS)
@@ -215,4 +224,9 @@ def summarize(result: dict) -> str:
         f"Symbols that will use Tiingo quota: {len(symbols)} "
         f"({len(dead_symbols)} delisted)"
     )
+    if result.get("rejected_after_fetch"):
+        lines.append(
+            f"Unmatched because every fetched series was rejected: {result['rejected_after_fetch']}"
+        )
+    lines += [f"WARNING: {w}" for w in result.get("warnings", [])]
     return "\n".join(lines)

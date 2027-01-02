@@ -17,7 +17,7 @@ sys.path.insert(0, str(project_root))
 
 from dotenv import load_dotenv  # noqa: E402
 
-from universe_history import config, crosscheck, prices, yahoo  # noqa: E402
+from universe_history import config, crosscheck, prices, reconcile, yahoo  # noqa: E402
 from universe_history.files import write_atomic  # noqa: E402
 
 
@@ -46,6 +46,7 @@ def main() -> int:
     report = crosscheck.run(data_dir, sampled)
     write_atomic(data_dir / "crosscheck.json", json.dumps(report, indent=1))
     print(crosscheck.summarize(report))
+    reconcile.reconcile(data_dir)
     return 0 if report["passed"] else 1
 
 

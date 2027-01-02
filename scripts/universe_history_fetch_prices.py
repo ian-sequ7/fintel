@@ -18,7 +18,7 @@ sys.path.insert(0, str(project_root))
 
 from dotenv import load_dotenv  # noqa: E402
 
-from universe_history import config, crosscheck, prices  # noqa: E402
+from universe_history import config, crosscheck, prices, reconcile  # noqa: E402
 
 
 def main() -> int:
@@ -62,6 +62,7 @@ def main() -> int:
         max_symbols=args.max_symbols,
         log=lambda m: print(m, flush=True),
     )
+    print(f"Unmatched after fetch (rejected series): {reconcile.reconcile(data_dir)}")
     return 0
 
 

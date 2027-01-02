@@ -14,7 +14,7 @@ from pathlib import Path
 project_root = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(project_root))
 
-from universe_history import config, yahoo  # noqa: E402
+from universe_history import config, reconcile, yahoo  # noqa: E402
 
 
 def main() -> int:
@@ -33,6 +33,7 @@ def main() -> int:
     failed = yahoo.fetch(
         wanted, data_dir, refresh=args.refresh, log=lambda m: print(m, flush=True)
     )
+    print(f"Unmatched after fetch (rejected series): {reconcile.reconcile(data_dir)}")
     print(f"Failed (rerun to retry): {len(failed)} {' '.join(failed)}")
     return 1 if failed else 0
 

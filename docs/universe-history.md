@@ -54,13 +54,18 @@ After the first delisted-only Tiingo download has finished. `.env` also supplies
 
 | Step | Command | Quota |
 |---|---|---|
-| A | `.venv/bin/python scripts/universe_history_fetch_av.py` | 1 Alpha Vantage request |
-| B | `.venv/bin/python scripts/universe_history_build.py` | none |
-| C | `.venv/bin/python scripts/universe_history_fetch_prices.py --delisted-only` | Tiingo, new dead matches only |
-| D | `.venv/bin/python scripts/universe_history_crosscheck.py` | Tiingo, up to 60 symbols (about 1.5 h) |
-| E | `.venv/bin/python scripts/universe_history_fetch_yahoo.py` | Yahoo, no key (about 20 min, estimate) |
+| 1 | `.venv/bin/python scripts/universe_history_fetch_frames.py` | SEC only; adds former names to cached submissions |
+| 2 | `.venv/bin/python scripts/universe_history_fetch_av.py` | 1 Alpha Vantage request |
+| 3 | `.venv/bin/python scripts/universe_history_build.py` | none; warns if step 1 was skipped |
+| 4 | `.venv/bin/python scripts/universe_history_fetch_prices.py --delisted-only` | Tiingo, new dead matches only |
+| 5 | `.venv/bin/python scripts/universe_history_crosscheck.py` | Tiingo, up to 60 symbols (about 1.5 h) |
+| 6 | `.venv/bin/python scripts/universe_history_fetch_yahoo.py` | Yahoo, no key (about 20 min, estimate) |
 
-`fetch_prices.py --living-sample 60` does the Tiingo half of step D on its own: delisted
+After each fetch, an entry whose every downloaded series was rejected is unmatched in
+`universe.json` (`rejected_ticker`, `rejected_because`). Delete its price file and rebuild to
+retry.
+
+`fetch_prices.py --living-sample 60` does the Tiingo half of step 5 on its own: delisted
 companies first, then the sample. With Yahoo covering living companies, step 6 of the first
 table (all living companies from Tiingo) is no longer needed.
 
