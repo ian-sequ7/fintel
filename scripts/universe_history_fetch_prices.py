@@ -18,18 +18,28 @@ sys.path.insert(0, str(project_root))
 
 from dotenv import load_dotenv  # noqa: E402
 
-from universe_history import config, prices  # noqa: E402
+from universe_history import config, crosscheck, prices  # noqa: E402
 
 
 def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--max-symbols", type=int, default=config.MAX_SYMBOLS)
     parser.add_argument("--delisted-only", action="store_true")
+    parser.add_argument(
+        "--living-sample",
+        type=int,
+        metavar="N",
+        help="delisted companies first, then only the N cross-check names among living ones",
+    )
     parser.add_argument("--dry-run", action="store_true", help="count only, no network")
     args = parser.parse_args()
     args.max_symbols = min(args.max_symbols, config.PLAN_SYMBOLS)
     universe = json.loads((config.DATA_DIR / "universe.json").read_text())
-    wanted = prices.targets(universe, args.delisted_only)
+    if args.living_sample:
+        wanted = prices.targets(universe, delisted_only=True)
+        wanted += crosscheck.sample(universe, args.living_sample)
+    else:
+        wanted = prices.targets(universe, args.delisted_only)
     todo = prices.pending(config.DATA_DIR, wanted)
     run = min(len(todo), args.max_symbols)
     print(

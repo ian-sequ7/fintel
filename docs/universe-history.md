@@ -40,6 +40,39 @@ per calendar month (the free plan allows 500, and the refresh CI shares the key;
 requests per hour and 900 per day. It records usage in `tiingo_ledger.json`, so restarts
 do not reset the limits. The ledger does not see CI usage.
 
+## Second pass: dead companies and living prices
+
+After the first delisted-only Tiingo download has finished. `.env` also supplies
+`FINTEL_ALPHAVANTAGE_KEY`.
+
+| Step | Command | Quota |
+|---|---|---|
+| A | `.venv/bin/python scripts/universe_history_fetch_av.py` | 1 Alpha Vantage request |
+| B | `.venv/bin/python scripts/universe_history_build.py` | none |
+| C | `.venv/bin/python scripts/universe_history_fetch_prices.py --delisted-only` | Tiingo, new dead matches only |
+| D | `.venv/bin/python scripts/universe_history_crosscheck.py` | Tiingo, up to 60 symbols (about 1.5 h) |
+| E | `.venv/bin/python scripts/universe_history_fetch_yahoo.py` | Yahoo, no key (about 20 min, estimate) |
+
+`fetch_prices.py --living-sample 60` does the Tiingo half of step D on its own: delisted
+companies first, then the sample. With Yahoo covering living companies, step 6 of the first
+table (all living companies from Tiingo) is no longer needed.
+
+## Price sources
+
+`load_prices` reads delisted companies from Tiingo. Living companies are read from Yahoo
+(daily close and adjusted close from 2000, never before the entry's `first_price_date`),
+falling back to a Tiingo cache if there is no usable Yahoo series. `price_source(entry)` says
+which was used. The cross-check compares both on 60 living companies spread over size and
+decade of listing. A series disagrees if fewer than 98% of days are within 0.5% (as traded
+and split-adjusted) or a split date differs; the check fails if more than 5% of series
+disagree or fewer than half could be compared. It does not compare dividend adjustment.
+
+## Alpha Vantage matches
+
+For companies with no ticker: the same normalized name, a delisting date within 90 days of a
+Form 25 or the last float filing, and an IPO date no later than the first SEC year. A reused
+symbol, two fitting rows, or Tiingo dates that do not fit send it to review.
+
 ## How tickers are matched
 
 In order: `overrides.csv`; SEC `company_tickers.json` (current); `dei:TradingSymbol` on the

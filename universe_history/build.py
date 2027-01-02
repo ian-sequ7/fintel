@@ -10,7 +10,7 @@ from collections import Counter
 from dataclasses import replace
 from pathlib import Path
 
-from . import bridge, config, sources
+from . import alphavantage, bridge, config, sources, yahoo
 from .files import write_atomic
 from .frames import load_assets, load_filers, prefilter
 
@@ -46,10 +46,13 @@ def build(
 
     records, review = [], []
     large = sorted(prefilter(filers, threshold), key=lambda x: -max(x.floats.values()))
+    av = alphavantage.by_name(alphavantage.load_rows(data_dir / "av"))
+    for f in large:
+        f.filed_dates = sorted(d for _, accn, _ in f.facts if (d := filed.get(accn)))
     funds = {c for c, e in evidence.items() if e["sic"] == config.COMMODITY_FUND_SIC}
     large = [f for f in large if f.cik not in funds]
     matched = {
-        f.cik: bridge.match(f, listings, current, hints, overrides, evidence, as_of)
+        f.cik: bridge.match(f, listings, current, hints, overrides, evidence, as_of, av)
         for f in large
     }
     _demote_shared_prefix(matched, hints)
@@ -77,6 +80,11 @@ def build(
                 "first_year": f.first_year,
                 "last_year": f.last_year,
                 "partial_coverage": ok and best.partial,
+                "price_source": None
+                if not ok
+                else "tiingo"
+                if (as_of - listing.end).days > config.DELISTED_AFTER_DAYS
+                else "yahoo",
                 "rescaled": [{"end": end, "as_filed": v} for end, v in f.rescaled],
                 "later_checked": f.later_checked,
                 "facts": [
@@ -116,6 +124,7 @@ def build(
         "unit_errors_dropped": dropped,
         "entries": records,
     }
+    yahoo.prune(data_dir, records)
     write_atomic(data_dir / "universe.json", json.dumps(result, indent=1))
     buf = io.StringIO()
     w = csv.DictWriter(buf, REVIEW_COLUMNS)

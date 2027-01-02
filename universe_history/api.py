@@ -73,6 +73,20 @@ def large_universe(
     ]
 
 
+def price_source(entry: Entry, data_dir: Path = config.DATA_DIR) -> str | None:
+    """ "yahoo" or "tiingo": where load_prices reads this entry from; None without a series.
+
+    Delisted companies are read from Tiingo, living ones from Yahoo. A living company with no
+    usable Yahoo cache falls back to a Tiingo one.
+    """
+    if not entry.ticker:
+        return None
+    path = price_path(data_dir, entry.ticker, entry.first_price_date.isoformat())
+    if not path.exists() or json.loads(path.read_text())["status"] != "ok":
+        return None
+    return "yahoo" if path.parent.name == "prices_yahoo" else "tiingo"
+
+
 def load_prices(
     entry: Entry, data_dir: Path = config.DATA_DIR
 ) -> list[tuple[dt.date, float]]:

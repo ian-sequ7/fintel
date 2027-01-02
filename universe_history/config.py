@@ -46,3 +46,19 @@ RENAME_DAYS = (
 COMMODITY_FUND_SIC = (
     "6221"  # gold, bitcoin and commodity trusts file 10-Ks; not companies
 )
+
+# Alpha Vantage LISTING_STATUS (free tier, about 25 requests a day).
+AV_MAX_REQUESTS = 10
+AV_DELIST_DAYS = 90  # delisting date vs the Form 25 or last float filing date
+
+# Yahoo prices for companies that are still listed.
+YAHOO_START = "2000-01-01"
+YAHOO_PAUSE = 0.5  # seconds between symbols
+
+# Yahoo vs Tiingo cross-check, set before any comparison was run.
+CROSSCHECK_SAMPLE = 60
+CROSSCHECK_PRICE_TOLERANCE = 0.005  # a day agrees when the closes are within 0.5%
+CROSSCHECK_SERIES_MIN_SHARE = 0.98  # share of agreeing days for a series to agree
+CROSSCHECK_MIN_DAYS = 250
+CROSSCHECK_MAX_BAD_SERIES = 0.05  # share of compared series allowed to disagree
+CROSSCHECK_MIN_COMPARED = 0.5  # share of the sample that must be comparable

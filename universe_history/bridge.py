@@ -16,7 +16,7 @@ from dataclasses import dataclass, replace
 from difflib import SequenceMatcher
 from pathlib import Path
 
-from . import config
+from . import alphavantage, config
 from .frames import Filer
 
 TIINGO_LIST_URL = "https://apimedia.tiingo.com/docs/tiingo/daily/supported_tickers.zip"
@@ -170,7 +170,7 @@ def _served_by_another(listing: Listing, listings) -> bool:
     margin = dt.timedelta(days=config.DELISTED_AFTER_DAYS)
     return any(
         x.start <= listing.end and x.end > listing.end + margin
-        for x in listings[listing.symbol]
+        for x in listings.get(listing.symbol, [])
     )
 
 
@@ -277,10 +277,11 @@ def match(
     overrides=None,
     evidence=None,
     as_of: dt.date | None = None,
+    av: dict | None = None,
 ) -> list[Match]:
     """Candidate matches, best first; empty if nothing fits."""
     as_of = as_of or max(x.end for rows in listings.values() for x in rows)
-    found = _candidates(filer, listings, current, hints, overrides, evidence, as_of)
+    found = _candidates(filer, listings, current, hints, overrides, evidence, as_of, av)
     if not found or not found[0].accepted or found[0].source == "override":
         return found
     if filer.cik in config.TRACKING_STOCK_CIKS:
@@ -292,6 +293,55 @@ def match(
     return [replace(found[0], confidence=REVIEW, note=note)]
 
 
+def _alpha_vantage(
+    filer: Filer, listings, current: dict, events: dict, index: dict
+) -> Match | None:
+    """A delisted symbol that Alpha Vantage files under the same company name."""
+    if filer.cik in current or not index:
+        return None
+    anchors = list(events.get("delistings", []))
+    filed = [f for f in filer.filed_dates if f]
+    anchors += filed[-1:]
+    rows = [
+        r
+        for r in alphavantage.candidates(filer.name, filer.first_year, anchors, index)
+        if is_common(r.symbol)
+    ]
+    if not rows:
+        return None
+    row = rows[0]
+    tiingo = listings.get(row.symbol, [])
+    fits = [
+        x
+        for x in tiingo
+        if dates_fit(x, filer)
+        and _near(x.end, [row.delisted.isoformat()], config.AV_DELIST_DAYS)
+    ]
+    listing = (
+        fits[0]
+        if len(fits) == 1
+        else Listing(row.symbol, row.exchange, row.ipo, row.delisted)
+    )
+    doubts = []
+    if len(rows) > 1:
+        doubts.append(f"{len(rows)} Alpha Vantage rows fit the name and dates")
+    same_symbol = {
+        r for group in index.values() for r in group if r.symbol == row.symbol
+    }
+    reused_today = any(
+        row.symbol == normalize_symbol(t) for ts in current.values() for t in ts
+    )
+    if len(same_symbol) > 1 or len(tiingo) > 1 or reused_today:
+        doubts.append("reused symbol")
+    if tiingo and len(fits) != 1:
+        doubts.append("Tiingo's dates for the symbol do not fit")
+    if doubts:
+        return Match(listing, "av_delisted", REVIEW, "; ".join(doubts))
+    return Match(
+        listing, "av_delisted", DATED, f"Alpha Vantage name, delisted {row.delisted}"
+    )
+
+
 def _candidates(
     filer: Filer,
     listings,
@@ -300,6 +350,7 @@ def _candidates(
     overrides: dict[int, str] | None = None,
     evidence: dict[int, dict] | None = None,
     as_of: dt.date | None = None,
+    av: dict | None = None,
 ) -> list[Match]:
     """Matches from each source in order, before the guards in match()."""
     if overrides and filer.cik in overrides:
@@ -330,6 +381,9 @@ def _candidates(
     renamed = _renamed(filer, listings, current, events, as_of)
     if renamed:
         return [renamed]
+    named = _alpha_vantage(filer, listings, current, events, av or {})
+    if named and (named.accepted or not weak):
+        return [named]
     if weak:
         return [weak]
     guesses = name_guesses(filer, listings, limit=None)

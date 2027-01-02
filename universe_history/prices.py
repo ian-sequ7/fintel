@@ -36,9 +36,17 @@ class HttpFailure(Exception):
         self.code = code
 
 
-def price_path(data_dir: Path, symbol: str, start: str) -> Path:
+def tiingo_path(data_dir: Path, symbol: str, start: str) -> Path:
     # The start date keeps two companies that used one ticker apart.
     return data_dir / "prices" / f"{symbol}_{start}.json"
+
+
+def price_path(data_dir: Path, symbol: str, start: str) -> Path:
+    """The series that is read: a usable Yahoo cache (living companies only), else Tiingo."""
+    yahoo = data_dir / "prices_yahoo" / f"{symbol}_{start}.json"
+    if yahoo.exists() and json.loads(yahoo.read_text())["status"] == "ok":
+        return yahoo
+    return tiingo_path(data_dir, symbol, start)
 
 
 def _http_get(url: str, key: str) -> list[dict]:
@@ -105,7 +113,7 @@ def targets(universe: dict, delisted_only: bool = False) -> list[Target]:
 
 
 def pending(data_dir: Path, wanted: list[Target]) -> list[Target]:
-    return [t for t in wanted if not price_path(data_dir, t[0], t[1]).exists()]
+    return [t for t in wanted if not tiingo_path(data_dir, t[0], t[1]).exists()]
 
 
 def fetch(
@@ -182,7 +190,7 @@ def fetch(
             continue
         status = _status(rows, start, end, first_year, last_year)
         _write_json(
-            price_path(data_dir, symbol, start), {"status": status, "rows": rows}
+            tiingo_path(data_dir, symbol, start), {"status": status, "rows": rows}
         )
         fetched += 1
         log(f"{symbol} {start}..{end}: {status}, {len(rows)} rows")
