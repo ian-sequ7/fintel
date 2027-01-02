@@ -1,9 +1,10 @@
 """
 Run the stage 1 backtest.
 
-    .venv/bin/python -m backtest.run [--out <dir>] [--facts-dir <dir>] [--years 2012-2024]
+    .venv/bin/python -m backtest.run [--universe stage1|stage2] [--out <dir>] [--facts-dir <dir>] [--years 2012-2024]
 
-Output goes to data/local/backtest/stage1 (gitignored) unless --out says otherwise.
+Output goes to data/local/backtest/stage1 (gitignored) unless --out says otherwise. --universe stage2
+is the pre-registered survivorship-free run (backtest.stage2), with its own default directories.
 """
 
 from __future__ import annotations
@@ -16,9 +17,9 @@ from pathlib import Path
 import pandas as pd
 
 from adapters import sec_facts as sf
-from backtest import delisting, outcomes, prices, report, rules
+from backtest import delisting, outcomes, pins, prices, report, rules
 from backtest.pit import SHARE_SOURCES, pit_facts, shares_outstanding
-from domain.policy_screen import load_config
+from domain.policy_screen import NA, UNKNOWN, load_config
 
 ROOT = Path(__file__).resolve().parent.parent
 UNIVERSE = ROOT / "config" / "universe.json"
@@ -41,10 +42,23 @@ def load_facts(facts_dir: Path, cik: int) -> dict | None:
     return merged
 
 
+def _uncapped(row: dict) -> dict:
+    """The fields that need a market cap, when it cannot be computed."""
+    yield_status = row["G4_yield4"] if row["G4_yield4"] == NA else UNKNOWN
+    return {"D1": UNKNOWN, "G4_yield4": yield_status, "fcf_sbc_yield": None}
+
+
 def company_rows(
-    company: dict, facts: dict, px: dict[str, pd.DataFrame], years: list[int], cfg: dict, log: list[dict]
+    company: dict,
+    facts: dict,
+    px: dict[str, pd.DataFrame],
+    years: list[int],
+    cfg: dict,
+    log: list[dict],
+    keep_uncapped: bool = False,
 ) -> list[dict]:
-    """One row per year-end at which the company was in the universe."""
+    """One row per year-end at which the company was in the universe. `keep_uncapped` (Stage 2)
+    keeps a priced name whose market cap cannot be computed, with D1 UNKNOWN."""
     ticker = company["ticker"]
 
     def note(kind: str, year: int | None, reason: str) -> None:
@@ -58,7 +72,8 @@ def company_rows(
     market = px["adj"][BENCHMARK].dropna() if BENCHMARK in px["adj"] else None
     haircut = 0.0
     if market is not None and outcomes.ended(adj, market):
-        gone = delisting.classify(ticker, adj, close, company.get("final_symbol"), company.get("exchange"))
+        original = company.get("original_symbol", ticker)
+        gone = delisting.classify(original, adj, close, company.get("final_symbol"), company.get("exchange"))
         haircut = gone.haircut()
         note("delisted", None, f"{gone.kind}: {gone.evidence}; last {gone.last_date} at {gone.last_price:g}")
     rows = []
@@ -66,28 +81,37 @@ def company_rows(
         as_of = dt.date(year, 12, 31)
         cut = pd.Timestamp(as_of)
         hist, raw = adj[:cut], close[:cut]
-        if raw.empty or (cut - raw.index[-1]).days > PRICE_MAX_GAP_DAYS:
+        priced = hist if keep_uncapped else raw
+        if priced.empty or (cut - priced.index[-1]).days > PRICE_MAX_GAP_DAYS:
             note("excluded", year, "no price at year-end (not listed yet)")
             continue
         pit = pit_facts(facts, as_of)
         shares = shares_outstanding(pit, as_of)
+        cap = None
         if shares is None:
-            filed = pit["facts"].get("us-gaap")
-            note("excluded", year, report.NO_SHARES if filed else "no filings under this CIK yet (new or reorganized registrant)")
-            continue
-        count, count_date, source = shares
-        # Yahoo's close is adjusted for every later split; undo those made after the count date.
-        cap = float(raw.iloc[-1]) * count * sf.split_factor(count_date, "9999-12-31", splits)
-        if source != ":".join(SHARE_SOURCES[0]):
-            note("fallback", year, f"share count from {source}")
-        if cap < MIN_CAP:
+            if not keep_uncapped:
+                filed = pit["facts"].get("us-gaap")
+                note("excluded", year, report.NO_SHARES if filed else "no filings under this CIK yet (new or reorganized registrant)")
+                continue
+        elif not raw.empty and (cut - raw.index[-1]).days <= PRICE_MAX_GAP_DAYS:
+            count, count_date, source = shares
+            # Yahoo's close is adjusted for every later split; undo those made after the count date.
+            cap = float(raw.iloc[-1]) * count * sf.split_factor(count_date, "9999-12-31", splits)
+            if source != ":".join(SHARE_SOURCES[0]):
+                note("fallback", year, f"share count from {source}")
+        if cap is not None and cap < MIN_CAP:
             note("excluded", year, "market cap below $10B")
             continue
+        if cap is None:
+            note("cap_unknown", year, "market cap cannot be computed: D1 UNKNOWN")
+        cap = float("nan") if cap is None else cap
         row = rules.evaluate(
             ticker, pit, company["cik"], as_of,
             list(zip(hist.index.to_pydatetime(), hist.tolist())),
             cap, [(d, r) for d, r in splits if d <= as_of.isoformat()], company.get("sector"), cfg,
         )  # fmt: skip
+        if pd.isna(cap):
+            row |= _uncapped(row)
         row |= {"ticker": ticker, "year": year, "market_cap": cap}
         for h in outcomes.HORIZONS:
             row[f"ret_{h}y"] = outcomes.forward_return(adj, year, h, market, haircut)
@@ -179,15 +203,27 @@ def run(out: Path, facts_dir: Path, years: list[int]) -> None:
 
 def main(argv: list[str] | None = None) -> None:
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    ap.add_argument("--out", type=Path, default=DEFAULT_OUT)
-    ap.add_argument("--facts-dir", type=Path, default=sf.CACHE_DIR)
+    ap.add_argument("--universe", choices=("stage1", "stage2"), default="stage1")
+    ap.add_argument("--out", type=Path)
+    ap.add_argument("--facts-dir", type=Path)
     ap.add_argument("--years", default="2012-2024")
     a = ap.parse_args(argv)
-    out = a.out.expanduser().resolve()
+    if a.universe == "stage2":
+        from backtest import stage2  # it imports this module
+
+        default_out, default_facts = stage2.OUT, stage2.FACTS_DIR
+    else:
+        default_out, default_facts = DEFAULT_OUT, sf.CACHE_DIR
+    out = (a.out or default_out).expanduser().resolve()
+    facts_dir = (a.facts_dir or default_facts).expanduser()
     if out.is_relative_to(ROOT) and not out.is_relative_to(LOCAL):
         ap.error("inside the repository --out must be under data/local/: results contain vendor-derived data")
+    if a.universe == "stage2":
+        stage2.build_panel(out, facts_dir)  # years are pre-registered
+        pins.write(out, facts_dir, price_dir=stage2.vendor_dir(out), universe_dir=stage2.UNIVERSE_DIR)
+        return
     first, last = (int(y) for y in a.years.split("-"))
-    run(out, a.facts_dir.expanduser(), list(range(first, last + 1)))
+    run(out, facts_dir, list(range(first, last + 1)))
 
 
 if __name__ == "__main__":
