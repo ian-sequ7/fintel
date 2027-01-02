@@ -1,9 +1,10 @@
 """universe.json follows what was fetched; build warns about stale submissions. No network."""
 
+import datetime as dt
 import json
 import zipfile
 
-from universe_history import build, prices, reconcile, yahoo
+from universe_history import api, build, prices, reconcile, yahoo
 
 
 def _entry(delisted):
@@ -63,3 +64,31 @@ def test_build_warns_when_no_submission_has_former_names(tmp_path):
     assert "former_names" in build.summarize(build.build(tmp_path))
     path.write_text(json.dumps({"sic": "1", "former_names": []}))
     assert build.build(tmp_path)["warnings"] == []
+
+
+def test_recorded_source_is_the_one_load_prices_reads(tmp_path):
+    rows = [{"date": "2019-01-02", "adjClose": 1.0}]
+    for delisted, path_of, source in (
+        (False, yahoo.yahoo_path, "yahoo"),
+        (False, prices.tiingo_path, "tiingo"),
+        (True, prices.tiingo_path, "tiingo"),
+    ):
+        data = tmp_path / f"{source}{delisted}"
+        data.mkdir()
+        path = path_of(data, "ABC", "2000-01-03")
+        path.parent.mkdir()
+        path.write_text(json.dumps({"status": "ok", "rows": rows}))
+        entries = [dict(_entry(delisted), price_source=None)]
+        reconcile.apply(entries, data)
+        entry = api.Entry(
+            1,
+            "n",
+            "ABC",
+            "sec_current",
+            0.9,
+            dt.date(2000, 1, 3),
+            dt.date(2019, 1, 2),
+            delisted,
+        )
+        assert entries[0]["price_source"] == source == api.price_source(entry, data)
+        assert len(api.load_prices(entry, data)) == 1

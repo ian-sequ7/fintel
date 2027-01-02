@@ -267,7 +267,7 @@ def test_build_uses_alpha_vantage(tmp_path):
     assert (got["ticker"], got["ticker_source"], got["price_source"]) == (
         "CELG",
         "av_delisted",
-        "tiingo",
+        None,  # nothing fetched yet
     )
 
 
@@ -283,9 +283,11 @@ def test_former_name_matches_only_within_its_span(tmp_path):
         events = {"former_names": [{"name": "OLD NAME INC", "from": start, "to": end}]}
         return _match(filer, index, events=events)
 
-    # renamed in January 2018, delisted six weeks later
-    found = former("2001-05-01", "2018-01-15")
+    # still the filer's name at the delisting
+    found = former("2001-05-01", "2018-03-15")
     assert found[0].accepted and found[0].listing.symbol == "OLDN"
+    # renamed in January 2018, delisted six weeks later: the old name was given up
+    assert not any(m.accepted for m in former("2001-05-01", "2018-01-15"))
     assert not any(
         m.accepted for m in former("2001-05-01", "2017-06-30")
     )  # 244 days before

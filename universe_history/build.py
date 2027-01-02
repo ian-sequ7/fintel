@@ -80,11 +80,7 @@ def build(
                 "first_year": f.first_year,
                 "last_year": f.last_year,
                 "partial_coverage": ok and best.partial,
-                "price_source": None
-                if not ok
-                else "tiingo"
-                if (as_of - listing.end).days > config.DELISTED_AFTER_DAYS
-                else "yahoo",
+                "price_source": None,  # set from what is fetched (reconcile)
                 "rescaled": [{"end": end, "as_filed": v} for end, v in f.rescaled],
                 "later_checked": f.later_checked,
                 "facts": [
