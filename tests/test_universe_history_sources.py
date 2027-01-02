@@ -269,3 +269,26 @@ def test_build_uses_alpha_vantage(tmp_path):
         "av_delisted",
         "tiingo",
     )
+
+
+def test_former_name_matches_only_within_its_span(tmp_path):
+    body = (
+        CSV.splitlines()[0]
+        + "\nOLDN,Old Name Inc,NYSE,Stock,2000-01-03,2018-03-01,Delisted\n"
+    )
+    index = _index(tmp_path, body)
+    filer = _filer("NEW NAME CORP", filed="2018-02-20")
+
+    def former(start, end):
+        events = {"former_names": [{"name": "OLD NAME INC", "from": start, "to": end}]}
+        return _match(filer, index, events=events)
+
+    # renamed in January 2018, delisted six weeks later
+    found = former("2001-05-01", "2018-01-15")
+    assert found[0].accepted and found[0].listing.symbol == "OLDN"
+    assert not any(
+        m.accepted for m in former("2001-05-01", "2017-06-30")
+    )  # 244 days before
+    assert not any(
+        m.accepted for m in former("2018-04-01", "2019-01-01")
+    )  # name came later

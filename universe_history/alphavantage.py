@@ -88,15 +88,26 @@ def by_name(rows: list[Row]) -> dict[str, list[Row]]:
 
 
 def candidates(
-    name: str, first_year: int, anchors: list[str], index: dict[str, list[Row]]
-):
-    """Rows with the same name, listed by the first SEC year and delisted near an anchor date."""
+    name: str,
+    first_year: int,
+    anchors: list[str],
+    index: dict[str, list[Row]],
+    former_names: list[dict] = (),
+) -> list[Row]:
+    """Rows under the current or a former name, listed by the first SEC year and delisted
+    near an anchor date. A former name counts only for a delisting within its own span."""
     days = [dt.date.fromisoformat(a) for a in anchors]
+    grace = dt.timedelta(days=config.AV_DELIST_DAYS)
+    named = list(index.get(normalize_name(name), []))
+    for former in former_names:
+        start, end = _date(former["from"]), _date(former["to"])
+        if start and end:
+            rows = index.get(normalize_name(former["name"]), [])
+            named += [r for r in rows if start <= r.delisted <= end + grace]
     return [
         r
-        for r in index.get(normalize_name(name), [])
-        if r.ipo.year <= first_year
-        and any(abs((r.delisted - d).days) <= config.AV_DELIST_DAYS for d in days)
+        for r in dict.fromkeys(named)
+        if r.ipo.year <= first_year and any(abs(r.delisted - d) <= grace for d in days)
     ]
 
 

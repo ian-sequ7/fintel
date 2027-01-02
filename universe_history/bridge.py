@@ -304,7 +304,9 @@ def _alpha_vantage(
     anchors += filed[-1:]
     rows = [
         r
-        for r in alphavantage.candidates(filer.name, filer.first_year, anchors, index)
+        for r in alphavantage.candidates(
+            filer.name, filer.first_year, anchors, index, events.get("former_names", [])
+        )
         if is_common(r.symbol)
     ]
     if not rows:

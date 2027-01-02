@@ -98,6 +98,13 @@ def evidence(submissions: dict, older: list[dict] = ()) -> dict:
         "delistings": [],
         "registrations": [],
     }
+    former = [
+        {"name": n["name"], "from": n["from"][:10], "to": n["to"][:10]}
+        for n in submissions.get("formerNames", [])
+        if n.get("from") and n.get("to")
+    ]
+    if former:  # a name without both dates cannot be matched
+        out["former_names"] = former
     for page in [submissions["filings"]["recent"], *older]:
         for form, filed in zip(page["form"], page["filingDate"]):
             for key, forms in EVIDENCE_FORMS.items():

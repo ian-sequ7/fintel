@@ -69,7 +69,8 @@ disagree or fewer than half could be compared. It does not compare dividend adju
 
 ## Alpha Vantage matches
 
-For companies with no ticker: the same normalized name, a delisting date within 90 days of a
+For companies with no ticker: the same normalized current name, or a former SEC name whose date
+span (plus 90 days) covers the delisting; a delisting date within 90 days of a
 Form 25 or the last float filing, and an IPO date no later than the first SEC year. A reused
 symbol, two fitting rows, or Tiingo dates that do not fit send it to review.
 

@@ -122,10 +122,12 @@ def _download_evidence(
     todo = []
     for f in need:
         path = data_dir / "submissions" / f"{f.cik}.json"
-        partial = path.exists() and not json.loads(path.read_text()).get(
-            "complete", True
+        cached = json.loads(path.read_text()) if path.exists() else {}
+        # unresolved filers need the full history, and former names where they have any
+        outdated = not cached.get("complete", True) or (
+            bool(cached.get("renames")) and "former_names" not in cached
         )
-        if refresh or not path.exists() or (partial and f.cik in unresolved):
+        if refresh or not cached or (outdated and f.cik in unresolved):
             todo.append(f)
     print(f"Submissions to download: {len(todo)}")
     failed = 0
