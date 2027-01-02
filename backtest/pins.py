@@ -50,6 +50,9 @@ def inputs(
         "universe_history/universe.json": sha256(universe_dir / "universe.json"),
         "universe_history/supported_tickers.zip": sha256(universe_dir / "supported_tickers.zip"),
         "universe_history price cache manifest": manifest_sha256(universe_dir / "prices"),
+        "universe_history/company_tickers.json": sha256(universe_dir / "company_tickers.json"),
+        "universe_history/cover_hints.json": sha256(universe_dir / "cover_hints.json"),
+        "universe_history submissions (SIC) manifest": manifest_sha256(universe_dir / "submissions"),
     }
 
 

@@ -48,9 +48,9 @@ def download(dest: Path) -> None:
     part.replace(dest)
 
 
-def universe_ciks(universe: str = "stage1") -> set[int]:
+def universe_ciks(universe: str = "stage1", universe_dir: Path = stage2.UNIVERSE_DIR) -> set[int]:
     if universe == "stage2":
-        entries = json.loads((stage2.UNIVERSE_DIR / "universe.json").read_text())["entries"]
+        entries = json.loads((universe_dir / "universe.json").read_text())["entries"]
         ciks = {int(e["cik"]) for e in entries}
     else:
         ciks = {int(t["cik"]) for t in json.loads(UNIVERSE.read_text())["tickers"] if t.get("cik")}
@@ -74,6 +74,7 @@ def extract(zip_path: Path, ciks: set[int], out: Path) -> tuple[int, int]:
 def main() -> int:
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("--universe", choices=("stage1", "stage2"), default="stage1")
+    ap.add_argument("--universe-data-dir", type=Path, default=stage2.UNIVERSE_DIR, help="stage2 only")
     ap.add_argument("--env-file", type=Path, default=ROOT / ".env")
     ap.add_argument("--zip", type=Path, default=ROOT / "data" / "local" / "backtest" / "companyfacts.zip")
     a = ap.parse_args()
@@ -87,7 +88,7 @@ def main() -> int:
     elif not zipfile.is_zipfile(a.zip):
         raise SystemExit(f"{a.zip} exists but is not a valid zip; delete it and rerun")
     out = stage2.FACTS_DIR if a.universe == "stage2" else sf.CACHE_DIR
-    written, missing = extract(a.zip, universe_ciks(a.universe), out)
+    written, missing = extract(a.zip, universe_ciks(a.universe, a.universe_data_dir.expanduser()), out)
     print(f"{written} companyfacts written to {out}; {missing} universe CIKs not in the archive")
     return 0
 

@@ -8,6 +8,9 @@ selection and verdicts are the Stage 1 code; this module only supplies names, pr
     python scripts/fetch_companyfacts_bulk.py --universe stage2
     python -m backtest.run --universe stage2
     python -m backtest.select --universe stage2
+
+Banks and insurers are detected from SEC SIC codes; `--bank-detection sector` on both commands is the
+pre-registered sensitivity that uses today's sector labels, as Stage 1 does.
 """
 
 from __future__ import annotations
@@ -29,6 +32,10 @@ YEAR_ENDS = range(2012, 2025)  # entries large_universe(2013) to large_universe(
 PRICES_END = pd.Timestamp("2026-12-31")  # later data would finish windows that were not pre-registered
 MISSING_PRICE_FLAG = 0.05
 NO_FACTS = {"facts": {}}
+
+
+def default_out(bank_detection: str) -> Path:
+    return OUT if bank_detection == "sic" else OUT.with_name(f"{OUT.name}_sector")
 
 
 def vendor_dir(out: Path) -> Path:
@@ -65,7 +72,7 @@ def _original_symbol(entry: api.Entry, hinted: list[str]) -> str:
     return next((s for s in map(bridge.normalize_symbol, hinted) if s + "Q" == entry.ticker), entry.ticker)
 
 
-def load_universe(universe_dir: Path) -> tuple[dict, dict, dict, pd.DataFrame]:
+def load_universe(universe_dir: Path, bank_detection: str = "sic") -> tuple[dict, dict, dict, pd.DataFrame]:
     """(companies by panel ticker, their price series, names per year-end, per-year-end counts).
 
     A panel ticker is the price symbol, with "#cik" added when two companies used it. Entries with
@@ -74,6 +81,8 @@ def load_universe(universe_dir: Path) -> tuple[dict, dict, dict, pd.DataFrame]:
     listings = bridge.load_listings(universe_dir / "supported_tickers.zip")
     hints = sources.load_hints(universe_dir)
     current = sources.load_current(universe_dir)
+    # the latest code the SEC shows, not the one in force at each year-end
+    sic = {cik: str(e.get("sic") or "") for cik, e in sources.load_evidence(universe_dir).items()}
     companies: dict[str, dict] = {}
     series: dict[str, pd.DataFrame] = {}
     keys: dict[int, str | None] = {}
@@ -101,15 +110,14 @@ def load_universe(universe_dir: Path) -> tuple[dict, dict, dict, pd.DataFrame]:
                 "final_symbol": e.ticker,
                 "original_symbol": _original_symbol(e, hinted),
                 "exchange": exchange or None,
+                "sic": (sic.get(e.cik) or None) if bank_detection == "sic" else None,
             }
             series[key], keys[e.cik] = frame, key
         held = [keys[e.cik] for e in entries if keys[e.cik]]
         missing = len(entries) - len(held)
         members[year] = held
-        rate = missing / len(entries) if entries else 0.0
         counts.append(
-            {"year": year, "entries": len(entries), "no_price_series": missing, "missing_rate": rate,
-             "flagged": rate > MISSING_PRICE_FLAG,
+            {"year": year, "entries": len(entries), "no_price_series": missing,
              "without_exchange": sum(companies[k]["exchange"] is None for k in held)}
         )  # fmt: skip
     return companies, series, members, pd.DataFrame(counts)
@@ -127,10 +135,10 @@ def price_frames(series: dict[str, pd.DataFrame], out: Path) -> dict[str, pd.Dat
     return px
 
 
-def build_panel(out: Path, facts_dir: Path) -> None:
+def build_panel(out: Path, facts_dir: Path, universe_dir: Path, bank_detection: str = "sic") -> None:
     """Write panel.csv (the Stage 1 columns), log.csv, companies.json and cohorts.csv."""
     cfg = load_config()
-    companies, series, members, counts = load_universe(UNIVERSE_DIR)
+    companies, series, members, counts = load_universe(universe_dir, bank_detection)
     px = price_frames(series, out)
     log: list[dict] = []
     rows: list[dict] = []
@@ -158,13 +166,18 @@ def build_panel(out: Path, facts_dir: Path) -> None:
 
     logdf = pd.DataFrame(log, columns=["kind", "ticker", "year", "reason"])
     for column, kind, reason in (
-        ("no_price_at_year_end", "excluded", "no price at year-end"),
+        ("died_before_year_end", "excluded", run.DIED),
+        ("starts_after_year_end", "excluded", run.LATE_START),
+        ("gap_at_year_end", "excluded", run.GAP),
         ("below_d1", "excluded", "market cap below $10B"),
         ("cap_unknown", "cap_unknown", ""),
     ):
         match = logdf[(logdf["kind"] == kind) & logdf["reason"].str.startswith(reason)].groupby("year").size()
         counts[column] = counts["year"].map(match).fillna(0).astype(int)
     counts["in_panel"] = counts["year"].map(panel.groupby("year").size()).fillna(0).astype(int)
+    unheld = counts["no_price_series"] + counts["died_before_year_end"]
+    counts["missing_rate"] = (unheld / counts["entries"]).fillna(0.0)
+    counts["flagged"] = counts["missing_rate"] > MISSING_PRICE_FLAG
 
     out.mkdir(parents=True, exist_ok=True)
     panel.to_csv(out / "panel.csv", index=False)
@@ -174,10 +187,12 @@ def build_panel(out: Path, facts_dir: Path) -> None:
     print(f"{panel['ticker'].nunique()} names, {len(panel)} name-years -> {out / 'panel.csv'}")
 
 
-def load_panel(out: Path, facts_dir: Path) -> tuple[pd.DataFrame, dict, dict]:
+def load_panel(
+    out: Path, facts_dir: Path, universe_dir: Path, bank_detection: str = "sic"
+) -> tuple[pd.DataFrame, dict, dict]:
     """Stage 2 counterpart of select.load_panel."""
     panel = pd.read_csv(out / "panel.csv", keep_default_na=False, na_values=[""])
-    companies, series, _, _ = load_universe(UNIVERSE_DIR)
+    companies, series, _, _ = load_universe(universe_dir, bank_detection)
     if companies != json.loads((out / "companies.json").read_text()):
         raise SystemExit("the universe cache changed since backtest.run: rebuild the panel")
     px = price_frames(series, out)

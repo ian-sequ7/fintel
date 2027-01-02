@@ -7,7 +7,7 @@ import numpy as np
 import pandas as pd
 import pytest
 
-from backtest import factors, run, select, stage2
+from backtest import factors, rules, run, select, stage2
 from domain.policy_screen import UNKNOWN
 from tests.test_backtest_select import _facts
 from universe_history import api
@@ -73,6 +73,9 @@ def universe(tmp_path, monkeypatch):
     for name, frame in (("close", vti), ("adj", vti), ("splits", vti * 0)):
         frame.to_csv(vendor / f"{name}.csv")
     monkeypatch.setattr(stage2, "UNIVERSE_DIR", folder)
+    (folder / "submissions").mkdir()
+    for cik, code in ((1, "6021"), (2, "6331"), (3, "6411"), (4, "6199")):
+        (folder / "submissions" / f"{cik}.json").write_text(json.dumps({"sic": code}))
     return folder, facts_dir, out
 
 
@@ -83,7 +86,9 @@ def test_universe_mapping_counts_missing_names_and_passes_exchange_and_symbol(un
     dead = companies["DEADQ"]
     assert (dead["final_symbol"], dead["original_symbol"], dead["exchange"]) == ("DEADQ", "DEAD", "PINK")
     first = counts.iloc[0]
-    assert (first.entries, first.no_price_series, bool(first.flagged)) == (17, 1, True)  # 1 of 17 > 5%
+    assert (first.entries, first.no_price_series) == (17, 1)
+    assert [companies[f"N{i:02d}"]["sic"] for i in (0, 1)] == ["6021", "6331"]
+    assert stage2.load_universe(folder, "sector")[0]["N00"]["sic"] is None
     px = stage2.price_frames(series, out)
     assert max(px["adj"].index) == pd.Timestamp("2026-12-31") and min(px["adj"].index) >= pd.Timestamp("2000-01-01")
     # Tiingo's as-traded close comes back split-adjusted, with the split on its day
@@ -98,6 +103,14 @@ def test_stage2_run_and_select_write_the_preregistered_outputs(universe):
     uncapped = panel[panel["ticker"] == "NOSH"]
     assert len(uncapped) == 13 and set(uncapped["D1"]) == {UNKNOWN} and uncapped["market_cap"].isna().all()
     assert set(uncapped["composite_cur"]) != {"PASS"} and uncapped["fcf_sbc_yield"].isna().all()
+    # bank and insurer by SIC although today's universe has no sector for them; brokers and credit not
+    assert {t: bool(panel.loc[panel["ticker"] == t, "fin"].all()) for t in ("N00", "N01", "N02", "N03")} == {
+        "N00": True, "N01": True, "N02": False, "N03": False,
+    }  # fmt: skip
+    cohorts = pd.read_csv(out / "cohorts.csv").set_index("year")
+    # DEADQ is gone before year-ends 2018 on: counted with the name that has no series
+    assert cohorts.loc[2017, "died_before_year_end"] == 0 and cohorts.loc[2018, "died_before_year_end"] == 1
+    assert cohorts.loc[2018, "missing_rate"] == pytest.approx(2 / 17) and bool(cohorts.loc[2018, "flagged"])
     # the dead name stays in its last cohorts with a return; no 3y window past t = 2022 finishes
     assert panel.loc[(panel["ticker"] == "DEADQ") & (panel["year"] == 2017), "ret_3y"].notna().all()
     assert panel.loc[panel["year"] <= 2022, "ret_3y"].notna().all()
@@ -108,7 +121,8 @@ def test_stage2_run_and_select_write_the_preregistered_outputs(universe):
     select.main(["--universe", "stage2", "--stage1", str(out), "--facts-dir", str(facts_dir)])
     text = (out / "select_report.md").read_text()
     assert "STAGE 2, pre-registered" in text and "NOT EVIDENCE" not in text
-    assert "FLAG: more than 5% of names have no price series" in text and "| 2017 * |" in text
+    assert "more than 5% of names have no price series or died before" in text and "| 2017 * |" in text
+    assert "(flagged: 2012" in text
     assert "## Cohorts per year-end" in text and "394" in text
     gone = pd.read_csv(out / "select_delistings.csv")
     assert gone["ticker"].tolist() == ["DEADQ"] and "Q suffix" in gone["evidence"][0]
@@ -123,3 +137,20 @@ def test_stage1_rows_still_drop_a_name_without_a_share_count():
     log: list[dict] = []
     assert run.company_rows({"ticker": "X", "cik": 1}, stage2.NO_FACTS, px, [2015], {"history_start": {}}, log) == []
     assert log[0]["kind"] == "excluded"
+
+
+def test_unpriced_names_are_split_into_dead_late_and_gap():
+    days = pd.DatetimeIndex(["2014-06-30", "2016-06-30"])
+    series = pd.Series(1.0, index=days)
+    assert run._why_unpriced(series, pd.Timestamp("2013-12-31")) == run.LATE_START
+    assert run._why_unpriced(series, pd.Timestamp("2015-12-31")) == run.GAP
+    assert run._why_unpriced(series, pd.Timestamp("2017-12-31")) == run.DIED
+
+
+@pytest.mark.parametrize(
+    "sic,expected",
+    [("6020", "Banks"), ("6036", "Banks"), ("6099", None), ("6199", None), ("6311", "Insurance"),
+     ("6399", "Insurance"), ("6411", None)],
+)  # fmt: skip
+def test_sic_ranges(sic, expected):
+    assert rules.sic_industry(sic) == expected

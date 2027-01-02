@@ -454,9 +454,15 @@ def _flag_line(meta: dict) -> str:
         return ""
     years = ", ".join(map(str, meta["flagged"]))
     return (
-        f"\n\n**FLAG: more than 5% of names have no price series at year-end(s) {years}.** Every result here that "
-        "trains or tests on them keeps some survivorship bias."
+        f"\n\n**FLAG: at year-end(s) {years} more than 5% of names have no price series or died before the "
+        "year-end with no outcome.** Every result here that trains or tests on them keeps some survivorship bias."
     )
+
+
+def _trained_on(meta: dict, year: int) -> str:
+    flagged = [y for y in meta.get("flagged", []) if y <= year - LAG]
+    text = f"{meta['first']}-{year - LAG}"
+    return f"{text} (flagged: {', '.join(map(str, flagged))})" if flagged else text
 
 
 def cohort_section(meta: dict) -> str:
@@ -467,7 +473,8 @@ def cohort_section(meta: dict) -> str:
     table = report._table(list(counts.columns), counts.astype(object).values.tolist())
     return (
         "## Cohorts per year-end\n\n`entries` is large_universe before D1, `in_panel` after it. Names with no price "
-        "series cannot be held. `cap_unknown` names are kept with D1 UNKNOWN. `without_exchange` names can only "
+        "series, or whose series ended before the year-end, cannot be held; together they are `missing_rate`. "
+        "Series that start later are counted apart. `cap_unknown` names are kept with D1 UNKNOWN. `without_exchange` names can only "
         f"be classified on delisting by symbol and price.\n\n{table}\n\nCoverage per rule and year is in "
         "coverage_by_year.csv.\n"
     )
@@ -506,7 +513,7 @@ def render(res: dict, meta: dict) -> str:
     wins = report._table(
         ["year-end Y", "trained on", "pick", "IS score", "OOS score", "OOS excess", "OOS blowup", "names", "UNKNOWN that year", "fitted choices"],
         [
-            [mark.get(r.year, r.year), f"{meta['first']}-{r.year - LAG}", r.winner, _pct(r.train_score), _pct(r.oos_score),
+            [mark.get(r.year, r.year), _trained_on(meta, r.year), r.winner, _pct(r.train_score), _pct(r.oos_score),
              _pct(r.oos_excess), _pct(r.oos_blowup), r.n, _unknown_at(res["panel"], r.winner, r.year), res["details"][r.winner, r.year] or "-"]
             for r in wf.itertuples()
         ],
@@ -777,14 +784,20 @@ def main(argv: list[str] | None = None) -> None:
     ap.add_argument("--stage1", type=Path, help="directory holding panel.csv (backtest.run's output)")
     ap.add_argument("--out", type=Path, help="default: the --stage1 directory")
     ap.add_argument("--facts-dir", type=Path)
+    ap.add_argument("--universe-data-dir", type=Path, help="stage2: universe_history's data directory")
+    ap.add_argument("--bank-detection", choices=("sic", "sector"), default="sic", help="stage2 only")
     a = ap.parse_args(argv)
     second = a.universe == "stage2"
-    stage1 = (a.stage1 or (stage2.OUT if second else run.DEFAULT_OUT)).expanduser().resolve()
+    universe_dir = (a.universe_data_dir or stage2.UNIVERSE_DIR).expanduser()
+    stage1 = (a.stage1 or (stage2.default_out(a.bank_detection) if second else run.DEFAULT_OUT)).expanduser().resolve()
     out = (a.out or stage1).expanduser().resolve()
     facts_dir = (a.facts_dir or (stage2.FACTS_DIR if second else sf.CACHE_DIR)).expanduser()
     if out.is_relative_to(run.ROOT) and not out.is_relative_to(run.LOCAL):
         ap.error("inside the repository --out must be under data/local/: results contain vendor-derived data")
-    panel, px, gone = (stage2.load_panel if second else load_panel)(stage1, facts_dir)
+    if second:
+        panel, px, gone = stage2.load_panel(stage1, facts_dir, universe_dir, a.bank_detection)
+    else:
+        panel, px, gone = load_panel(stage1, facts_dir)
     cases = {MAIN_CASE: select(*with_returns(panel, px, gone))}
     if gone:
         for name, case in DELISTING_CASES.items():
@@ -796,6 +809,8 @@ def main(argv: list[str] | None = None) -> None:
     extra = ""
     if second:
         meta |= stage2.report_meta(stage1)
+        if a.bank_detection == "sector":
+            meta["banner"] += " SENSITIVITY RUN: banks and insurers detected from today's sector labels, not SIC."
         extra = "\n" + cohort_section(meta)
     out.mkdir(parents=True, exist_ok=True)
     (out / "select_report.md").write_text(render(res, meta) + "\n" + delisting_section(gone, cases) + extra)
@@ -808,7 +823,7 @@ def main(argv: list[str] | None = None) -> None:
     if second:
         coverage_by_year(res["panel"]).to_csv(out / "coverage_by_year.csv", index=False)
         meta["cohorts"].to_csv(out / "cohorts.csv", index=False)
-        pins.write(out, facts_dir, price_dir=stage2.vendor_dir(stage1), universe_dir=stage2.UNIVERSE_DIR)
+        pins.write(out, facts_dir, price_dir=stage2.vendor_dir(stage1), universe_dir=universe_dir)
     else:
         pins.write(out, facts_dir)
     d = res["diag"]

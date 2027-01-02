@@ -48,6 +48,18 @@ def _uncapped(row: dict) -> dict:
     return {"D1": UNKNOWN, "G4_yield4": yield_status, "fcf_sbc_yield": None}
 
 
+LATE_START = "no price at year-end: series starts after it"
+DIED = "no price at year-end: series ended before it"
+GAP = "no price at year-end: gap in the series"
+
+
+def _why_unpriced(adj: pd.Series, cut: pd.Timestamp) -> str:
+    """Stage 2's missing-data report keeps the dead apart from the not yet listed."""
+    if adj.empty or adj.index[0] > cut:
+        return LATE_START
+    return GAP if adj.index[-1] > cut else DIED
+
+
 def company_rows(
     company: dict,
     facts: dict,
@@ -83,7 +95,7 @@ def company_rows(
         hist, raw = adj[:cut], close[:cut]
         priced = hist if keep_uncapped else raw
         if priced.empty or (cut - priced.index[-1]).days > PRICE_MAX_GAP_DAYS:
-            note("excluded", year, "no price at year-end (not listed yet)")
+            note("excluded", year, _why_unpriced(adj, cut) if keep_uncapped else "no price at year-end (not listed yet)")
             continue
         pit = pit_facts(facts, as_of)
         shares = shares_outstanding(pit, as_of)
@@ -109,6 +121,7 @@ def company_rows(
             ticker, pit, company["cik"], as_of,
             list(zip(hist.index.to_pydatetime(), hist.tolist())),
             cap, [(d, r) for d, r in splits if d <= as_of.isoformat()], company.get("sector"), cfg,
+            **({"sic": company["sic"]} if company.get("sic") else {}),
         )  # fmt: skip
         if pd.isna(cap):
             row |= _uncapped(row)
@@ -206,12 +219,14 @@ def main(argv: list[str] | None = None) -> None:
     ap.add_argument("--universe", choices=("stage1", "stage2"), default="stage1")
     ap.add_argument("--out", type=Path)
     ap.add_argument("--facts-dir", type=Path)
+    ap.add_argument("--universe-data-dir", type=Path, help="stage2: universe_history's data directory")
+    ap.add_argument("--bank-detection", choices=("sic", "sector"), default="sic", help="stage2 only")
     ap.add_argument("--years", default="2012-2024")
     a = ap.parse_args(argv)
     if a.universe == "stage2":
         from backtest import stage2  # it imports this module
 
-        default_out, default_facts = stage2.OUT, stage2.FACTS_DIR
+        default_out, default_facts = stage2.default_out(a.bank_detection), stage2.FACTS_DIR
     else:
         default_out, default_facts = DEFAULT_OUT, sf.CACHE_DIR
     out = (a.out or default_out).expanduser().resolve()
@@ -219,8 +234,9 @@ def main(argv: list[str] | None = None) -> None:
     if out.is_relative_to(ROOT) and not out.is_relative_to(LOCAL):
         ap.error("inside the repository --out must be under data/local/: results contain vendor-derived data")
     if a.universe == "stage2":
-        stage2.build_panel(out, facts_dir)  # years are pre-registered
-        pins.write(out, facts_dir, price_dir=stage2.vendor_dir(out), universe_dir=stage2.UNIVERSE_DIR)
+        universe_dir = (a.universe_data_dir or stage2.UNIVERSE_DIR).expanduser()
+        stage2.build_panel(out, facts_dir, universe_dir, a.bank_detection)  # years are pre-registered
+        pins.write(out, facts_dir, price_dir=stage2.vendor_dir(out), universe_dir=universe_dir)
         return
     first, last = (int(y) for y in a.years.split("-"))
     run(out, facts_dir, list(range(first, last + 1)))
