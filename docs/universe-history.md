@@ -42,7 +42,7 @@ do not reset the limits. The ledger does not see CI usage.
 
 ## Where to run
 
-Run every command from `~/Desktop/projs/fintel`. The Tiingo ledger and caches live in that
+Run every command from your main checkout of the repo (not a secondary worktree). The Tiingo ledger and caches live in that
 checkout's `data/local/universe_history/`; another checkout would start its own ledger and
 overrun the quota. From elsewhere, pass `--data-dir` or export `FINTEL_UNIVERSE_DATA_DIR`
 in the shell (`.env` is read too late for it) to point at that same directory.
